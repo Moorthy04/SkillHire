@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource/instrument-serif": "^6.0.0",
     "@hookform/resolvers": "^7.1.1",
     "@mediapipe/tasks-vision": "^1.5.0",
     "@monaco-editor/react": "^4.7.0",
