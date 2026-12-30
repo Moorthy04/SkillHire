@@ -191,7 +191,7 @@ export default function CandidateHome() {
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <h1 className="text-title-1">
-            {greeting()}, {user.first_name}.
+            {greeting()}, {user.first_name.split(" ")[0]}.
           </h1>
           <p className="mt-2 text-[17px] text-ink-2">
             {steps.length

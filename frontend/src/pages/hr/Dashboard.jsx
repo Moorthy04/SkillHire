@@ -32,7 +32,7 @@ export default function HrDashboard() {
     <>
       <PageHeader
         eyebrow={user.company?.name}
-        title={`${greeting()}, ${user.first_name}.`}
+        title={`${greeting()}, ${user.first_name.split(" ")[0]}.`}
         subtitle={
           data && !fresh
             ? `${plural(data.applicants_this_week, "new applicant")} this week. ${

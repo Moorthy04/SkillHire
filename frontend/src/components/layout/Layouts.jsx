@@ -239,7 +239,7 @@ export function AppLayout({ children }) {
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-surface-2/60 px-4 py-5 backdrop-blur-xl lg:flex">
-        <Logo to={HOME[user.role]} reveal tagline={false} size={40} className="mb-9 ml-1 self-start" />
+        <Logo to={HOME[user.role]} size={40} className="mb-9 ml-1 self-start" />
         <SideNav user={user} />
       </aside>
 
