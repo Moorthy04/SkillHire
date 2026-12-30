@@ -4,13 +4,18 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bookmark,
   Camera,
   Check,
   CheckCircle2,
   ClipboardX,
+  CloudCheck,
+  Eraser,
   Expand,
   Eye,
   Flag,
+  LayoutGrid,
+  Loader2,
   Mic,
   MonitorX,
   ShieldCheck,
@@ -34,7 +39,7 @@ import {
 import { isAssessment } from "@/components/candidate/shared";
 import { RoundIcon, useTitle } from "@/components/domain";
 import { LogoMark } from "@/components/layout/Logo";
-import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, PageSpinner, useConfirm } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, PageSpinner } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { ROUND_TYPE } from "@/lib/format";
 
@@ -144,12 +149,17 @@ function PreCheck({ application, round, onStarted }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="flex h-16 items-center gap-3 border-b border-hairline px-6">
-        <LogoMark />
-        <span className="text-[15px] font-semibold">SkillHire Assessment</span>
-        <Link to={`/applications/${application.id}`} className="ml-auto text-[14px] text-accent hover:underline">
+      <header className="glass sticky top-0 z-10 flex h-16 items-center gap-3 px-6 shadow-[0_1px_0_var(--hairline)]">
+        <LogoMark size={34} />
+        <span className="text-[15px] font-semibold tracking-[-0.015em]">SkillHire</span>
+        <span className="h-4 w-px bg-hairline" />
+        <span className="flex items-center gap-1.5 text-[14px] text-ink-2">
+          <ShieldCheck className="size-4 text-success" />
+          Secure assessment
+        </span>
+        <ButtonLink to={`/applications/${application.id}`} variant="ghost" size="sm" className="ml-auto">
           Exit
-        </Link>
+        </ButtonLink>
       </header>
       <div className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1fr_380px]">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -181,14 +191,13 @@ function PreCheck({ application, round, onStarted }) {
               <ShieldCheck className="size-4 text-accent" />
               Test rules
             </h2>
-            <ul className="mt-3 space-y-3">
+            <ul className="mt-4 space-y-3.5">
               {rulesFor(rules).map((r) => (
-                <li
-                  key={r.text}
-                  className="flex items-start gap-3 text-[14px] text-ink-2 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-3"
-                >
-                  {r.icon}
-                  {r.text}
+                <li key={r.text} className="flex items-start gap-3.5 text-[14.5px] text-ink-2">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-ink-2 [&_svg]:size-4">
+                    {r.icon}
+                  </span>
+                  <span className="pt-1">{r.text}</span>
                 </li>
               ))}
             </ul>
@@ -294,7 +303,7 @@ function initialAnswers(attempt) {
       const codes = {};
       for (const lang of q.languages) codes[lang] = q.starter_code?.[lang] ?? "";
       if (a?.code && a.language) codes[a.language] = a.code;
-      return [q.id, { selected: a?.selected_options ?? [], codes, language }];
+      return [q.id, { selected: a?.selected_options ?? [], codes, language, marked: !!a?.marked }];
     }),
   );
 }
@@ -317,7 +326,96 @@ function formatClock(ms) {
 
 const LETTERS = "ABCDEFGHIJ";
 
-function McqView({ question, index, total, answer, onSelect }) {
+/* The five states every exam palette uses, in the order candidates think about them. */
+const STATUS = {
+  answered: {
+    label: "Answered",
+    tile: "bg-[#248a3d] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:bg-[#1f9d45]",
+    swatch: "bg-[#248a3d] dark:bg-[#1f9d45]",
+  },
+  unanswered: {
+    label: "Not answered",
+    tile: "bg-danger-soft text-danger shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--danger)_28%,transparent)]",
+    swatch: "bg-danger-soft shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--danger)_40%,transparent)]",
+  },
+  unvisited: {
+    label: "Not visited",
+    tile: "bg-fill text-ink-2",
+    swatch: "bg-fill-2",
+  },
+  marked: {
+    label: "Marked for review",
+    tile: "bg-[#8944ab] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:bg-[#9a55d6]",
+    swatch: "bg-[#8944ab] dark:bg-[#9a55d6]",
+  },
+  answered_marked: {
+    label: "Answered & marked",
+    tile: "bg-[#8944ab] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] dark:bg-[#9a55d6]",
+    swatch: "bg-[#8944ab] dark:bg-[#9a55d6]",
+    dot: true,
+  },
+};
+const STATUS_ORDER = ["answered", "unanswered", "unvisited", "marked", "answered_marked"];
+
+function statusOf(q, a, visited) {
+  const done = isAnswered(q, a);
+  if (a?.marked) return done ? "answered_marked" : "marked";
+  if (done) return "answered";
+  return visited ? "unanswered" : "unvisited";
+}
+
+function ClockPill({ remaining, total }) {
+  const urgent = remaining < 5 * 60_000;
+  const critical = remaining < 60_000;
+  const fraction = total > 0 ? Math.max(0, Math.min(1, remaining / total)) : 0;
+  const r = 7;
+  const c = 2 * Math.PI * r;
+  return (
+    <motion.span
+      animate={critical ? { scale: [1, 1.04, 1] } : { scale: 1 }}
+      transition={critical ? { repeat: Infinity, duration: 1 } : undefined}
+      className={clsx(
+        "flex h-10 items-center gap-2 rounded-full pr-4 pl-3 font-mono text-[15px] font-semibold tabular-nums transition-colors",
+        urgent ? "bg-danger-soft text-danger" : "bg-fill text-ink",
+      )}
+      aria-label={`Time left ${formatClock(remaining)}`}
+    >
+      <svg width="18" height="18" viewBox="0 0 18 18" className="-rotate-90" aria-hidden>
+        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2.5" />
+        <circle
+          cx="9"
+          cy="9"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - fraction)}
+          className="transition-[stroke-dashoffset] duration-500"
+        />
+      </svg>
+      {formatClock(remaining)}
+    </motion.span>
+  );
+}
+
+function SaveState({ saving, error }) {
+  if (error)
+    return (
+      <span className="flex items-center gap-1.5 text-[13px] font-medium text-danger">
+        <AlertTriangle className="size-3.5" /> Not saved
+      </span>
+    );
+  return (
+    <span className="flex items-center gap-1.5 text-[13px] text-ink-3">
+      {saving ? <Loader2 className="size-3.5 animate-spin" /> : <CloudCheck className="size-3.5" />}
+      {saving ? "Saving…" : "Saved"}
+    </span>
+  );
+}
+
+function McqView({ question, index, total, answer, direction, onSelect, onMark, onClear }) {
   const toggle = (id) => {
     if (question.multiple)
       onSelect(answer.selected.includes(id) ? answer.selected.filter((s) => s !== id) : [...answer.selected, id]);
@@ -325,25 +423,28 @@ function McqView({ question, index, total, answer, onSelect }) {
   };
   return (
     <motion.div
-      initial={{ opacity: 0, x: 12 }}
+      initial={{ opacity: 0, x: 28 * direction }}
       animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -12 }}
-      transition={{ duration: 0.2 }}
-      className="mx-auto w-full max-w-3xl px-6 py-10"
+      exit={{ opacity: 0, x: -28 * direction }}
+      transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+      className="mx-auto w-full max-w-[780px] px-6 pt-10 pb-16 sm:px-10 lg:pt-14"
     >
-      <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
-        <span>
-          Question {index + 1} of {total}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] font-semibold tracking-[0.02em] text-ink-3 uppercase">
+          Question {index + 1} <span className="font-medium">of {total}</span>
         </span>
-        <Badge tone="accent">+{Number(question.marks)}</Badge>
+        <span className="mx-1 h-3.5 w-px bg-hairline" />
+        <Badge tone="success">+{Number(question.marks)} marks</Badge>
         {Number(question.negative_marks) > 0 && (
           <Badge tone="danger">−{Number(question.negative_marks)} if wrong</Badge>
         )}
-        {question.multiple && <Badge tone="violet">Select all that apply</Badge>}
+        {question.multiple && <Badge tone="violet">More than one answer</Badge>}
       </div>
-      {question.title && <h2 className="text-title-3 mt-4">{question.title}</h2>}
-      <p className="mt-4 whitespace-pre-wrap text-[19px] leading-[1.55] tracking-[-0.012em]">{question.body}</p>
-      <div className="mt-8 space-y-3" role={question.multiple ? "group" : "radiogroup"}>
+      {question.title && <h2 className="text-title-3 mt-5">{question.title}</h2>}
+      <p className="mt-5 text-[22px] leading-[1.5] font-medium tracking-[-0.018em] text-pretty whitespace-pre-wrap">
+        {question.body}
+      </p>
+      <div className="mt-9 space-y-3" role={question.multiple ? "group" : "radiogroup"}>
         {question.options.map((option, i) => {
           const on = answer.selected.includes(option.id);
           return (
@@ -352,53 +453,291 @@ function McqView({ question, index, total, answer, onSelect }) {
               type="button"
               role={question.multiple ? "checkbox" : "radio"}
               aria-checked={on}
-              whileTap={{ scale: 0.99 }}
+              whileTap={{ scale: 0.985 }}
               onClick={() => toggle(option.id)}
               className={clsx(
-                "flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left text-[16px] transition-[background-color,border-color,box-shadow] duration-150 focus-ring",
+                "group flex w-full items-center gap-4 rounded-[18px] px-4 py-4 text-left text-[17px] transition-[background-color,box-shadow] duration-200 focus-ring sm:px-5",
                 on
-                  ? "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--accent)]"
-                  : "border-hairline bg-surface hover:border-ink-3",
+                  ? "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)]"
+                  : "bg-surface shadow-[inset_0_0_0_1px_var(--hairline),0_1px_2px_rgb(0_0_0/0.03)] hover:shadow-[inset_0_0_0_1px_var(--ink-3)]",
               )}
             >
               <span
                 className={clsx(
-                  "grid size-8 shrink-0 place-items-center text-[13px] font-semibold transition-colors",
-                  question.multiple ? "rounded-lg" : "rounded-full",
-                  on ? "bg-accent text-white" : "bg-fill text-ink-2",
+                  "grid size-9 shrink-0 place-items-center text-[14px] font-bold transition-[background-color,color,transform] duration-200",
+                  question.multiple ? "rounded-[10px]" : "rounded-full",
+                  on ? "scale-105 bg-accent text-white" : "bg-fill text-ink-2 group-hover:bg-fill-2",
                 )}
               >
-                {on ? <Check className="size-4" strokeWidth={3} /> : LETTERS[i]}
+                {on ? <Check className="size-[18px]" strokeWidth={3} /> : LETTERS[i]}
               </span>
-              <span className="whitespace-pre-wrap">{option.text}</span>
+              <span className={clsx("min-w-0 flex-1 whitespace-pre-wrap", on && "font-medium")}>{option.text}</span>
+              <span className="kbd hidden opacity-0 transition-opacity group-hover:opacity-100 lg:inline-grid">
+                {LETTERS[i]}
+              </span>
             </motion.button>
           );
         })}
       </div>
-      {answer.selected.length > 0 && (
-        <button type="button" onClick={() => onSelect([])} className="mt-4 text-[14px] text-ink-2 hover:text-ink">
-          Clear selection
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onMark}
+          aria-pressed={answer.marked}
+          className={clsx(
+            "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-colors focus-ring",
+            answer.marked ? "bg-violet text-white" : "bg-violet-soft text-violet hover:brightness-95",
+          )}
+        >
+          <Bookmark className={clsx("size-4", answer.marked && "fill-current")} />
+          {answer.marked ? "Marked for review" : "Mark for review"}
         </button>
-      )}
+        {answer.selected.length > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink focus-ring"
+          >
+            <Eraser className="size-4" />
+            Clear response
+          </button>
+        )}
+      </div>
     </motion.div>
   );
 }
 
+function Palette({ questions, answers, visited, current, onGo, filter, onFilter, counts, heading = true }) {
+  return (
+    <div>
+      {heading && (
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Question palette</h2>
+          <span className="text-[13px] text-ink-3 tabular-nums">{questions.length} questions</span>
+        </div>
+      )}
+      <div className="grid grid-cols-5 gap-2" role="list">
+        {questions.map((q, i) => {
+          const status = statusOf(q, answers[q.id], visited.has(q.id));
+          const meta = STATUS[status];
+          const dim = filter && filter !== status;
+          const isCurrent = i === current;
+          return (
+            <button
+              key={q.id}
+              type="button"
+              role="listitem"
+              onClick={() => onGo(i)}
+              aria-current={isCurrent ? "step" : undefined}
+              aria-label={`Question ${i + 1}, ${meta.label.toLowerCase()}`}
+              className={clsx(
+                "relative grid aspect-square place-items-center rounded-[14px] text-[15px] font-semibold tabular-nums",
+                "transition-[opacity,transform,background-color] duration-200 active:scale-95",
+                meta.tile,
+                dim && "opacity-25",
+              )}
+            >
+              {isCurrent && (
+                <motion.span
+                  layoutId="palette-current"
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                  className="absolute -inset-[3px] rounded-[17px] shadow-[0_0_0_2px_var(--accent)]"
+                />
+              )}
+              {i + 1}
+              {meta.dot && (
+                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-success text-white ring-2 ring-surface">
+                  <Check className="size-2.5" strokeWidth={4} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-5 grid grid-cols-1 gap-0.5">
+        {STATUS_ORDER.map((key) => {
+          const meta = STATUS[key];
+          const on = filter === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onFilter(on ? null : key)}
+              aria-pressed={on}
+              className={clsx(
+                "flex h-9 items-center gap-3 rounded-xl px-2.5 text-left text-[13.5px] transition-colors",
+                on ? "bg-fill font-medium text-ink" : "text-ink-2 hover:bg-fill",
+              )}
+            >
+              <span className={clsx("relative size-4 shrink-0 rounded-[5px]", meta.swatch)}>
+                {meta.dot && (
+                  <span className="absolute -top-1 -right-1 size-2 rounded-full bg-success ring-[1.5px] ring-surface" />
+                )}
+              </span>
+              <span className="flex-1">{meta.label}</span>
+              <span className="font-semibold text-ink tabular-nums">{counts[key]}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function VideoFeed({ stream, className }) {
+  const el = useRef(null);
+  useEffect(() => {
+    if (el.current && stream) el.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={el} autoPlay muted playsInline className={clsx("-scale-x-100 object-cover", className)} />;
+}
+
+const FACE = {
+  ok: { label: "Face visible", dot: "bg-[#30d158]" },
+  missing: { label: "No face visible", dot: "bg-[#ff9f0a]" },
+  multiple: { label: "More than one face", dot: "bg-[#ff453a]" },
+  off: { label: "Camera starting", dot: "bg-white/60" },
+};
+
+function ProctorCard({ stream, faceStatus, flags, rules }) {
+  const face = FACE[faceStatus] ?? FACE.off;
+  return (
+    <div className="rounded-[20px] bg-surface p-2 shadow-card">
+      {rules.webcam && stream ? (
+        <div className="relative overflow-hidden rounded-[14px] bg-black">
+          <VideoFeed stream={stream} className="aspect-[4/3] w-full" />
+          <span className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
+            <span className={clsx("size-1.5 rounded-full", face.dot)} />
+            {face.label}
+          </span>
+          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[11px] font-medium text-white backdrop-blur">
+            <span className="size-1.5 animate-pulse rounded-full bg-[#ff453a]" />
+            REC
+          </span>
+        </div>
+      ) : null}
+      <div className="flex items-center gap-2.5 px-2.5 py-2.5 text-[13px]">
+        <ShieldCheck className="size-4 text-success" />
+        <span className="text-ink-2">Proctored test</span>
+        <span
+          className={clsx(
+            "ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold",
+            flags ? "bg-warning-soft text-warning" : "bg-fill text-ink-2",
+          )}
+        >
+          <Flag className="size-3" />
+          {flags} {flags === 1 ? "flag" : "flags"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function SubmitSheet({ open, onClose, onSubmit, counts, questions, answers, visited, onGo, submitting }) {
+  const pendingList = questions
+    .map((q, i) => ({ i, status: statusOf(q, answers[q.id], visited.has(q.id)) }))
+    .filter((x) => x.status !== "answered");
+  const answered = counts.answered + counts.answered_marked;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title="Ready to submit?"
+      description={
+        answered === questions.length
+          ? "You've answered every question. You can't change your answers after you submit."
+          : `You've answered ${answered} of ${questions.length} questions. You can't change your answers after you submit.`
+      }
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Back to test
+          </Button>
+          <Button onClick={onSubmit} loading={submitting} data-autofocus>
+            Submit test
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        {STATUS_ORDER.map((key) => (
+          <div key={key} className="rounded-2xl bg-fill px-4 py-3.5">
+            <div className="flex items-center gap-2 text-[12.5px] text-ink-2">
+              <span className={clsx("size-2.5 rounded-[4px]", STATUS[key].swatch)} />
+              {STATUS[key].label}
+            </div>
+            <div className="mt-1 text-[26px] leading-none font-bold tracking-[-0.03em] tabular-nums">{counts[key]}</div>
+          </div>
+        ))}
+      </div>
+      {pendingList.length > 0 && (
+        <div className="mt-6">
+          <div className="text-[13px] font-semibold text-ink-2">Worth another look</div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {pendingList.map(({ i, status }) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  onGo(i);
+                  onClose();
+                }}
+                className={clsx(
+                  "relative grid size-10 place-items-center rounded-xl text-[14px] font-semibold tabular-nums transition-transform active:scale-95",
+                  STATUS[status].tile,
+                )}
+                aria-label={`Go to question ${i + 1}`}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function useWide(min) {
+  const [wide, setWide] = useState(() => window.innerWidth >= min);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${min}px)`);
+    const on = (e) => setWide(e.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [min]);
+  return wide;
+}
+
 function Exam({ attempt, stream, onDone }) {
-  const confirm = useConfirm();
   const questions = attempt.questions;
   const rules = attempt.round.proctoring;
   const offset = useRef(new Date(attempt.server_time).getTime() - Date.now());
   const deadline = new Date(attempt.deadline_at).getTime();
+  const totalTime = deadline - new Date(attempt.started_at).getTime();
   const [now, setNow] = useState(() => Date.now() + offset.current);
-  const [current, setCurrent] = useState(0);
-  const [visited, setVisited] = useState(() => new Set([questions[0]?.id]));
   const [answers, setAnswers] = useState(() => initialAnswers(attempt));
+  /* Resuming opens on the first question still left to do, not back at the start. */
+  const [current, setCurrent] = useState(() => {
+    const i = questions.findIndex((q) => !isAnswered(q, answers[q.id]));
+    return i < 0 ? 0 : i;
+  });
+  const [direction, setDirection] = useState(1);
+  const [visited, setVisited] = useState(
+    () =>
+      new Set([questions[current]?.id, ...attempt.answers.filter((a) => a.visited).map((a) => a.question)]),
+  );
   const [saving, setSaving] = useState(0);
+  const [saveError, setSaveError] = useState(false);
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState({});
   const [customRuns, setCustomRuns] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [filter, setFilter] = useState(null);
+  const wide = useWide(1180);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const pending = useRef(new Map());
   const finishing = useRef(false);
   const video = useRef(null);
@@ -441,9 +780,13 @@ function Exam({ attempt, stream, onDone }) {
       setSaving((s) => s + 1);
       try {
         await api.post(`/attempts/${attempt.id}/answer/`, body);
+        setSaveError(false);
       } catch (e) {
         if (e instanceof ApiError && /time is up|already been submitted/i.test(e.message)) void finish(true);
-        else toast.error("Couldn't save your last answer. Check your connection.", { id: "save-error" });
+        else {
+          setSaveError(true);
+          toast.error("Couldn't save your last answer. Check your connection.", { id: "save-error" });
+        }
       } finally {
         setSaving((s) => s - 1);
       }
@@ -491,20 +834,50 @@ function Exam({ attempt, stream, onDone }) {
     return () => window.removeEventListener("beforeunload", guard);
   }, []);
 
-  const go = (index) => {
-    const i = Math.max(0, Math.min(questions.length - 1, index));
-    setCurrent(i);
-    setVisited((v) => new Set(v).add(questions[i].id));
-  };
+  const go = useCallback(
+    (index) => {
+      const i = Math.max(0, Math.min(questions.length - 1, index));
+      setDirection(i >= current ? 1 : -1);
+      setCurrent(i);
+      setPaletteOpen(false);
+      const id = questions[i].id;
+      if (!visited.has(id)) {
+        void save({ question: id }); // remembers the visit, so a reload keeps the palette right
+        setVisited((v) => new Set(v).add(id));
+      }
+    },
+    [questions, current, visited, save],
+  );
+
+  useEffect(() => {
+    const first = questions[current];
+    if (first && !attempt.answers.some((a) => a.question === first.id && a.visited)) void save({ question: first.id });
+    // only once, when the test opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const question = questions[current];
   const answer = answers[question?.id];
-  const answeredCount = questions.filter((q) => isAnswered(q, answers[q.id])).length;
+  const coding = question?.kind === "coding";
+
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(STATUS_ORDER.map((k) => [k, 0]));
+    for (const q of questions) c[statusOf(q, answers[q.id], visited.has(q.id))] += 1;
+    return c;
+  }, [questions, answers, visited]);
+  const answeredCount = counts.answered + counts.answered_marked;
 
   const select = (ids) => {
     setAnswers((a) => ({ ...a, [question.id]: { ...a[question.id], selected: ids } }));
     void save({ question: question.id, selected_options: ids });
   };
+
+  const toggleMark = useCallback(() => {
+    const id = question.id;
+    const marked = !answers[id].marked;
+    setAnswers((a) => ({ ...a, [id]: { ...a[id], marked } }));
+    void save({ question: id, marked });
+  }, [question, answers, save]);
 
   const setCode = (code) => {
     const lang = answer.language;
@@ -540,115 +913,91 @@ function Exam({ attempt, stream, onDone }) {
     }
   };
 
-  const submit = async () => {
-    const unanswered = questions.length - answeredCount;
-    const ok = await confirm({
-      title: "Submit your test?",
-      body: unanswered
-        ? `You haven't answered ${unanswered} of ${questions.length} questions. You can't change your answers after submitting.`
-        : "You've answered every question. You can't change your answers after submitting.",
-      confirm: "Submit test",
-    });
-    if (ok) void finish(false);
-  };
+  /* Keyboard: arrows move, letters or numbers answer, M marks. Never while typing in the editor. */
+  useEffect(() => {
+    const onKey = (e) => {
+      if (reviewing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable], .monaco-editor")) return;
+      if (e.key === "ArrowRight") return go(current + 1);
+      if (e.key === "ArrowLeft") return go(current - 1);
+      if (coding) return;
+      if (e.key.toLowerCase() === "m") return toggleMark();
+      const k = e.key.toUpperCase();
+      let i = LETTERS.indexOf(k);
+      if (i < 0 && /^[1-9]$/.test(e.key)) i = Number(e.key) - 1;
+      const option = question?.options?.[i];
+      if (!option) return;
+      e.preventDefault();
+      if (question.multiple)
+        select(
+          answer.selected.includes(option.id)
+            ? answer.selected.filter((s) => s !== option.id)
+            : [...answer.selected, option.id],
+        );
+      else select([option.id]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
-  const urgent = remaining < 5 * 60_000;
-  const coding = question?.kind === "coding";
+  const last = current === questions.length - 1;
+  const palette = (heading) => (
+    <Palette
+      heading={heading}
+      questions={questions}
+      answers={answers}
+      visited={visited}
+      current={current}
+      onGo={go}
+      filter={filter}
+      onFilter={setFilter}
+      counts={counts}
+    />
+  );
+  const docked = wide && !coding;
 
   return (
     <div className="flex h-dvh select-none flex-col bg-canvas">
-      <header className="glass z-20 flex h-14 shrink-0 items-center gap-4 border-b border-hairline px-4">
-        <LogoMark size={24} />
+      <header className="glass relative z-20 flex h-16 shrink-0 items-center gap-3 px-4 shadow-[0_1px_0_var(--hairline)] sm:px-5">
+        <LogoMark size={34} />
         <div className="min-w-0">
-          <div className="truncate text-[14px] font-semibold leading-4">{attempt.round.title}</div>
-          <div className="truncate text-[12px] text-ink-2">{attempt.company_name}</div>
+          <div className="truncate text-[15px] leading-5 font-semibold tracking-[-0.015em]">{attempt.round.title}</div>
+          <div className="truncate text-[12.5px] text-ink-2">
+            {attempt.company_name} · {attempt.job_title}
+          </div>
         </div>
-        <div className="ml-auto flex items-center gap-3">
-          {flags > 0 && (
-            <span className="hidden items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-[12px] font-medium text-warning sm:flex">
-              <Flag className="size-3.5" />
-              {flags} flagged
-            </span>
-          )}
-          <span className="hidden text-[12px] text-ink-3 sm:block">
-            {saving > 0 ? "Saving…" : `${answeredCount}/${questions.length} answered`}
+        <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
+          <span className="hidden md:block">
+            <SaveState saving={saving > 0} error={saveError} />
           </span>
-          <motion.span
-            animate={remaining < 60_000 ? { scale: [1, 1.05, 1] } : { scale: 1 }}
-            transition={remaining < 60_000 ? { repeat: Infinity, duration: 1 } : undefined}
-            className={clsx(
-              "flex h-9 items-center gap-1.5 rounded-full px-4 font-mono text-[15px] font-semibold tabular-nums",
-              urgent ? "bg-danger-soft text-danger" : "bg-fill",
-            )}
-          >
-            <Timer className="size-4" />
-            {formatClock(remaining)}
-          </motion.span>
-          <Button size="sm" onClick={submit} loading={submitting}>
+          <ClockPill remaining={remaining} total={totalTime} />
+          {!docked && (
+            <Button
+              variant="secondary"
+              size="md"
+              icon={<LayoutGrid className="size-4" />}
+              onClick={() => setPaletteOpen(true)}
+              className="max-sm:!hidden"
+            >
+              Questions
+            </Button>
+          )}
+          <Button onClick={() => setReviewing(true)} loading={submitting}>
             Submit
           </Button>
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-transparent">
+          <motion.div
+            className="h-full bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2]"
+            initial={false}
+            animate={{ width: `${(answeredCount / Math.max(1, questions.length)) * 100}%` }}
+            transition={{ type: "spring", bounce: 0, duration: 0.5 }}
+          />
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <nav
-          aria-label="Questions"
-          className="hidden w-[84px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-hairline py-4 scrollbar-thin md:flex"
-        >
-          {questions.map((q, i) => {
-            const done = isAnswered(q, answers[q.id]);
-            const seen = visited.has(q.id);
-            return (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => go(i)}
-                aria-current={i === current}
-                aria-label={`Question ${i + 1}${done ? ", answered" : ""}`}
-                className={clsx(
-                  "grid size-11 shrink-0 place-items-center rounded-xl text-[14px] font-semibold tabular-nums transition-all",
-                  done
-                    ? "bg-accent text-white"
-                    : seen
-                      ? "bg-warning-soft text-warning"
-                      : "bg-fill text-ink-2 hover:bg-fill-2",
-                  i === current && "ring-2 ring-ink ring-offset-2 ring-offset-canvas",
-                )}
-              >
-                {i + 1}
-              </button>
-            );
-          })}
-          <div className="mt-auto space-y-1.5 pt-4 text-[10px] text-ink-3">
-            <div className="flex items-center gap-1.5">
-              <span className="size-2 rounded-sm bg-accent" />
-              Done
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="size-2 rounded-sm bg-warning" />
-              Seen
-            </div>
-          </div>
-        </nav>
-
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex gap-2 overflow-x-auto border-b border-hairline px-4 py-2 md:hidden">
-            {questions.map((q, i) => (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => go(i)}
-                className={clsx(
-                  "grid size-9 shrink-0 place-items-center rounded-lg text-[13px] font-semibold",
-                  isAnswered(q, answers[q.id]) ? "bg-accent text-white" : "bg-fill text-ink-2",
-                  i === current && "ring-2 ring-ink",
-                )}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-
           {question && coding ? (
             <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:overflow-hidden">
               <div className="min-h-0 border-b border-hairline lg:border-r lg:border-b-0">
@@ -671,66 +1020,127 @@ function Exam({ attempt, stream, onDone }) {
               </div>
             </div>
           ) : question ? (
-            <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-              <AnimatePresence mode="wait">
+            <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scrollbar-thin">
+              <AnimatePresence mode="wait" initial={false} custom={direction}>
                 <McqView
                   key={question.id}
                   question={question}
                   index={current}
                   total={questions.length}
                   answer={answer}
+                  direction={direction}
                   onSelect={select}
+                  onMark={toggleMark}
+                  onClear={() => select([])}
                 />
               </AnimatePresence>
             </div>
           ) : null}
 
-          <footer className="flex h-16 shrink-0 items-center justify-between border-t border-hairline px-4 sm:px-6">
+          <footer className="glass flex h-[72px] shrink-0 items-center gap-3 px-4 shadow-[0_-1px_0_var(--hairline)] sm:px-6">
             <Button
               variant="secondary"
               icon={<ArrowLeft className="size-4" />}
               disabled={current === 0}
               onClick={() => go(current - 1)}
             >
-              Previous
+              <span className="hidden sm:inline">Previous</span>
             </Button>
-            <span className="text-[13px] text-ink-2">
-              {current + 1} / {questions.length}
-            </span>
-            {current < questions.length - 1 ? (
-              <Button iconRight={<ArrowRight className="size-4" />} onClick={() => go(current + 1)}>
-                Next
+            {coding && (
+              <Button
+                variant="ghost"
+                onClick={toggleMark}
+                icon={<Bookmark className={clsx("size-4", answer?.marked && "fill-current text-violet")} />}
+              >
+                <span className="hidden sm:inline">{answer?.marked ? "Marked" : "Mark for review"}</span>
+              </Button>
+            )}
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className={clsx(
+                "mx-auto flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-ink-2 tabular-nums transition-colors hover:bg-fill",
+                docked && "pointer-events-none",
+              )}
+            >
+              {!docked && <LayoutGrid className="size-4" />}
+              <span>
+                <b className="text-ink">{current + 1}</b> / {questions.length}
+              </span>
+              {docked && !coding && (
+                <span className="ml-3 hidden items-center gap-1.5 text-[12px] text-ink-3 xl:flex">
+                  <span className="kbd">←</span>
+                  <span className="kbd">→</span> move
+                  <span className="kbd ml-2">A</span>–<span className="kbd">D</span> answer
+                  <span className="kbd ml-2">M</span> mark
+                </span>
+              )}
+            </button>
+            {last ? (
+              <Button onClick={() => setReviewing(true)} iconRight={<CheckCircle2 className="size-4" />}>
+                Review & submit
               </Button>
             ) : (
-              <Button onClick={submit} loading={submitting}>
-                Review & submit
+              <Button iconRight={<ArrowRight className="size-4" />} onClick={() => go(current + 1)}>
+                {coding ? "Next problem" : "Save & next"}
               </Button>
             )}
           </footer>
         </main>
+
+        {docked && (
+          <aside className="flex w-[340px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-hairline bg-surface-2 p-5 scrollbar-thin [overscroll-behavior:contain]">
+            <div className="rounded-[22px] bg-surface p-5 shadow-card">{palette(true)}</div>
+            <ProctorCard stream={stream} faceStatus={faceStatus} flags={flags} rules={rules} />
+          </aside>
+        )}
       </div>
 
+      {/* One persistent video drives snapshots and face detection; it shows as a corner preview when the palette isn't docked. */}
       {rules.webcam && stream && (
-        <div className="fixed bottom-20 right-4 z-30 w-40 overflow-hidden rounded-2xl bg-black shadow-float ring-1 ring-white/10">
+        <div
+          className={clsx(
+            "fixed right-4 bottom-24 z-30 w-40 overflow-hidden rounded-2xl bg-black shadow-float ring-1 ring-white/10",
+            docked && "pointer-events-none opacity-0",
+          )}
+          aria-hidden={docked}
+        >
           <video ref={video} autoPlay muted playsInline className="aspect-[4/3] w-full -scale-x-100 object-cover" />
-          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-            <span
-              className={clsx(
-                "size-1.5 rounded-full",
-                faceStatus === "ok"
-                  ? "bg-[#30d158]"
-                  : faceStatus === "multiple"
-                    ? "bg-[#ff453a]"
-                    : faceStatus === "missing"
-                      ? "bg-[#ff9f0a]"
-                      : "bg-white/60",
-              )}
-            />
+          <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+            <span className={clsx("size-1.5 rounded-full", (FACE[faceStatus] ?? FACE.off).dot)} />
             <Eye className="size-3" />
             {faceStatus === "missing" ? "No face" : faceStatus === "multiple" ? "2+ faces" : "Live"}
           </span>
         </div>
       )}
+
+      <Modal
+        open={paletteOpen && !docked}
+        onClose={() => setPaletteOpen(false)}
+        side
+        size="sm"
+        title="Question palette"
+        description={`${answeredCount} of ${questions.length} answered`}
+      >
+        <div className="mx-auto max-w-sm py-2">
+          {palette(false)}
+          <div className="mt-6">
+            <ProctorCard stream={null} faceStatus={faceStatus} flags={flags} rules={{ ...rules, webcam: false }} />
+          </div>
+        </div>
+      </Modal>
+
+      <SubmitSheet
+        open={reviewing}
+        onClose={() => setReviewing(false)}
+        onSubmit={() => void finish(false)}
+        counts={counts}
+        questions={questions}
+        answers={answers}
+        visited={visited}
+        onGo={go}
+        submitting={submitting}
+      />
 
       <AnimatePresence>
         {fullscreenLost && rules.fullscreen && !submitting && (

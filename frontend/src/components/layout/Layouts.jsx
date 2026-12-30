@@ -227,7 +227,7 @@ export function AppLayout({ children }) {
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-surface-2/60 px-4 py-5 backdrop-blur-xl lg:flex">
-        <Logo to={HOME[user.role]} className="mb-8 px-2" />
+        <Logo to={HOME[user.role]} size={38} className="mb-8 ml-1 self-start" />
         <SideNav user={user} />
         <div className="mt-auto rounded-2xl bg-fill p-3 text-[12px] leading-4 text-ink-2">
           <div className="flex items-center gap-1.5 font-medium text-ink">
@@ -255,7 +255,7 @@ export function AppLayout({ children }) {
               className="absolute inset-y-0 left-0 flex w-72 flex-col bg-canvas px-4 py-5"
             >
               <div className="mb-8 flex items-center justify-between px-2">
-                <Logo to={HOME[user.role]} />
+                <Logo to={HOME[user.role]} size={34} />
                 <button
                   type="button"
                   onClick={() => setDrawer(false)}
@@ -280,7 +280,7 @@ export function AppLayout({ children }) {
         >
           <MenuIcon className="size-5" />
         </button>
-        <Logo to={HOME[user.role]} className="lg:hidden" />
+        <Logo to={HOME[user.role]} size={32} className="lg:hidden" />
         <div className="ml-auto flex items-center gap-1">
           <NotificationBell />
           <UserMenu user={user} />
@@ -301,49 +301,65 @@ export function AppLayout({ children }) {
   );
 }
 
+const PUBLIC_LINKS = [
+  { href: "/jobs", label: "Jobs", route: true },
+  { href: "/#companies", label: "For companies" },
+  { href: "/#candidates", label: "For job seekers" },
+  { href: "/#how", label: "How it works" },
+];
+
 function PublicNav() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname, location.hash]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const link = "rounded-full px-3 py-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink";
   return (
     <header
       className={clsx(
-        "sticky top-0 z-40 transition-[background-color,border-color] duration-300",
-        scrolled ? "glass border-b border-hairline" : "border-b border-transparent",
+        "sticky top-0 z-40 transition-[background-color,box-shadow] duration-300",
+        scrolled ? "glass shadow-[0_1px_0_var(--hairline)]" : "",
       )}
     >
-      <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-6 px-5">
-        <Logo />
-        <nav className="hidden items-center gap-6 text-[13px] text-ink-2 md:flex">
-          <NavLink
-            to="/jobs"
-            className={({ isActive }) => clsx("transition-colors hover:text-ink", isActive && "text-ink")}
-          >
-            Jobs
-          </NavLink>
-          <a href="/#companies" className="transition-colors hover:text-ink">
-            For companies
-          </a>
-          <a href="/#candidates" className="transition-colors hover:text-ink">
-            For job seekers
-          </a>
-          <a href="/#how" className="transition-colors hover:text-ink">
-            How it works
-          </a>
+      <div className="mx-auto grid h-[68px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
+        <nav className="hidden items-center gap-1 md:flex">
+          {PUBLIC_LINKS.map((l) =>
+            l.route ? (
+              <NavLink key={l.href} to={l.href} className={({ isActive }) => clsx(link, isActive && "!text-ink")}>
+                {l.label}
+              </NavLink>
+            ) : (
+              <a key={l.href} href={l.href} className={link}>
+                {l.label}
+              </a>
+            ),
+          )}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="grid size-10 place-items-center rounded-full hover:bg-fill md:hidden"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+        >
+          {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
+        </button>
+        <Logo reveal size={40} className="justify-self-center" />
+        <div className="flex items-center justify-end gap-2">
           {user ? (
             <ButtonLink to={HOME[user.role]} size="sm">
               Open dashboard
             </ButtonLink>
           ) : (
             <>
-              <ButtonLink to="/login" variant="ghost" size="sm">
+              <ButtonLink to="/login" variant="ghost" size="sm" className="max-sm:!hidden">
                 Sign in
               </ButtonLink>
               <ButtonLink to="/register" size="sm">
@@ -353,41 +369,90 @@ function PublicNav() {
           )}
         </div>
       </div>
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+            className="glass overflow-hidden border-b border-hairline md:hidden"
+          >
+            <div className="flex flex-col gap-1 px-5 pt-2 pb-5">
+              {PUBLIC_LINKS.map((l) =>
+                l.route ? (
+                  <Link key={l.href} to={l.href} className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
+                    {l.label}
+                  </Link>
+                ) : (
+                  <a key={l.href} href={l.href} className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
+                    {l.label}
+                  </a>
+                ),
+              )}
+              {!user && (
+                <Link to="/login" className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
+                  Sign in
+                </Link>
+              )}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
 
 function Footer() {
+  const col = "space-y-2.5";
+  const a = "block text-ink-2 transition-colors hover:text-ink";
   return (
-    <footer className="border-t border-hairline bg-surface-2">
-      <div className="mx-auto grid max-w-[1120px] gap-8 px-5 py-12 text-[13px] text-ink-2 sm:grid-cols-4">
-        <div className="sm:col-span-2">
-          <Logo />
-          <p className="mt-3 max-w-xs">
-            Hiring, end to end. Post a role, assess fairly, interview live and send the offer — all in one place.
+    <footer className="bg-surface-2 shadow-[0_-1px_0_var(--hairline)]">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-14 pb-10 text-[14px] sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div>
+          <Logo size={40} tagline />
+          <p className="mt-4 max-w-xs text-ink-2">
+            Post a role, run every round on one platform, and send the offer. Fair for candidates, clear for hiring
+            teams.
           </p>
         </div>
-        <div className="space-y-2">
-          <div className="font-medium text-ink">Product</div>
-          <Link to="/jobs" className="block hover:text-ink">
+        <div className={col}>
+          <div className="text-[13px] font-semibold text-ink">Job seekers</div>
+          <Link to="/jobs" className={a}>
             Browse jobs
           </Link>
-          <Link to="/register?role=hr" className="block hover:text-ink">
-            Hire with SkillHire
+          <Link to="/register" className={a}>
+            Create a profile
           </Link>
+          <a href="/#candidates" className={a}>
+            How applying works
+          </a>
         </div>
-        <div className="space-y-2">
-          <div className="font-medium text-ink">Account</div>
-          <Link to="/login" className="block hover:text-ink">
+        <div className={col}>
+          <div className="text-[13px] font-semibold text-ink">Companies</div>
+          <Link to="/register?role=hr" className={a}>
+            Start hiring
+          </Link>
+          <a href="/#companies" className={a}>
+            Features
+          </a>
+          <a href="/#fair" className={a}>
+            Fair proctoring
+          </a>
+        </div>
+        <div className={col}>
+          <div className="text-[13px] font-semibold text-ink">Account</div>
+          <Link to="/login" className={a}>
             Sign in
           </Link>
-          <Link to="/register" className="block hover:text-ink">
-            Create account
+          <Link to="/forgot-password" className={a}>
+            Reset password
           </Link>
         </div>
       </div>
-      <div className="mx-auto max-w-[1120px] border-t border-hairline px-5 py-5 text-[12px] text-ink-3">
-        © {new Date().getFullYear()} SkillHire. All rights reserved.
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-5 pb-8 text-[12px] text-ink-3">
+        <span>© {new Date().getFullYear()} SkillHire. All rights reserved.</span>
+        <span>Made for people who hire on skill.</span>
       </div>
     </footer>
   );
@@ -420,19 +485,29 @@ export function AdaptiveLayout() {
 
 export function AuthCard({ title, subtitle, children, wide }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center px-5 py-10">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--accent-soft),transparent)]"
-      />
-      <Logo className="relative mb-10" />
+    <div className="relative flex min-h-dvh flex-col items-center overflow-hidden px-5 py-10 sm:py-14">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[conic-gradient(from_200deg,#2997ff40,#bf5af240,#ff7eb340,#2997ff40)] blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-[600px] bg-gradient-to-b from-transparent to-canvas" />
+      </div>
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 260, damping: 30 }}
-        className={clsx("card relative w-full p-8 sm:p-10", wide ? "max-w-2xl" : "max-w-[440px]")}
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", bounce: 0.3, duration: 0.7 }}
+        className="relative mb-9"
       >
-        <h1 className="text-title-2 text-center">{title}</h1>
+        <Logo size={48} tagline />
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.05 }}
+        className={clsx(
+          "relative w-full rounded-[30px] bg-surface/85 p-8 shadow-float backdrop-blur-2xl sm:p-10",
+          wide ? "max-w-2xl" : "max-w-[440px]",
+        )}
+      >
+        <h1 className="text-center text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">{title}</h1>
         {subtitle && <p className="mt-2 text-center text-[15px] text-ink-2">{subtitle}</p>}
         <div className="mt-8">{children}</div>
       </motion.div>

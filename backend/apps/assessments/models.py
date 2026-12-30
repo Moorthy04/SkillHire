@@ -166,6 +166,8 @@ class Answer(TimeStampedModel):
     language = models.CharField(max_length=20, blank=True)
     score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     test_results = models.JSONField(default=list, blank=True)
+    marked = models.BooleanField(default=False)  # the candidate flagged it to revisit
+    visited = models.BooleanField(default=False)
 
     class Meta:
         unique_together = [("attempt", "question")]

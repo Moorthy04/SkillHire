@@ -4,7 +4,8 @@ import { forwardRef } from "react";
 import { Link } from "react-router";
 
 const variants = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover active:brightness-95",
+  primary:
+    "bg-accent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_1px_2px_rgb(0_40_120/0.18)] hover:bg-accent-hover active:brightness-95",
   secondary: "bg-fill text-ink hover:bg-fill-2",
   ghost: "text-ink hover:bg-fill",
   outline: "border border-hairline bg-surface text-ink hover:bg-fill shadow-[0_1px_1px_rgb(0_0_0/0.03)]",
@@ -24,7 +25,7 @@ export function buttonClass(variant = "primary", size = "md", className) {
   return clsx(
     "inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium tracking-[-0.01em] whitespace-nowrap",
     "transition-[background-color,color,box-shadow,transform,filter] duration-150 ease-[var(--ease-apple)] focus-ring",
-    "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
+    "active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:opacity-40",
     variants[variant],
     sizes[size],
     className,

@@ -188,7 +188,7 @@ class CandidateQuestionSerializer(serializers.ModelSerializer):
 class CandidateAnswerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Answer
-        fields = ["question", "selected_options", "code", "language", "updated_at"]
+        fields = ["question", "selected_options", "code", "language", "marked", "visited", "updated_at"]
 
 
 class CandidateAttemptSerializer(serializers.ModelSerializer):
@@ -239,7 +239,7 @@ class ReviewAnswerSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Answer
-        fields = ["id", "question", "selected_options", "code", "language", "score", "test_results"]
+        fields = ["id", "question", "selected_options", "code", "language", "score", "test_results", "marked"]
 
 
 class HRAttemptSerializer(serializers.ModelSerializer):

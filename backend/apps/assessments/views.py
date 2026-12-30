@@ -177,7 +177,7 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     def answer(self, request, pk=None):
         answer = services.save_answer(
             self.get_object(), int(request.data.get("question", 0)), request.data.get("selected_options"),
-            request.data.get("code"), request.data.get("language"),
+            request.data.get("code"), request.data.get("language"), request.data.get("marked"),
         )
         return Response({"saved_at": answer.updated_at})
 

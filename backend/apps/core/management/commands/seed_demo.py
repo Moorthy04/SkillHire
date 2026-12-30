@@ -32,6 +32,26 @@ APTITUDE = [
     ("A price rises 20% and then falls 20%. The net change is:", ["0%", "4% loss", "4% gain", "2% loss"], 1),
     ("All roses are flowers. Some flowers fade quickly. Therefore:", [
         "All roses fade quickly", "Some roses fade quickly", "No conclusion follows", "No roses fade quickly"], 2),
+    ("A shop sells a bag for ₹1,200 at a 25% profit. What did it cost the shop?", ["₹900", "₹960", "₹1,000", "₹1,050"], 1),
+    ("Find the odd one out: 3, 5, 11, 14, 17, 21", ["11", "14", "17", "21"], 1),
+    ("A can finish a task in 8 hours and B in 12. Working together, they need:", [
+        "4.8 hours", "5 hours", "6 hours", "10 hours"], 0),
+    ("If CODE is written as DPEF, how is HIRE written?", ["IJSF", "IJRF", "GHQD", "IKSF"], 0),
+    ("The average of five numbers is 18. If one number is removed, the average becomes 16. The removed number is:", [
+        "22", "24", "26", "28"], 2),
+    ("A clock shows 3:15. What is the angle between the hands?", ["0°", "7.5°", "15°", "22.5°"], 1),
+    ("Simple interest on ₹5,000 at 8% a year for 3 years is:", ["₹1,000", "₹1,200", "₹1,250", "₹1,400"], 1),
+    ("Pointing to a man, Asha says, 'His mother is my mother's only daughter.' The man is Asha's:", [
+        "Brother", "Son", "Nephew", "Father"], 1),
+    ("What comes next: Z, X, U, Q, ?", ["L", "M", "K", "N"], 0),
+    ("Two numbers are in the ratio 3:5 and their sum is 64. The larger number is:", ["24", "36", "40", "45"], 2),
+    ("A car travels 60 km at 30 km/h and 60 km at 60 km/h. Its average speed is:", [
+        "40 km/h", "45 km/h", "48 km/h", "50 km/h"], 0),
+    ("Statements: No cat is a dog. All dogs are pets. Which conclusion follows?", [
+        "No cat is a pet", "Some pets are not cats", "All pets are dogs", "Some cats are pets"], 1),
+    ("How many squares are on a standard chessboard, counting every size?", ["64", "128", "204", "256"], 2),
+    ("A sum doubles in 5 years at simple interest. The yearly rate is:", ["10%", "15%", "20%", "25%"], 2),
+    ("If today is Wednesday, what day will it be 45 days from now?", ["Friday", "Saturday", "Sunday", "Thursday"], 0),
 ]
 
 TECH_MCQ = [
@@ -193,8 +213,8 @@ class Command(BaseCommand):
         aptitude.opens_at, aptitude.closes_at = now - timedelta(hours=1), now + timedelta(days=3)
         aptitude.save()
         pipeline.start_round(aptitude, maya)
-        self.take(aptitude, candidates[1], correct=5)
-        self.take(aptitude, candidates[2], correct=3)
+        self.take(aptitude, candidates[1], correct=17)
+        self.take(aptitude, candidates[2], correct=12)
 
         for email, first, last, headline in [("karthik@example.com", "Karthik", "S", "Computer science graduate, 2026"),
                                              ("ananya@example.com", "Ananya", "R", "Junior Java developer")]:
@@ -217,8 +237,9 @@ class Command(BaseCommand):
 
     def rounds(self, job, light=False):
         aptitude = Round.objects.create(
-            job=job, order=1, title="Aptitude test", round_type="aptitude", duration_minutes=20, cutoff_value=60,
-            instructions="Five questions on quantitative and logical reasoning. No negative marking.",
+            job=job, order=1, title="Aptitude test", round_type="aptitude", duration_minutes=30, cutoff_value=60,
+            instructions="Twenty questions on quantitative and logical reasoning, two marks each. "
+                         "There's no negative marking, so answer every question.",
         )
         for i, (body, options, answer) in enumerate(APTITUDE):
             Question.objects.create(round=aptitude, kind=QuestionKind.MCQ_SINGLE, body=body, marks=2, order=i,

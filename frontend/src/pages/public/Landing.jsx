@@ -2,343 +2,314 @@ import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
   ArrowRight,
+  Bell,
   Brain,
   Briefcase,
-  Building2,
   Camera,
   Check,
-  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   FileSignature,
+  Flag,
+  GripVertical,
   ListChecks,
-  MonitorPlay,
+  MonitorUp,
   ScanFace,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
-  UserRound,
+  Timer,
   Users,
-  X,
 } from "lucide-react";
-import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useRef } from "react";
 
 import { useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
-import { ButtonLink } from "@/components/ui";
+import { Avatar, ButtonLink } from "@/components/ui";
 import { api } from "@/lib/api";
 
-const STEPS = [
+/* ------------------------------------------------------------------ small parts */
+
+function SectionHeading({ lead, rest, className, align = "left" }) {
+  return (
+    <h2 className={clsx("text-section max-w-3xl text-balance", align === "center" && "mx-auto text-center", className)}>
+      <span>{lead}</span> <span className="tone-2">{rest}</span>
+    </h2>
+  );
+}
+
+function Chip({ className, children }) {
+  return (
+    <span
+      className={clsx(
+        "inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold whitespace-nowrap",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ hero product preview */
+
+const BOARD = [
   {
-    label: "Post a job",
-    icon: <Briefcase />,
-    caption: "HR describes the role, the form and every round with its cutoff.",
-  },
-  { label: "Apply", icon: <UserRound />, caption: "Candidates apply in minutes with a reusable profile and resume." },
-  { label: "Aptitude", icon: <Brain />, caption: "A timed, proctored aptitude test scores everyone the same way." },
-  {
-    label: "Coding",
-    icon: <Code2 />,
-    caption: "Real code runs against hidden test cases, in the language they choose.",
+    title: "Applied",
+    count: 48,
+    tone: "bg-[#8e8e93]",
+    cards: [
+      { name: "Aisha Khan", note: "Résumé · 3 yrs Python" },
+      { name: "Rahul Verma", note: "Résumé · Fresher" },
+    ],
   },
   {
-    label: "Live practical",
-    icon: <MonitorPlay />,
-    caption: "Share a screen, solve a real task, while the interviewer watches.",
+    title: "Aptitude",
+    count: 31,
+    tone: "bg-[#0a84ff]",
+    cards: [
+      { name: "Meera Iyer", score: 92, note: "Submitted · 0 flags" },
+      { name: "Joel Thomas", score: 81, note: "Submitted · 1 flag", flag: true },
+    ],
   },
-  { label: "Interview", icon: <Users />, caption: "A one-on-one conversation, scored on a shared scorecard." },
-  { label: "Offer", icon: <FileSignature />, caption: "A polished PDF offer, accepted with one click." },
+  {
+    title: "Coding",
+    count: 12,
+    tone: "bg-[#5e5ce6]",
+    cards: [
+      { name: "Sana Mirza", score: 100, note: "10 of 10 tests passed" },
+      { name: "Kiran Rao", score: 70, note: "7 of 10 tests passed" },
+    ],
+  },
+  {
+    title: "Live practical",
+    count: 5,
+    tone: "bg-[#bf5af2]",
+    cards: [{ name: "Neha Gupta", note: "Today · 3:30 PM", live: true }],
+  },
+  {
+    title: "Offer",
+    count: 2,
+    tone: "bg-[#30d158]",
+    cards: [{ name: "Arjun Mehta", note: "Accepted", offer: true }],
+  },
 ];
 
-function Pipeline() {
-  const [active, setActive] = useState(0);
-  const ref = useRef(null);
-  const inView = useInView(ref, { margin: "-100px" });
-
-  useEffect(() => {
-    if (!inView) return;
-    const t = window.setInterval(() => setActive((a) => (a + 1) % STEPS.length), 1800);
-    return () => window.clearInterval(t);
-  }, [inView]);
-
-  const progress = (active / (STEPS.length - 1)) * 100;
+function BoardCard({ card, delay }) {
   return (
-    <div
-      ref={ref}
-      className="glass relative mx-auto max-w-5xl rounded-[32px] border border-hairline p-6 shadow-float sm:p-10"
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", bounce: 0, duration: 0.6, delay }}
+      className="rounded-2xl bg-white p-3 text-[#1d1d1f] shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.05)]"
     >
-      <div className="relative">
-        <div className="absolute left-[7%] right-[7%] top-6 hidden h-[3px] rounded-full bg-fill-2 sm:block" />
-        <motion.div
-          className="absolute left-[7%] top-6 hidden h-[3px] rounded-full bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] sm:block"
-          animate={{ width: `${progress * 0.86}%` }}
-          transition={{ type: "spring", stiffness: 80, damping: 20 }}
-        />
-        <ol className="relative grid grid-cols-4 gap-y-6 sm:grid-cols-7">
-          {STEPS.map((step, i) => {
-            const done = i < active;
-            const current = i === active;
-            return (
-              <li key={step.label} className="flex flex-col items-center text-center">
-                <motion.button
-                  type="button"
-                  onClick={() => setActive(i)}
-                  animate={{ scale: current ? 1.12 : 1 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 22 }}
-                  className={clsx(
-                    "relative grid size-12 place-items-center rounded-2xl border transition-colors duration-300 [&>svg]:size-5",
-                    current
-                      ? "border-transparent bg-accent text-white shadow-[0_8px_24px_var(--accent-ring)]"
-                      : done
-                        ? "border-transparent bg-accent-soft text-accent"
-                        : "border-hairline bg-surface text-ink-3",
-                  )}
-                  aria-label={step.label}
-                >
-                  {done ? <Check strokeWidth={2.5} /> : step.icon}
-                  {current && (
-                    <motion.span
-                      layoutId="pulse"
-                      className="absolute -inset-1.5 rounded-[20px] border-2 border-accent/30"
-                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </motion.button>
-                <span
-                  className={clsx(
-                    "mt-3 text-[13px] font-medium transition-colors",
-                    current ? "text-ink" : "text-ink-2",
-                  )}
-                >
-                  {step.label}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      <motion.p
-        key={active}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="mx-auto mt-8 max-w-xl text-center text-[17px] text-ink-2"
-      >
-        <span className="font-semibold text-ink">{STEPS[active].label}.</span> {STEPS[active].caption}
-      </motion.p>
-    </div>
-  );
-}
-
-function CountUp({ value }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
-  const count = useMotionValue(0);
-  const text = useTransform(count, (v) => Math.round(v).toLocaleString("en-IN"));
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(count, value, { duration: 1.6, ease: [0.16, 1, 0.3, 1] });
-    return () => controls.stop();
-  }, [inView, value, count]);
-  return <motion.span ref={ref}>{text}</motion.span>;
-}
-
-function Stats() {
-  const { data } = useQuery({
-    queryKey: ["site", "stats"],
-    queryFn: () => api.get("/stats/"),
-  });
-  const items = [
-    { label: "Verified companies", value: data?.companies },
-    { label: "Open roles right now", value: data?.open_jobs },
-    { label: "People hired", value: data?.hired },
-  ];
-  return (
-    <section className="mx-auto max-w-[1120px] px-5 py-20">
-      <div className="grid gap-px overflow-hidden rounded-[28px] bg-hairline sm:grid-cols-3">
-        {items.map((item) => (
-          <div key={item.label} className="bg-surface px-6 py-8 text-center">
-            <div className="text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
-              {item.value === undefined ? <span className="text-ink-3">—</span> : <CountUp value={item.value} />}
-            </div>
-            <div className="mt-2 text-[14px] text-ink-2">{item.label}</div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function FeatureCard({ title, body, icon, children, className }) {
-  return (
-    <Reveal className={clsx("card flex flex-col overflow-hidden", className)}>
-      <div className="p-8 pb-0">
-        <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent [&>svg]:size-5">
-          {icon}
-        </span>
-        <h3 className="mt-5 text-title-2">{title}</h3>
-        <p className="mt-2 max-w-md text-[16px] text-ink-2">{body}</p>
-      </div>
-      <div className="mt-8 flex flex-1 items-end px-8 pb-8">{children}</div>
-    </Reveal>
-  );
-}
-
-function ProctorMock() {
-  return (
-    <div className="w-full rounded-2xl border border-hairline bg-canvas p-4">
-      <div className="flex gap-3">
-        <div className="relative aspect-[4/3] w-36 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-[#1d1d1f] to-[#3a3a3c]">
-          <ScanFace
-            className="absolute left-1/2 top-1/2 size-12 -translate-x-1/2 -translate-y-1/2 text-white/70"
-            strokeWidth={1.2}
-          />
-          <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] text-white">
-            <span className="size-1.5 animate-pulse rounded-full bg-[#ff453a]" /> REC
-          </span>
-          <span className="absolute bottom-2 left-2 rounded-full bg-[#30d158]/90 px-2 py-0.5 text-[10px] font-medium text-white">
-            Face detected
-          </span>
-        </div>
-        <ul className="flex-1 space-y-2 text-[13px]">
-          {[
-            { t: "Full screen", ok: true },
-            { t: "Camera on", ok: true },
-            { t: "Tab switched · 10:42", ok: false },
-            { t: "Paste blocked · 10:47", ok: false },
-          ].map((row) => (
-            <li key={row.t} className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2">
-              {row.ok ? (
-                <CheckCircle2 className="size-4 text-success" />
-              ) : (
-                <span className="size-2 rounded-full bg-warning" />
-              )}
-              <span className={row.ok ? "text-ink" : "text-ink-2"}>{row.t}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function CodeMock() {
-  const lines = [
-    ["def", " two_sum(nums, target):"],
-    ["", "    seen = {}"],
-    ["for", " i, n in enumerate(nums):"],
-    ["", "        if target - n in seen:"],
-    ["return", " seen[target - n], i"],
-    ["", "        seen[n] = i"],
-  ];
-  return (
-    <div className="w-full overflow-hidden rounded-2xl border border-hairline bg-[#1d1d1f] font-mono text-[12.5px] leading-6 text-[#f5f5f7]">
-      <div className="flex gap-1.5 border-b border-white/10 px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]" />
-        <span className="size-2.5 rounded-full bg-[#28c840]" />
-      </div>
-      <pre className="overflow-hidden px-4 py-3">
-        {lines.map(([kw, rest], i) => (
-          <div key={i}>
-            <span className="mr-4 text-white/30">{i + 1}</span>
-            <span className="text-[#ff7ab2]">{kw}</span>
-            {rest}
-          </div>
-        ))}
-      </pre>
-      <div className="flex flex-wrap gap-2 border-t border-white/10 px-4 py-3 font-sans text-[12px]">
-        {["Sample 1", "Hidden 1", "Hidden 2", "Hidden 3"].map((t, i) => (
-          <span
-            key={t}
+      <div className="flex items-center gap-2">
+        <Avatar name={card.name} size={26} />
+        <span className="truncate text-[13px] font-semibold">{card.name}</span>
+        {card.score != null && (
+          <Chip
             className={clsx(
-              "flex items-center gap-1 rounded-full px-2.5 py-1",
-              i < 3 ? "bg-[#30d158]/20 text-[#30d158]" : "bg-[#ff453a]/20 text-[#ff6961]",
+              "ml-auto",
+              card.score >= 80 ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-[#ff9f0a]/15 text-[#b25000]",
             )}
           >
-            {i < 3 ? <Check className="size-3" /> : <X className="size-3" />} {t}
-          </span>
-        ))}
+            {card.score}%
+          </Chip>
+        )}
+        {card.live && (
+          <Chip className="ml-auto bg-[#bf5af2]/15 text-[#8944ab]">
+            <span className="size-1.5 animate-pulse rounded-full bg-current" />
+            Live
+          </Chip>
+        )}
+        {card.offer && (
+          <Chip className="ml-auto bg-[#34c759]/15 text-[#248a3d]">
+            <Check className="size-3" strokeWidth={3} />
+            Hired
+          </Chip>
+        )}
       </div>
-    </div>
+      <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[#6e6e73]">
+        {card.flag && <Flag className="size-3 text-[#b25000]" />}
+        {card.note}
+      </div>
+    </motion.div>
   );
 }
 
-function CutoffMock() {
-  const bars = [92, 88, 81, 76, 71, 64, 58, 51, 44, 37];
+function ProductPreview() {
   return (
-    <div className="w-full rounded-2xl border border-hairline bg-canvas p-5">
-      <div className="flex h-32 items-end gap-2">
-        {bars.map((b, i) => (
-          <motion.div
-            key={i}
-            initial={{ height: 0 }}
-            whileInView={{ height: `${b}%` }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.05, type: "spring", stiffness: 120, damping: 18 }}
-            className={clsx("flex-1 rounded-t-md", b >= 60 ? "bg-accent" : "bg-fill-2")}
-          />
-        ))}
-      </div>
-      <div className="mt-3 flex items-center justify-between text-[13px]">
-        <span className="text-ink-2">
-          Cutoff · <b className="text-ink">60%</b>
-        </span>
-        <span className="font-medium text-accent">6 of 10 qualify</span>
-      </div>
-    </div>
-  );
-}
-
-function OfferMock() {
-  return (
-    <div className="relative w-full">
-      <div className="rounded-2xl border border-hairline bg-surface p-5 shadow-card">
-        <div className="text-[15px] font-semibold">Offer of Employment</div>
-        <div className="mt-3 space-y-2">
-          <div className="h-2 w-11/12 rounded-full bg-fill-2" />
-          <div className="h-2 w-4/5 rounded-full bg-fill-2" />
-          <div className="h-2 w-2/3 rounded-full bg-fill-2" />
+    <div className="relative mx-auto max-w-[1120px]">
+      <div className="rounded-[34px] bg-gradient-to-br from-[#ff7eb3] via-[#a678ff] to-[#4aa8ff] p-3 shadow-[0_40px_80px_-30px_rgb(94_92_230/0.55)] sm:p-5">
+        <div className="overflow-hidden rounded-[24px] bg-[#f5f5f7] shadow-[0_0_0_0.5px_rgb(0_0_0/0.1)]">
+          <div className="flex h-10 items-center gap-2 border-b border-black/5 bg-white/80 px-4">
+            <span className="size-3 rounded-full bg-[#ff5f57]" />
+            <span className="size-3 rounded-full bg-[#febc2e]" />
+            <span className="size-3 rounded-full bg-[#28c840]" />
+            <span className="mx-auto hidden rounded-full bg-black/[0.04] px-16 py-1 text-[11px] text-[#86868b] sm:block">
+              skillhire · Backend Engineer
+            </span>
+          </div>
+          <div className="flex items-end justify-between gap-4 px-5 pt-5 sm:px-7">
+            <div>
+              <div className="text-[12px] font-medium text-[#86868b]">Lumen Labs · Hiring pipeline</div>
+              <div className="text-[22px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[26px]">
+                Backend Engineer
+              </div>
+            </div>
+            <div className="hidden items-center gap-2 sm:flex">
+              <Chip className="bg-[#34c759]/15 text-[#248a3d]">
+                <span className="size-1.5 rounded-full bg-current" />
+                Live
+              </Chip>
+              <Chip className="bg-black/[0.05] text-[#6e6e73]">98 applicants</Chip>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 overflow-hidden px-5 pt-5 pb-7 [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:grid-cols-3 sm:px-7 lg:grid-cols-5">
+            {BOARD.map((col, ci) => (
+              <div key={col.title} className={clsx("min-w-0", ci > 1 && "hidden sm:block", ci > 2 && "sm:hidden lg:block")}>
+                <div className="mb-2.5 flex items-center gap-2 px-1 text-[12px] font-semibold text-[#1d1d1f]">
+                  <span className={clsx("size-2 rounded-full", col.tone)} />
+                  {col.title}
+                  <span className="ml-auto font-medium text-[#86868b] tabular-nums">{col.count}</span>
+                </div>
+                <div className="space-y-2.5">
+                  {col.cards.map((c, i) => (
+                    <BoardCard key={c.name} card={c} delay={0.35 + ci * 0.08 + i * 0.05} />
+                  ))}
+                  <div className="h-14 rounded-2xl border border-dashed border-black/10" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="mt-4 flex items-center justify-between text-[13px]">
-          <span className="text-ink-2">CTC</span>
-          <span className="font-semibold">₹12,00,000</span>
-        </div>
       </div>
+      {/* a floating notification, like the real one HR gets */}
       <motion.div
-        initial={{ scale: 0.6, opacity: 0, rotate: -12 }}
-        whileInView={{ scale: 1, opacity: 1, rotate: -6 }}
-        viewport={{ once: true }}
-        transition={{ type: "spring", stiffness: 260, damping: 14, delay: 0.3 }}
-        className="absolute -right-2 -top-4 flex items-center gap-1.5 rounded-full bg-success px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-float"
+        initial={{ opacity: 0, y: 16, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: "spring", bounce: 0.25, duration: 0.7, delay: 1.1 }}
+        className="material absolute -right-2 -bottom-6 hidden w-[300px] items-start gap-3 rounded-2xl p-3.5 md:flex lg:-right-8"
       >
-        <CheckCircle2 className="size-4" /> Accepted
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-white">
+          <Bell className="size-4" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[13px] font-semibold">Sana Mirza qualified for Live practical</span>
+          <span className="block text-[12px] text-ink-2">Coding round · scored 100%</span>
+        </span>
       </motion.div>
     </div>
   );
 }
 
-function ScreenShareMock() {
+function Hero({ openJobs }) {
   return (
-    <div className="grid w-full grid-cols-3 gap-2">
-      <div className="col-span-2 rounded-2xl border border-hairline bg-[#1d1d1f] p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] text-white/60">
-          <MonitorPlay className="size-3.5" /> Candidate's screen
-        </div>
-        <div className="space-y-1.5">
-          {[70, 85, 55, 90, 40].map((w, i) => (
-            <div key={i} className="h-1.5 rounded-full bg-white/15" style={{ width: `${w}%` }} />
-          ))}
-        </div>
+    <section className="relative overflow-hidden pt-12 pb-24 sm:pt-20">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,rgb(94_92_230/0.12),transparent_70%)]"
+      />
+      <div className="relative mx-auto max-w-[1200px] px-5 text-center">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <ButtonLinkPill openJobs={openJobs} />
+        </motion.div>
+        <motion.h1
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.9, delay: 0.05 }}
+          className="text-hero mx-auto mt-7 max-w-5xl text-balance"
+        >
+          Hire on skill.
+          <br />
+          <span className="text-brand pr-1">End to end.</span>
+        </motion.h1>
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.9, delay: 0.12 }}
+          className="mx-auto mt-7 max-w-2xl text-[19px] leading-[1.5] text-ink-2 sm:text-[21px]"
+        >
+          Post the job, run proctored tests, coding rounds and live interviews, then send the offer. One platform for
+          the whole hire, for companies and candidates alike.
+        </motion.p>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.9, delay: 0.18 }}
+          className="mt-9 flex flex-wrap items-center justify-center gap-3"
+        >
+          <ButtonLink to="/register?role=hr" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
+            Start hiring
+          </ButtonLink>
+          <ButtonLink to="/jobs" size="lg" variant="outline">
+            Find a job
+          </ButtonLink>
+        </motion.div>
       </div>
-      <div className="flex flex-col gap-2">
-        {["Interviewer", "Candidate"].map((who) => (
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", bounce: 0, duration: 1.1, delay: 0.25 }}
+        className="relative mt-16 px-5 sm:mt-20"
+      >
+        <ProductPreview />
+      </motion.div>
+    </section>
+  );
+}
+
+function ButtonLinkPill({ openJobs }) {
+  const text = openJobs ? `${openJobs} open ${openJobs === 1 ? "role" : "roles"} right now` : "Jobs, tests, interviews, offers";
+  return (
+    <a
+      href="/jobs"
+      className="group inline-flex h-9 items-center gap-2 rounded-full bg-surface pr-2 pl-3.5 text-[13px] font-medium text-ink-2 shadow-card transition-colors hover:text-ink"
+    >
+      <span className="relative flex size-2">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[#30d158] opacity-60" />
+        <span className="relative size-2 rounded-full bg-[#30d158]" />
+      </span>
+      {text}
+      <span className="grid size-6 place-items-center rounded-full bg-fill transition-transform duration-300 group-hover:translate-x-0.5">
+        <ArrowRight className="size-3.5" />
+      </span>
+    </a>
+  );
+}
+
+/* ------------------------------------------------------------------ rounds shelf */
+
+function AptitudeVignette() {
+  return (
+    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(0_60_160/0.3)]">
+      <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b]">
+        Question 7 of 25
+        <Chip className="bg-black/[0.05] font-mono text-[#1d1d1f]">
+          <Timer className="size-3" />
+          18:42
+        </Chip>
+      </div>
+      <div className="mt-2 text-[13px] leading-snug font-medium">A train covers 240 km in 3 hours. Its speed is…</div>
+      <div className="mt-3 space-y-1.5">
+        {["60 km/h", "80 km/h", "90 km/h"].map((o, i) => (
           <div
-            key={who}
-            className="grid flex-1 place-items-center rounded-2xl bg-gradient-to-br from-[#5e5ce6]/80 to-[#2997ff]/80 text-[11px] font-medium text-white"
+            key={o}
+            className={clsx(
+              "flex items-center gap-2 rounded-xl px-2.5 py-2 text-[12px]",
+              i === 1 ? "bg-[#0071e3]/10 font-semibold text-[#0066cc] ring-1 ring-[#0071e3]" : "bg-black/[0.03]",
+            )}
           >
-            <Camera className="mb-1 size-4" />
-            {who}
+            <span
+              className={clsx(
+                "grid size-5 place-items-center rounded-full text-[10px] font-bold",
+                i === 1 ? "bg-[#0071e3] text-white" : "bg-black/[0.06] text-[#6e6e73]",
+              )}
+            >
+              {i === 1 ? <Check className="size-3" strokeWidth={3} /> : "ABC"[i]}
+            </span>
+            {o}
           </div>
         ))}
       </div>
@@ -346,268 +317,692 @@ function ScreenShareMock() {
   );
 }
 
-function Audience({ id, eyebrow, title, points, cta, to, icon, tint }) {
+function McqVignette() {
   return (
-    <Reveal id={id} className="card relative flex scroll-mt-24 flex-col overflow-hidden p-8 sm:p-10">
-      <div
-        aria-hidden
-        className={clsx(
-          "pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-60 blur-3xl",
-          tint,
-        )}
-      />
-      <span className="relative grid size-11 place-items-center rounded-2xl bg-fill text-ink [&>svg]:size-5">
-        {icon}
-      </span>
-      <div className="relative mt-6 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-2">{eyebrow}</div>
-      <h3 className="relative mt-2 text-title-2">{title}</h3>
-      <ul className="relative mt-6 space-y-3 text-[15px]">
-        {points.map((p) => (
-          <li key={p} className="flex gap-3">
-            <Check className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={2.5} />
-            <span className="text-ink-2">{p}</span>
-          </li>
+    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(90_40_160/0.3)]">
+      <div className="text-[11px] font-semibold text-[#8944ab]">Select all that apply</div>
+      <div className="mt-1.5 text-[13px] leading-snug font-medium">Which of these are idempotent HTTP methods?</div>
+      <div className="mt-3 grid grid-cols-2 gap-1.5">
+        {[
+          ["GET", true],
+          ["POST", false],
+          ["PUT", true],
+          ["DELETE", true],
+        ].map(([m, on]) => (
+          <div
+            key={m}
+            className={clsx(
+              "flex items-center gap-2 rounded-xl px-2.5 py-2 font-mono text-[12px]",
+              on ? "bg-[#bf5af2]/12 font-semibold text-[#8944ab]" : "bg-black/[0.03]",
+            )}
+          >
+            <span
+              className={clsx(
+                "grid size-4 place-items-center rounded-[5px]",
+                on ? "bg-[#bf5af2] text-white" : "bg-black/[0.08]",
+              )}
+            >
+              {on && <Check className="size-3" strokeWidth={3} />}
+            </span>
+            {m}
+          </div>
         ))}
-      </ul>
-      <div className="relative mt-auto pt-8">
-        <ButtonLink to={to} variant="outline" iconRight={<ArrowRight className="size-4" />}>
-          {cta}
-        </ButtonLink>
       </div>
+    </div>
+  );
+}
+
+function CodeVignette() {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-[#0d0d10] font-mono text-[11.5px] leading-[1.7] text-[#e5e5ea] shadow-[0_0_0_0.5px_rgb(255_255_255/0.08)]">
+      <div className="flex items-center gap-2 border-b border-white/[0.06] px-3.5 py-2 text-[10.5px] text-white/45">
+        two_sum.py
+        <span className="ml-auto rounded-md bg-white/[0.07] px-1.5 py-0.5">Python 3</span>
+      </div>
+      <pre className="px-3.5 py-3">
+        <span className="text-[#ff7ab2]">def</span> <span className="text-[#6bdfff]">two_sum</span>(nums, target):{"\n"}
+        {"    "}seen = {"{}"}
+        {"\n"}
+        {"    "}
+        <span className="text-[#ff7ab2]">for</span> i, n <span className="text-[#ff7ab2]">in</span>{" "}
+        <span className="text-[#dabaff]">enumerate</span>(nums):{"\n"}
+        {"        "}
+        <span className="text-[#ff7ab2]">if</span> target - n <span className="text-[#ff7ab2]">in</span> seen:{"\n"}
+        {"            "}
+        <span className="text-[#ff7ab2]">return</span> seen[target - n], i{"\n"}
+        {"        "}seen[n] = i
+      </pre>
+      <div className="flex items-center gap-2 border-t border-white/[0.06] px-3.5 py-2.5 font-sans text-[11.5px]">
+        <span className="grid size-4 place-items-center rounded-full bg-[#30d158] text-black">
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+        <span className="font-semibold text-white">10 of 10 hidden tests passed</span>
+        <span className="ml-auto text-white/45">41 ms</span>
+      </div>
+    </div>
+  );
+}
+
+function LiveVignette() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-[#1d1d1f] p-2 shadow-[0_10px_30px_-10px_rgb(160_80_0/0.35)]">
+      <div className="rounded-xl bg-[#2c2c2e] p-3">
+        <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-white/70">
+          <MonitorUp className="size-3.5" />
+          Neha is sharing her screen
+        </div>
+        <div className="mt-2 space-y-1.5">
+          <div className="h-2 w-3/4 rounded-full bg-white/15" />
+          <div className="h-2 w-1/2 rounded-full bg-[#ff9f0a]/50" />
+          <div className="h-2 w-2/3 rounded-full bg-white/15" />
+          <div className="h-2 w-2/5 rounded-full bg-[#64d2ff]/50" />
+        </div>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <div className="relative grid h-14 flex-1 place-items-center rounded-xl bg-gradient-to-br from-[#5e5ce6] to-[#bf5af2]">
+          <Avatar name="Neha Gupta" size={30} />
+          <span className="absolute bottom-1 left-1.5 text-[9.5px] font-medium text-white/90">Neha</span>
+        </div>
+        <div className="relative grid h-14 flex-1 place-items-center rounded-xl bg-gradient-to-br from-[#ff9f0a] to-[#ff375f]">
+          <Avatar name="Arjun Nair" size={30} />
+          <span className="absolute bottom-1 left-1.5 text-[9.5px] font-medium text-white/90">You</span>
+        </div>
+      </div>
+      <Chip className="absolute top-3.5 right-3.5 bg-[#ff453a] text-white">
+        <span className="size-1.5 animate-pulse rounded-full bg-white" />
+        LIVE
+      </Chip>
+    </div>
+  );
+}
+
+function InterviewVignette() {
+  const rows = [
+    ["Problem solving", 4],
+    ["Communication", 5],
+    ["System design", 3],
+  ];
+  return (
+    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(0_120_60/0.3)]">
+      <div className="flex items-center justify-between">
+        <span className="text-[12px] font-semibold">Scorecard</span>
+        <Chip className="bg-[#34c759]/15 text-[#248a3d]">Strong yes</Chip>
+      </div>
+      <div className="mt-3 space-y-2.5">
+        {rows.map(([label, n]) => (
+          <div key={label} className="flex items-center justify-between gap-3 text-[12px]">
+            <span className="text-[#6e6e73]">{label}</span>
+            <span className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className={clsx("size-2.5 rounded-full", i <= n ? "bg-[#30d158]" : "bg-black/[0.08]")} />
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const ROUNDS = [
+  {
+    key: "aptitude",
+    icon: <Brain />,
+    name: "Aptitude",
+    pitch: "Timed reasoning tests, scored the moment they're submitted.",
+    card: "bg-[#e3efff] dark:bg-[#0b1a2e]",
+    eyebrow: "text-[#0066cc] dark:text-[#64b5ff]",
+    vignette: <AptitudeVignette />,
+  },
+  {
+    key: "mcq",
+    icon: <ListChecks />,
+    name: "Technical MCQ",
+    pitch: "Single and multiple answers, negative marking if you want it.",
+    card: "bg-[#f1e6ff] dark:bg-[#1e0f2e]",
+    eyebrow: "text-[#8944ab] dark:text-[#da8fff]",
+    vignette: <McqVignette />,
+  },
+  {
+    key: "coding",
+    icon: <Code2 />,
+    name: "Coding",
+    pitch: "Real code, five languages, hidden test cases and partial credit.",
+    card: "bg-[#1d1d1f] text-white",
+    eyebrow: "text-[#64d2ff]",
+    muted: "text-white/60",
+    vignette: <CodeVignette />,
+  },
+  {
+    key: "live",
+    icon: <MonitorUp />,
+    name: "Live practical",
+    pitch: "The candidate shares their screen and solves it live, with you watching.",
+    card: "bg-[#ffecd9] dark:bg-[#2e1a08]",
+    eyebrow: "text-[#b25000] dark:text-[#ffb340]",
+    vignette: <LiveVignette />,
+  },
+  {
+    key: "interview",
+    icon: <Users />,
+    name: "Interview",
+    pitch: "One-on-one video interviews with a rubric everyone scores the same way.",
+    card: "bg-[#dff7e6] dark:bg-[#08261a]",
+    eyebrow: "text-[#248a3d] dark:text-[#30d158]",
+    vignette: <InterviewVignette />,
+  },
+];
+
+function RoundsShelf() {
+  const shelf = useRef(null);
+  const scroll = (dir) => shelf.current?.scrollBy({ left: dir * 380, behavior: "smooth" });
+  return (
+    <section id="how" className="scroll-mt-20 py-24 sm:py-32">
+      <div className="mx-auto flex max-w-[1200px] items-end justify-between gap-6 px-5">
+        <Reveal>
+          <SectionHeading lead="The rounds." rest="Every one of them runs right here." />
+        </Reveal>
+        <div className="hidden gap-2 sm:flex">
+          <button
+            type="button"
+            aria-label="Previous rounds"
+            onClick={() => scroll(-1)}
+            className="grid size-10 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="More rounds"
+            onClick={() => scroll(1)}
+            className="grid size-10 place-items-center rounded-full bg-fill text-ink transition-colors hover:bg-fill-2"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </div>
+      </div>
+      <div
+        ref={shelf}
+        className="mt-10 flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-6 [scrollbar-width:none] xl:scroll-px-[max(1.25rem,calc((100vw-1200px)/2+1.25rem))] xl:px-[max(1.25rem,calc((100vw-1200px)/2+1.25rem))] [&::-webkit-scrollbar]:hidden"
+      >
+        {ROUNDS.map((r, i) => (
+          <Reveal key={r.key} delay={i * 0.05} y={16} className="snap-start">
+            <article
+              className={clsx(
+                "card-lift flex h-[480px] w-[320px] shrink-0 flex-col rounded-[28px] p-7 sm:w-[360px]",
+                r.card,
+              )}
+            >
+              <div className={clsx("flex items-center gap-2 text-[13px] font-semibold [&_svg]:size-4", r.eyebrow)}>
+                {r.icon}
+                Round {i + 1}
+              </div>
+              <h3 className="mt-3 text-[28px] leading-[1.1] font-bold tracking-[-0.03em]">{r.name}</h3>
+              <p className={clsx("mt-2 text-[16px] leading-[1.45]", r.muted ?? "text-ink-2")}>{r.pitch}</p>
+              <div className="mt-auto">{r.vignette}</div>
+            </article>
+          </Reveal>
+        ))}
+        <div className="w-px shrink-0" />
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ for companies */
+
+function Tile({ className, title, body, children, center }) {
+  return (
+    <Reveal y={16} className={clsx("card flex flex-col overflow-hidden rounded-[28px] p-7", className)}>
+      <h3 className="text-[21px] leading-[1.2] font-bold tracking-[-0.025em]">{title}</h3>
+      <p className="mt-1.5 max-w-md text-[15px] text-ink-2">{body}</p>
+      <div className={clsx("mt-6 flex flex-1 flex-col", center ? "justify-center" : "justify-end")}>{children}</div>
     </Reveal>
   );
 }
 
-export default function PublicLanding() {
-  useTitle("");
+function PipelineBuilderVignette() {
+  /* the card being dragged sits a little out of line, as if mid-move */
+  const rows = [
+    ["Aptitude", "Top 50%", "bg-[#0a84ff]", <Brain key="i" />],
+    ["Coding", "Score ≥ 70%", "bg-[#5e5ce6]", <Code2 key="i" />],
+    ["Live practical", "Top 10", "bg-[#bf5af2]", <MonitorUp key="i" />],
+    ["Interview", "HR decides", "bg-[#30d158]", <Users key="i" />],
+  ];
   return (
-    <div className="overflow-x-clip">
-      {/* Hero */}
-      <section className="relative">
+    <div className="space-y-2">
+      {rows.map(([name, rule, tone, icon], i) => (
         <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-14 h-[760px] bg-[radial-gradient(50%_55%_at_50%_0%,var(--accent-soft),transparent_70%)]"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-40 h-72 w-[680px] -translate-x-1/2 rounded-full bg-[conic-gradient(from_180deg,#2997ff33,#bf5af233,#ff375f22,#2997ff33)] blur-3xl"
-        />
-        <div className="relative mx-auto max-w-[1120px] px-5 pb-16 pt-20 text-center sm:pt-28">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/70 px-4 py-1.5 text-[13px] text-ink-2 backdrop-blur"
-          >
-            <Sparkles className="size-3.5 text-accent" /> Jobs · Assessments · Live rounds · Offers
-          </motion.div>
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="text-display mx-auto mt-7 max-w-4xl"
-          >
-            Hiring,{" "}
-            <span className="bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] bg-clip-text text-transparent">
-              end to end.
-            </span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="mx-auto mt-6 max-w-2xl text-[clamp(1.1rem,2vw,1.35rem)] leading-[1.45] text-ink-2"
-          >
-            Post a role, run proctored tests and real coding rounds, interview live and send the offer. One place for
-            companies and candidates — no patchwork of tools.
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.25 }}
-            className="mt-10 flex flex-wrap justify-center gap-3"
-          >
-            <ButtonLink to="/register" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
-              Get started
-            </ButtonLink>
-            <ButtonLink to="/jobs" size="lg" variant="outline">
-              Browse jobs
-            </ButtonLink>
-          </motion.div>
-        </div>
-        <motion.div
-          initial={{ opacity: 0, y: 40, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 1, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="relative px-5"
+          key={name}
+          className={clsx(
+            "flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5 shadow-[0_0_0_0.5px_var(--hairline)]",
+            i === 1 && "translate-x-3 rotate-[0.6deg] bg-surface shadow-lift",
+          )}
         >
-          <Pipeline />
-        </motion.div>
-      </section>
+          <GripVertical className="size-4 text-ink-3" />
+          <span className={clsx("grid size-8 place-items-center rounded-xl text-white [&_svg]:size-4", tone)}>
+            {icon}
+          </span>
+          <span className="text-[14px] font-semibold">{name}</span>
+          <span className="ml-auto rounded-full bg-fill px-2.5 py-1 text-[12px] font-medium text-ink-2">{rule}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-      <Stats />
+function CutoffVignette() {
+  const bars = [8, 14, 22, 34, 46, 58, 64, 52, 38, 26, 16, 9];
+  return (
+    <div>
+      <div className="relative flex h-28 items-end gap-1.5">
+        {bars.map((h, i) => (
+          <div
+            key={i}
+            className={clsx("flex-1 rounded-t-md", i >= 7 ? "bg-accent" : "bg-fill-2")}
+            style={{ height: `${h + 30}%` }}
+          />
+        ))}
+        <div className="absolute inset-y-0 left-[57.5%] w-0.5 rounded-full bg-ink">
+          <span className="absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-canvas">
+            70%
+          </span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between text-[13px]">
+        <span className="text-ink-2">Cutoff · score ≥ 70%</span>
+        <span className="font-semibold text-accent">12 qualify</span>
+      </div>
+    </div>
+  );
+}
 
-      {/* Features */}
-      <section className="mx-auto max-w-[1120px] px-5 py-12">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <h2 className="text-title-1">Every round, built in.</h2>
-          <p className="mt-4 text-[19px] text-ink-2">
-            No hand-offs to other platforms. Each step runs here, scored the same way for everyone, with the results in
-            one view.
-          </p>
+function FormVignette() {
+  return (
+    <div className="space-y-3">
+      {[
+        ["Notice period", "30 days"],
+        ["Portfolio link", "github.com/sana"],
+      ].map(([label, value]) => (
+        <div key={label} className="relative rounded-xl border border-field/60 px-3.5 pt-3 pb-2.5 text-[14px]">
+          <span className="absolute -top-2 left-2.5 bg-surface px-1 text-[11px] text-ink-2">{label}</span>
+          {value}
+        </div>
+      ))}
+      <div className="flex items-center gap-2 rounded-xl bg-fill px-3.5 py-2.5 text-[13px] text-ink-2">
+        <FileSignature className="size-4" /> Upload a cover letter (PDF)
+      </div>
+    </div>
+  );
+}
+
+function OfferVignette() {
+  return (
+    <div className="relative mx-auto w-full max-w-[260px]">
+      <div className="absolute inset-0 translate-x-2 translate-y-2 rotate-3 rounded-xl bg-surface-2 shadow-card" />
+      <div className="relative rounded-xl bg-white p-5 text-[#1d1d1f] shadow-lift">
+        <div className="text-[10px] font-semibold tracking-[0.12em] text-[#86868b] uppercase">Offer of employment</div>
+        <div className="mt-2 text-[15px] font-bold tracking-[-0.02em]">Dear Sana,</div>
+        <div className="mt-2 space-y-1.5">
+          <div className="h-1.5 w-full rounded-full bg-black/[0.07]" />
+          <div className="h-1.5 w-5/6 rounded-full bg-black/[0.07]" />
+          <div className="h-1.5 w-4/6 rounded-full bg-black/[0.07]" />
+        </div>
+        <div className="mt-4 flex items-end justify-between">
+          <span className="font-display text-[22px] text-[#5e5ce6] italic">Maya R.</span>
+          <Chip className="bg-[#34c759]/15 text-[#248a3d]">
+            <Check className="size-3" strokeWidth={3} />
+            Accepted
+          </Chip>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamVignette() {
+  const team = [
+    ["Maya Rao", "Owner"],
+    ["Arjun Nair", "Interviewer"],
+    ["Priya Shah", "Recruiter"],
+  ];
+  return (
+    <div className="space-y-2.5">
+      {team.map(([name, role]) => (
+        <div key={name} className="flex items-center gap-3">
+          <Avatar name={name} size={34} />
+          <span className="text-[14px] font-medium">{name}</span>
+          <span className="ml-auto text-[13px] text-ink-2">{role}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ForCompanies() {
+  return (
+    <section id="companies" className="scroll-mt-20 bg-surface-2 py-24 sm:py-32">
+      <div className="mx-auto max-w-[1200px] px-5">
+        <Reveal>
+          <SectionHeading lead="For companies." rest="From the job post to the signed offer, without the tool juggling." />
         </Reveal>
-        <div className="mt-14 grid gap-5 md:grid-cols-2">
-          <FeatureCard
-            icon={<ShieldCheck />}
-            title="Proctored assessments"
-            body="Full-screen tests with webcam, tab-switch and copy-paste checks. Anything unusual is flagged for HR, never auto-failed."
+        <div className="mt-12 grid gap-5 md:grid-cols-6">
+          <Tile
+            className="md:col-span-4 md:row-span-2"
+            center
+            title="Design the pipeline once."
+            body="Pick the rounds, put them in order, add the questions and set a cutoff for each. SkillHire runs it for every applicant."
           >
-            <ProctorMock />
-          </FeatureCard>
-          <FeatureCard
-            icon={<Code2 />}
-            title="Real coding, hidden tests"
-            body="Candidates write and run real code in Python, JavaScript, Java or C++. Scores come from hidden test cases, not guesswork."
+            <PipelineBuilderVignette />
+          </Tile>
+          <Tile
+            className="md:col-span-2"
+            title="Cutoffs you can see."
+            body="Preview who passes before you commit, then override anyone you like."
           >
-            <CodeMock />
-          </FeatureCard>
-          <FeatureCard
-            icon={<MonitorPlay />}
-            title="Live practicals over screen share"
-            body="The candidate shares their screen and solves a task revealed on the call, while the interviewer scores it live."
+            <CutoffVignette />
+          </Tile>
+          <Tile
+            className="md:col-span-2"
+            title="Your form, your questions."
+            body="Add any fields or uploads the role needs."
           >
-            <ScreenShareMock />
-          </FeatureCard>
-          <FeatureCard
-            icon={<SlidersHorizontal />}
-            title="Cutoffs you control"
-            body="Set a minimum score, the top N or a percentile for each round. Preview who qualifies, override if needed, then advance."
+            <FormVignette />
+          </Tile>
+          <Tile className="md:col-span-3" title="Offers in a click." body="A PDF letter from your template, accepted on the platform.">
+            <OfferVignette />
+          </Tile>
+          <Tile
+            className="md:col-span-3"
+            title="Bring the whole team."
+            body="Owners, recruiters and interviewers, each with the right access."
           >
-            <CutoffMock />
-          </FeatureCard>
-          <FeatureCard
-            icon={<FileSignature />}
-            title="Offers in a click"
-            body="Generate a branded PDF offer from your template. Candidates accept or decline right from their dashboard."
-            className="md:col-span-2 md:flex-row md:items-center"
-          >
-            <div className="w-full md:max-w-sm">
-              <OfferMock />
+            <TeamVignette />
+          </Tile>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ for job seekers */
+
+const TIMELINE = [
+  { label: "Applied", note: "12 Jan", state: "done" },
+  { label: "Aptitude test", note: "Qualified", state: "done" },
+  { label: "Coding round", note: "Opens today · 60 min", state: "next" },
+  { label: "Interview", note: "", state: "later" },
+  { label: "Offer", note: "", state: "later" },
+];
+
+function ApplicationPhone() {
+  return (
+    <div className="relative mx-auto w-full max-w-[380px]">
+      <div className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgb(41_151_255/0.18),transparent)]" />
+      <div className="relative rounded-[40px] bg-[#1d1d1f] p-2.5 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.5)]">
+        <div className="rounded-[32px] bg-canvas px-5 pt-6 pb-7">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#64d2ff] to-[#0a84ff] text-[17px] font-bold text-white">
+              L
+            </span>
+            <div>
+              <div className="text-[16px] font-bold tracking-[-0.02em]">Backend Engineer</div>
+              <div className="text-[13px] text-ink-2">Lumen Labs · Chennai</div>
             </div>
-          </FeatureCard>
-        </div>
-      </section>
-
-      {/* Audiences */}
-      <section className="mx-auto max-w-[1120px] px-5 py-20">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <h2 className="text-title-1">Made for both sides of the table.</h2>
-        </Reveal>
-        <div className="mt-14 grid gap-5 lg:grid-cols-2">
-          <Audience
-            id="companies"
-            eyebrow="For companies"
-            title="Hire with evidence, not hunches."
-            icon={<Building2 />}
-            tint="bg-[#2997ff]/25"
-            points={[
-              "Design your own rounds, questions and cutoffs",
-              "One ranked view of every candidate, every round",
-              "Invite your team as recruiters and interviewers",
-              "Verified company profile candidates can trust",
-            ]}
-            cta="Start hiring"
-            to="/register?role=hr"
-          />
-          <Audience
-            id="candidates"
-            eyebrow="For job seekers"
-            title="One profile. Every step, in plain sight."
-            icon={<UserRound />}
-            tint="bg-[#30d158]/25"
-            points={[
-              "Apply in minutes with a reusable profile",
-              "Know exactly which round is next, and when",
-              "Take tests from your laptop, fairly proctored",
-              "Accept offers right from your dashboard",
-            ]}
-            cta="Find a job"
-            to="/register?role=candidate"
-          />
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how" className="scroll-mt-20 bg-surface">
-        <div className="mx-auto max-w-[1120px] px-5 py-24">
-          <Reveal className="max-w-2xl">
-            <h2 className="text-title-1">How it works</h2>
-            <p className="mt-4 text-[19px] text-ink-2">From the first post to a signed offer in four steps.</p>
-          </Reveal>
-          <div className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                icon: <ShieldCheck />,
-                title: "Get verified",
-                body: "Companies sign up with their official email. We verify them before any job goes live.",
-              },
-              {
-                icon: <ListChecks />,
-                title: "Design the process",
-                body: "Write the job, build the application form and line up rounds — each with its own questions and cutoff.",
-              },
-              {
-                icon: <Brain />,
-                title: "Assess round by round",
-                body: "Candidates take each round here. You preview the cutoff, adjust it, and move the best forward.",
-              },
-              {
-                icon: <FileSignature />,
-                title: "Decide and offer",
-                body: "Interview the finalists, select, and send a PDF offer that candidates accept online.",
-              },
-            ].map((step, i) => (
-              <Reveal key={step.title} delay={i * 0.08}>
-                <div className="flex items-center gap-3">
-                  <span className="text-[13px] font-semibold tabular-nums text-ink-3">0{i + 1}</span>
-                  <span className="h-px flex-1 bg-hairline" />
-                </div>
-                <span className="mt-6 grid size-11 place-items-center rounded-2xl bg-accent-soft text-accent [&>svg]:size-5">
-                  {step.icon}
+          </div>
+          <ol className="mt-6">
+            {TIMELINE.map((t, i) => (
+              <li key={t.label} className="relative flex gap-3.5 pb-5 last:pb-0">
+                {i < TIMELINE.length - 1 && (
+                  <span
+                    className={clsx(
+                      "absolute top-7 bottom-0 left-[13px] w-0.5 rounded-full",
+                      t.state === "done" ? "bg-success" : "bg-fill-2",
+                    )}
+                  />
+                )}
+                <span
+                  className={clsx(
+                    "relative grid size-7 shrink-0 place-items-center rounded-full",
+                    t.state === "done" && "bg-success text-white",
+                    t.state === "next" && "bg-accent text-white ring-4 ring-accent-soft",
+                    t.state === "later" && "bg-fill-2",
+                  )}
+                >
+                  {t.state === "done" && <Check className="size-3.5" strokeWidth={3} />}
+                  {t.state === "next" && <span className="size-2 rounded-full bg-white" />}
                 </span>
-                <h3 className="mt-4 text-title-3">{step.title}</h3>
-                <p className="mt-2 text-[15px] text-ink-2">{step.body}</p>
+                <div className="min-w-0 pt-0.5">
+                  <div className={clsx("text-[15px] font-semibold", t.state === "later" && "text-ink-3")}>
+                    {t.label}
+                  </div>
+                  {t.note && <div className="text-[13px] text-ink-2">{t.note}</div>}
+                  {t.state === "next" && (
+                    <span className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-accent px-4 text-[14px] font-medium text-white">
+                      Start round
+                      <ArrowRight className="size-4" />
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ForCandidates() {
+  const points = [
+    {
+      icon: <Briefcase />,
+      title: "One profile, every application",
+      body: "Your résumé, skills and experience go with you. Apply in a minute.",
+    },
+    {
+      icon: <Bell />,
+      title: "Always know where you stand",
+      body: "Every round, result and decision shows up the moment it happens.",
+    },
+    {
+      icon: <ShieldCheck />,
+      title: "Judged on the work",
+      body: "Every candidate gets the same questions, the same timer and the same rubric.",
+    },
+  ];
+  return (
+    <section id="candidates" className="scroll-mt-20 py-24 sm:py-32">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-5 lg:grid-cols-2">
+        <div>
+          <Reveal>
+            <SectionHeading lead="For job seekers." rest="Always know what's next." />
+          </Reveal>
+          <div className="mt-10 space-y-7">
+            {points.map((p, i) => (
+              <Reveal key={p.title} delay={i * 0.06} y={12} className="flex gap-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent [&_svg]:size-5">
+                  {p.icon}
+                </span>
+                <div>
+                  <h3 className="text-[17px] font-semibold tracking-[-0.015em]">{p.title}</h3>
+                  <p className="mt-0.5 text-[15px] text-ink-2">{p.body}</p>
+                </div>
               </Reveal>
             ))}
           </div>
+          <Reveal delay={0.2} className="mt-10">
+            <ButtonLink to="/jobs" size="lg" iconRight={<ArrowRight className="size-[18px]" />}>
+              Browse open roles
+            </ButtonLink>
+          </Reveal>
         </div>
-      </section>
+        <Reveal y={24}>
+          <ApplicationPhone />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
 
-      {/* Closing CTA */}
-      <section className="mx-auto max-w-[1120px] px-5 py-24">
-        <Reveal className="relative overflow-hidden rounded-[36px] bg-[#1d1d1f] px-8 py-20 text-center text-white dark:bg-surface">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[720px] -translate-x-1/2 rounded-full bg-[conic-gradient(from_90deg,#2997ff66,#bf5af266,#ff375f44,#2997ff66)] blur-3xl"
-          />
-          <h2 className="relative text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.08] tracking-[-0.03em]">
-            Your next great hire
-            <br />
-            is one round away.
-          </h2>
-          <p className="relative mx-auto mt-5 max-w-xl text-[17px] text-white/70">
-            Set up your company in minutes. Publish as soon as you're verified.
-          </p>
-          <div className="relative mt-10 flex flex-wrap justify-center gap-3">
-            <ButtonLink to="/register?role=hr" size="lg">
-              Start hiring
-            </ButtonLink>
-            <ButtonLink to="/jobs" size="lg" variant="ghost" className="!text-white hover:!bg-white/10">
-              Explore open roles
-            </ButtonLink>
+/* ------------------------------------------------------------------ fair by design */
+
+function FairByDesign() {
+  const flags = [
+    { icon: <ScanFace />, label: "No face visible", time: "10:42", tone: "text-[#ff9f0a]" },
+    { icon: <MonitorUp />, label: "Switched to another window", time: "10:47", tone: "text-[#ff9f0a]" },
+    { icon: <Camera />, label: "Webcam snapshot", time: "10:48", tone: "text-white/50" },
+  ];
+  return (
+    <section id="fair" className="scroll-mt-20 bg-black py-24 text-white sm:py-32">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-5 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <Reveal>
+            <div className="text-[15px] font-semibold text-[#64d2ff]">Proctoring</div>
+            <h2 className="mt-3 text-section text-balance">
+              Fair by design. <span className="text-white/45">Flags inform people. They never decide.</span>
+            </h2>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <p className="mt-6 max-w-xl text-[17px] leading-[1.55] text-white/65">
+              Tests run full screen with the webcam on. SkillHire notices tab switches, copy and paste, missing faces
+              and background voices, and records each one for the hiring team to review. Face detection runs on the
+              candidate's own device, and nobody is ever failed automatically.
+            </p>
+          </Reveal>
+        </div>
+        <Reveal y={20}>
+          <div className="rounded-[28px] bg-[#1c1c1e] p-3 shadow-[0_0_0_0.5px_rgb(255_255_255/0.08)]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2c2c2e] to-[#141416]">
+              <div className="absolute inset-0 grid place-items-center">
+                <div className="relative">
+                  <Avatar name="Meera Iyer" size={88} />
+                  <span className="absolute -inset-4 rounded-[30px] border-2 border-[#30d158]/80" />
+                </div>
+              </div>
+              <Chip className="absolute top-3 left-3 bg-black/50 text-white backdrop-blur">
+                <span className="size-1.5 rounded-full bg-[#30d158]" />
+                Face visible
+              </Chip>
+              <Chip className="absolute top-3 right-3 bg-black/50 font-mono text-white backdrop-blur">
+                <Timer className="size-3" />
+                23:15
+              </Chip>
+            </div>
+            <div className="mt-3 space-y-1 px-1 pb-1">
+              {flags.map((f) => (
+                <div key={f.label} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] hover:bg-white/[0.04]">
+                  <span className={clsx("[&_svg]:size-4", f.tone)}>{f.icon}</span>
+                  <span className="text-white/85">{f.label}</span>
+                  <span className="ml-auto font-mono text-[12px] text-white/40">{f.time}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </Reveal>
-      </section>
-    </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ a note from us */
+
+function Note() {
+  return (
+    <section className="py-24 sm:py-32">
+      <Reveal y={20} className="relative mx-auto max-w-[760px] px-5">
+        <div className="absolute inset-x-10 top-3 bottom-[-12px] rotate-[1.6deg] rounded-[6px] bg-surface shadow-card" />
+        <div className="absolute inset-x-7 top-1 bottom-[-6px] -rotate-[0.8deg] rounded-[6px] bg-surface shadow-card" />
+        <article className="relative rounded-[6px] bg-surface px-8 py-12 text-[18px] leading-[1.65] text-ink/85 shadow-lift sm:px-16 sm:py-16">
+          <p className="font-semibold text-ink">Hey there,</p>
+          <p className="mt-5">
+            Hiring usually happens in five places at once. A job board for applications, a spreadsheet to track them, a
+            test site for aptitude, a video app for interviews, and a document for the offer letter.
+          </p>
+          <p className="mt-5">
+            Every hand-off loses something. The best candidate slips through a crack, decisions get made on gut
+            feeling, and the person applying is left refreshing their inbox, wondering where they stand.
+          </p>
+          <p className="mt-5">
+            We built SkillHire so the whole hire lives in one place. You decide the rounds and the bar for each. Every
+            candidate gets the same fair shot, and everyone can see what happens next.
+          </p>
+          <p className="mt-5">Hire on skill. That's the whole idea.</p>
+          <p className="font-display mt-8 text-[30px] leading-none text-[#5e5ce6] italic">The SkillHire team</p>
+        </article>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ final call */
+
+function FinalCta() {
+  return (
+    <section className="px-5 pb-24 sm:pb-32">
+      <Reveal
+        y={20}
+        className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[36px] bg-gradient-to-br from-[#0a84ff] via-[#5e5ce6] to-[#bf5af2] px-6 py-20 text-center text-white sm:py-24"
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_50%_0%,rgb(255_255_255/0.28),transparent_60%)]"
+        />
+        <img src="/brand/skillhire.svg" alt="" className="relative mx-auto size-20 drop-shadow-xl" />
+        <h2 className="relative mx-auto mt-7 max-w-3xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-bold tracking-[-0.04em] text-balance">
+          Your next great hire is one pipeline away.
+        </h2>
+        <p className="relative mx-auto mt-5 max-w-xl text-[18px] text-white/80">
+          Set up your company in minutes. Draft your first job today.
+        </p>
+        <div className="relative mt-9 flex flex-wrap justify-center gap-3">
+          <ButtonLink
+            to="/register?role=hr"
+            size="lg"
+            className="!bg-white !text-[#1d1d1f] !shadow-[0_10px_30px_-10px_rgb(0_0_0/0.4)] hover:!bg-white/90"
+          >
+            Start hiring
+          </ButtonLink>
+          <ButtonLink to="/jobs" size="lg" variant="ghost" className="!text-white hover:!bg-white/15">
+            Find a job
+            <ArrowRight className="size-[18px]" />
+          </ButtonLink>
+        </div>
+        <div className="relative mt-10 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] text-white/75">
+          {[
+            [<SlidersHorizontal key="i" />, "Custom rounds and cutoffs"],
+            [<ShieldCheck key="i" />, "Fair proctoring"],
+            [<FileSignature key="i" />, "PDF offer letters"],
+          ].map(([icon, text]) => (
+            <span key={text} className="flex items-center gap-1.5 [&_svg]:size-4">
+              {icon}
+              {text}
+            </span>
+          ))}
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ page */
+
+export default function PublicLanding() {
+  useTitle("Hire on skill, end to end");
+  const { data } = useQuery({
+    queryKey: ["public-stats"],
+    queryFn: () => api.get("/stats/"),
+    staleTime: 60_000,
+  });
+  return (
+    <>
+      <Hero openJobs={data?.open_jobs ?? 0} />
+      <RoundsShelf />
+      <ForCompanies />
+      <ForCandidates />
+      <FairByDesign />
+      <Note />
+      <FinalCta />
+    </>
   );
 }

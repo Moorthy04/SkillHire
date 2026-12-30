@@ -1,1 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2997ff"/><stop offset=".55" stop-color="#5e5ce6"/><stop offset="1" stop-color="#bf5af2"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#f)"/><rect width="64" height="64" rx="18" fill="url(#s)"/><path d="M45 14H28a9 9 0 0 0 0 18h8a9 9 0 0 1 0 18H19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="14" r="5.5" fill="#fff"/><circle cx="19" cy="50" r="5.5" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f9ff"/>
+      <stop offset="0.5" stop-color="#dde6ff"/>
+      <stop offset="1" stop-color="#a9b9f6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.92" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#c3cdf7"/>
+      <stop offset="1" stop-color="#6c7fdc"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.6" stop-color="#5a6bd6" stop-opacity="0"/>
+      <stop offset="1" stop-color="#5a6bd6" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="tube" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#3fa0ff"/>
+      <stop offset="0.5" stop-color="#5a5cf0"/>
+      <stop offset="1" stop-color="#a64df0"/>
+    </linearGradient>
+    <radialGradient id="ballA" cx="0.36" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.22" stop-color="#8fd0ff"/>
+      <stop offset="0.7" stop-color="#2f86ff"/>
+      <stop offset="1" stop-color="#1d4fd0"/>
+    </radialGradient>
+    <radialGradient id="ballB" cx="0.36" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.22" stop-color="#e2b8ff"/>
+      <stop offset="0.7" stop-color="#9b4cf0"/>
+      <stop offset="1" stop-color="#6326c4"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <clipPath id="inside"><rect x="10" y="8" width="100" height="100" rx="32"/></clipPath>
+  </defs>
+  <!-- contact shadow -->
+  <ellipse cx="60" cy="109" rx="40" ry="6" fill="#2a2f7a" opacity="0.28" filter="url(#soft)"/>
+  <!-- glass body -->
+  <rect x="10" y="8" width="100" height="100" rx="32" fill="url(#glass)"/>
+  <g clip-path="url(#inside)">
+    <ellipse cx="60" cy="112" rx="52" ry="26" fill="url(#glow)"/>
+    <rect x="10" y="8" width="100" height="100" rx="32" fill="none" stroke="url(#edge)" stroke-width="7"/>
+    <!-- object shadow on the glass floor -->
+    <path d="M78 33H55a13 13 0 0 0 0 26h10a13 13 0 0 1 0 26H42" transform="translate(2 5)" fill="none" stroke="#3b3fa8" stroke-opacity="0.22" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)"/>
+    <!-- the route: edge, body, gloss -->
+    <path d="M78 33H55a13 13 0 0 0 0 26h10a13 13 0 0 1 0 26H42" fill="none" stroke="#3a35b8" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M78 33H55a13 13 0 0 0 0 26h10a13 13 0 0 1 0 26H42" fill="none" stroke="url(#tube)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M78 33H55a13 13 0 0 0 0 26h10a13 13 0 0 1 0 26H42" transform="translate(-1.2 -2.4)" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- start and end -->
+    <circle cx="80" cy="33" r="11" fill="url(#ballA)"/>
+    <circle cx="40" cy="85" r="11" fill="url(#ballB)"/>
+    <!-- sparkles -->
+    <path d="M92 58c.5 3 1.6 4.1 4.6 4.6-3 .5-4.1 1.6-4.6 4.6-.5-3-1.6-4.1-4.6-4.6 3-.5 4.1-1.6 4.6-4.6z" fill="#fff"/>
+    <circle cx="27" cy="45" r="1.6" fill="#fff"/>
+    <circle cx="86" cy="88" r="1.4" fill="#fff" opacity="0.9"/>
+    <circle cx="33" cy="26" r="1.1" fill="#fff" opacity="0.8"/>
+    <!-- top gloss -->
+    <path d="M24 10h72a24 24 0 0 1 12 6c-14 10-40 14-54 14S26 28 14 20a24 24 0 0 1 10-10z" fill="url(#gloss)" opacity="0.85"/>
+  </g>
+  <!-- rim -->
+  <rect x="10.75" y="8.75" width="98.5" height="98.5" rx="31.25" fill="none" stroke="url(#rim)" stroke-width="1.5" opacity="0.9"/>
+</svg>

@@ -1,55 +1,81 @@
 import clsx from "clsx";
-import { useId } from "react";
 import { Link } from "react-router";
 
-/* An "S" drawn as a route with a start and an end: the path from applying to hired. */
-export function LogoMark({ size = 30, className }) {
-  const id = useId();
+const MARK = "/brand/skillhire.svg";
+
+/* The glass icon: an S-shaped route from application to hire, set in a glass tile. */
+export function LogoMark({ size = 36, className }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={clsx("shrink-0", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2997ff" />
-          <stop offset="0.55" stopColor="#5e5ce6" />
-          <stop offset="1" stopColor="#bf5af2" />
-        </linearGradient>
-        <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
-          <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill={`url(#${id}-fill)`} />
-      <rect width="64" height="64" rx="18" fill={`url(#${id}-sheen)`} />
-      <path
-        d="M45 14H28a9 9 0 0 0 0 18h8a9 9 0 0 1 0 18H19"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="45" cy="14" r="5.5" fill="#fff" />
-      <circle cx="19" cy="50" r="5.5" fill="#fff" />
-    </svg>
+    <img
+      src={MARK}
+      width={size}
+      height={size}
+      alt=""
+      draggable={false}
+      className={clsx("shrink-0 select-none", className)}
+    />
   );
 }
 
-export function Wordmark({ className }) {
+export function Wordmark({ className, tagline = false }) {
   return (
-    <span className={clsx("whitespace-nowrap text-[20px] leading-none", className)}>
-      <span className="font-bold tracking-[-0.04em]">Skill</span>
-      <span className="font-display bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] bg-clip-text pr-[0.08em] text-[1.3em] italic tracking-[-0.01em] text-transparent">
-        Hire
+    <span className={clsx("flex flex-col whitespace-nowrap", className)}>
+      <span className="text-[21px] leading-[1.05]">
+        <span className="font-bold tracking-[-0.04em]">Skill</span>
+        <span className="font-display bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] bg-clip-text pr-[0.08em] text-[1.3em] italic tracking-[-0.01em] text-transparent">
+          Hire
+        </span>
       </span>
+      {tagline && (
+        <span className="-mt-0.5 text-[10.5px] font-medium tracking-[0.01em] text-ink-3 [@media(hover:none)_and_(max-width:640px)]:hidden">
+          Hiring, end to end
+        </span>
+      )}
     </span>
   );
 }
 
-export function Logo({ to = "/", className }) {
+/*
+ * reveal: the icon stands alone and the wordmark slides out from behind it on hover or focus.
+ * Touch screens can't hover, so there the wordmark always shows.
+ */
+export function Logo({ to = "/", className, size = 36, reveal = false, tagline = reveal }) {
   return (
-    <Link to={to} aria-label="SkillHire home" className={clsx("flex items-center gap-2.5", className)}>
-      <LogoMark />
-      <Wordmark />
+    <Link
+      to={to}
+      aria-label="SkillHire home"
+      className={clsx("group/logo relative inline-flex items-center rounded-2xl outline-none", className)}
+    >
+      <LogoMark
+        size={size}
+        className={clsx(
+          "relative z-10 transition-transform duration-500 ease-[var(--ease-spring)]",
+          "group-hover/logo:-rotate-[8deg] group-hover/logo:scale-[1.06] group-active/logo:scale-95",
+          "group-focus-visible/logo:-rotate-[8deg]",
+        )}
+      />
+      {reveal ? (
+        <span
+          className={clsx(
+            "grid grid-cols-[0fr] transition-[grid-template-columns] duration-500 ease-[var(--ease-spring)]",
+            "group-hover/logo:grid-cols-[1fr] group-focus-visible/logo:grid-cols-[1fr] [@media(hover:none)]:grid-cols-[1fr]",
+          )}
+        >
+          <span className="overflow-hidden">
+            <Wordmark
+              tagline={tagline}
+              className={clsx(
+                "pl-2.5 opacity-0 blur-[6px] -translate-x-4 transition-[opacity,filter,translate] duration-500 ease-[var(--ease-spring)]",
+                "group-hover/logo:translate-x-0 group-hover/logo:opacity-100 group-hover/logo:blur-none",
+                "group-focus-visible/logo:translate-x-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:blur-none",
+                "[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100 [@media(hover:none)]:blur-none",
+              )}
+            />
+          </span>
+        </span>
+      ) : (
+        <Wordmark tagline={tagline} className="pl-2.5" />
+      )}
     </Link>
   );
 }

@@ -159,7 +159,7 @@ def start_attempt(rnd, application, consent):
     return attempt
 
 
-def save_answer(attempt, question_id, selected_options=None, code=None, language=None):
+def save_answer(attempt, question_id, selected_options=None, code=None, language=None, marked=None):
     if not attempt.is_open:
         raise ValidationError({"detail": "This test has already been submitted."})
     if timezone.now() >= attempt.deadline_at:
@@ -174,6 +174,9 @@ def save_answer(attempt, question_id, selected_options=None, code=None, language
         answer.code = code
     if language is not None:
         answer.language = language
+    if marked is not None:
+        answer.marked = bool(marked)
+    answer.visited = True
     answer.save()
     return answer
 

@@ -82,6 +82,23 @@ export function Avatar({ name, src, size = 40, className }) {
   );
 }
 
+const orgColors = [
+  "from-[#64d2ff] to-[#0a84ff]",
+  "from-[#a78bfa] to-[#5e5ce6]",
+  "from-[#ff9f0a] to-[#ff6b3d]",
+  "from-[#5de38a] to-[#1fae5b]",
+  "from-[#ff8fb1] to-[#e8467c]",
+  "from-[#7dd3fc] to-[#6366f1]",
+  "from-[#fbbf24] to-[#f97316]",
+];
+
+function hash(text) {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+/* A company without a logo gets an app-icon style tile in a colour picked from its name. */
 export function OrgLogo({ name, src, size = 44, className }) {
   return src ? (
     <img
@@ -94,10 +111,12 @@ export function OrgLogo({ name, src, size = 44, className }) {
     <span
       aria-hidden
       className={clsx(
-        "grid shrink-0 place-items-center rounded-[22%] bg-gradient-to-b from-fill to-fill-2 font-semibold text-ink-2",
+        "grid shrink-0 place-items-center rounded-[26%] bg-gradient-to-br font-bold tracking-[-0.03em] text-white",
+        "shadow-[inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-1px_0_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.12)]",
+        orgColors[hash(name) % orgColors.length],
         className,
       )}
-      style={{ width: size, height: size, fontSize: size * 0.4 }}
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
       {name.charAt(0).toUpperCase()}
     </span>
@@ -123,7 +142,7 @@ export function Skeleton({ className }) {
 export function EmptyState({ icon, title, body, action, className }) {
   return (
     <div className={clsx("flex flex-col items-center px-6 py-14 text-center", className)}>
-      <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-fill text-ink-3">
+      <div className="mb-5 grid size-16 place-items-center rounded-[20px] bg-gradient-to-b from-surface to-fill text-ink-3 shadow-card [&_svg]:size-7">
         {icon ?? <Inbox className="size-6" />}
       </div>
       <h3 className="text-title-3">{title}</h3>
@@ -290,7 +309,7 @@ export function StatTile({ label, value, hint, icon, tone = "accent", className 
         <span className="text-[13px] font-medium text-ink-2">{label}</span>
         {icon && <span className={clsx("grid size-8 place-items-center rounded-full", tones[tone])}>{icon}</span>}
       </div>
-      <div className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{value}</div>
+      <div className="mt-3 text-[34px] font-bold leading-none tracking-[-0.035em] tabular-nums">{value}</div>
       {hint && <div className="mt-2 text-[13px] text-ink-2">{hint}</div>}
     </Card>
   );
