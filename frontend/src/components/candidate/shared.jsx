@@ -1,9 +1,7 @@
 import clsx from "clsx";
 
-export const ASSESSMENT_ROUNDS = ["aptitude", "mcq", "coding"];
-
 export function isAssessment(round) {
-  return ASSESSMENT_ROUNDS.includes(round.round_type);
+  return round.round_type === "test";
 }
 
 export const PROGRESS_TONE = {

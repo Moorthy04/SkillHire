@@ -71,7 +71,7 @@ class HiringFlowTest(TestCase):
         }, format="json"), 201)
         self.assertEqual([f["key"] for f in job["form_fields"]], ["notice-period", "why-acme"])
 
-        r1 = self.ok(hr.post("/api/hr/rounds/", {"job": job["id"], "title": "Aptitude", "round_type": "aptitude",
+        r1 = self.ok(hr.post("/api/hr/rounds/", {"job": job["id"], "title": "Aptitude", "round_type": "test",
                                                  "duration_minutes": 30, "cutoff_type": "score", "cutoff_value": 50},
                              format="json"), 201)
         for text, correct in [("2+2?", "b"), ("3*3?", "c")]:
@@ -79,7 +79,7 @@ class HiringFlowTest(TestCase):
                 "round": r1["id"], "kind": "mcq_single", "body": text, "marks": 5,
                 "options": [{"id": "a", "text": "1"}, {"id": "b", "text": "4"}, {"id": "c", "text": "9"}],
                 "correct_options": [correct]}, format="json"), 201)
-        r2 = self.ok(hr.post("/api/hr/rounds/", {"job": job["id"], "title": "Coding", "round_type": "coding",
+        r2 = self.ok(hr.post("/api/hr/rounds/", {"job": job["id"], "title": "Coding", "round_type": "test",
                                                  "duration_minutes": 60, "cutoff_type": "top_n", "cutoff_value": 1},
                              format="json"), 201)
         coding = self.ok(hr.post("/api/hr/questions/", {
@@ -89,6 +89,36 @@ class HiringFlowTest(TestCase):
         r3 = self.ok(hr.post("/api/hr/rounds/", {"job": job["id"], "title": "Interview", "round_type": "interview",
                                                  "cutoff_type": "score", "cutoff_value": 60}, format="json"), 201)
         self.assertEqual((r1["order"], r2["order"], r3["order"]), (1, 2, 3))
+        self.assertEqual(len(r3["rubric"]), 3)  # live rounds start with a default scorecard
+        self.assertEqual(r1["question_mix"], {"choice": 0, "coding": 0})
+
+        # HR names rounds freely, but the format can't change once a test has questions.
+        self.assertEqual(hr.patch(f"/api/hr/rounds/{r1['id']}/", {"title": "  "}, format="json").status_code, 400)
+        self.assertEqual(hr.patch(f"/api/hr/rounds/{r1['id']}/", {"round_type": "interview"},
+                                  format="json").status_code, 400)
+        self.assertEqual(hr.patch(f"/api/hr/rounds/{r1['id']}/", {"duration_minutes": 2},
+                                  format="json").status_code, 400)
+
+        # Bulk import, the question bank, duplicating and reordering.
+        extra = self.ok(hr.post("/api/hr/questions/bulk/", {"round": r1["id"], "questions": [
+            {"kind": "mcq_multi", "body": "Even numbers?", "marks": 2, "options": [
+                {"id": "a", "text": "2"}, {"id": "b", "text": "3"}, {"id": "c", "text": "4"}],
+             "correct_options": ["a", "c"]}]}, format="json"), 201)
+        self.assertEqual(hr.post("/api/hr/questions/bulk/", {"round": r1["id"], "questions": [
+            {"kind": "mcq_single", "body": "No answer", "options": [{"id": "a", "text": "x"}, {"id": "b", "text": "y"}],
+             "correct_options": []}]}, format="json").status_code, 400)
+        bank = self.ok(hr.get(f"/api/hr/questions/bank/?exclude_round={r2['id']}"))
+        self.assertTrue(any(q["body"] == "Even numbers?" for q in bank))
+        copy = self.ok(hr.post(f"/api/hr/questions/{extra[0]['id']}/duplicate/"), 201)
+        ids = [q["id"] for q in self.ok(hr.get(f"/api/hr/rounds/{r1['id']}/"))["questions"]]
+        self.assertEqual(len(ids), 4)
+        self.ok(hr.post(f"/api/hr/rounds/{r1['id']}/reorder-questions/", {"ids": ids[::-1]}, format="json"))
+        self.assertEqual([q["id"] for q in self.ok(hr.get(f"/api/hr/rounds/{r1['id']}/"))["questions"]], ids[::-1])
+        for qid in (extra[0]["id"], copy["id"]):
+            self.assertEqual(hr.delete(f"/api/hr/questions/{qid}/").status_code, 204)
+        spare = self.ok(hr.post(f"/api/hr/rounds/{r3['id']}/duplicate/"), 201)
+        self.assertEqual((spare["order"], spare["title"]), (4, "Interview (copy)"))
+        self.assertEqual(hr.delete(f"/api/hr/rounds/{spare['id']}/").status_code, 204)
 
         # Unverified companies can't publish.
         self.assertEqual(hr.post(f"/api/hr/jobs/{job['id']}/publish/").status_code, 403)
@@ -139,6 +169,16 @@ class HiringFlowTest(TestCase):
         self.assertEqual(self.ok(hr.post(f"/api/hr/rounds/{r1['id']}/finalize/"))["qualified"], 2)
         self.assertEqual(Application.objects.get(pk=apps["cara"]).status, "not_qualified")
 
+        # Once round 1 is over, a newcomer could never catch up: the job leaves the listings and refuses them.
+        listed = [j["id"] for j in self.ok(anon.get("/api/jobs/"))["results"]]
+        self.assertNotIn(job["id"], listed)
+        public = self.ok(anon.get(f"/api/jobs/{job['slug']}/"))
+        self.assertFalse(public["accepting_applications"])
+        late = self.register_candidate("dan@example.com", "Dan")
+        refused = late.post("/api/applications/", {"job": job["id"], "form_data": '{"notice-period": "Immediate"}'},
+                            format="multipart")
+        self.assertEqual(refused.status_code, 400)
+
         # Candidates see qualified / not qualified, never scores.
         detail = self.ok(alice.get(f"/api/applications/{apps['alice']}/"))
         self.assertEqual(detail["rounds"][0]["label"], "Qualified")
@@ -183,7 +223,7 @@ class HiringFlowTest(TestCase):
         bob_session = next(s for s in sessions if s["candidate"]["name"] == "Bob")
         self.assertEqual(hr.post(f"/api/hr/rounds/{r3['id']}/finalize/").status_code, 400)  # scorecards missing
         self.ok(hr.post(f"/api/hr/sessions/{alice_session['id']}/scorecard/", {
-            "scores": [{"name": "Problem solving", "score": 9}, {"name": "Code quality", "score": 8},
+            "scores": [{"name": "Role knowledge", "score": 8}, {"name": "Problem solving", "score": 9},
                        {"name": "Communication", "score": 9}], "recommendation": "strong_yes"}, format="json"))
         self.ok(hr.post(f"/api/hr/sessions/{bob_session['id']}/no_show/"))
         self.ok(hr.post(f"/api/hr/rounds/{r3['id']}/finalize/"))

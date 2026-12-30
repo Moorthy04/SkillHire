@@ -1,4 +1,12 @@
-import { format, formatDistanceToNowStrict, isThisYear, isToday, isTomorrow, isYesterday } from "date-fns";
+import {
+  differenceInCalendarDays,
+  format,
+  formatDistanceToNowStrict,
+  isThisYear,
+  isToday,
+  isTomorrow,
+  isYesterday,
+} from "date-fns";
 
 /** Indian-style grouping for INR (12,00,000), standard grouping elsewhere. */
 export function money(value, currency = "INR", compact = false) {
@@ -41,6 +49,14 @@ export function date(value, pattern = "d MMM yyyy") {
   return format(new Date(value), pattern);
 }
 
+const DAY = 86_400_000;
+
+/** True for a moment later this week, when its weekday alone says which day it is. */
+function thisComingWeek(d) {
+  const ahead = d.getTime() - Date.now();
+  return ahead > 0 && ahead < 6 * DAY;
+}
+
 export function dateTime(value) {
   if (!value) return "";
   const d = new Date(value);
@@ -48,6 +64,7 @@ export function dateTime(value) {
   if (isToday(d)) return `Today, ${time}`;
   if (isTomorrow(d)) return `Tomorrow, ${time}`;
   if (isYesterday(d)) return `Yesterday, ${time}`;
+  if (thisComingWeek(d)) return `${format(d, "EEEE")}, ${time}`;
   return format(d, isThisYear(d) ? "EEE d MMM, h:mm a" : "d MMM yyyy, h:mm a");
 }
 
@@ -61,8 +78,9 @@ export function ago(value) {
 }
 
 export function untilDeadline(value) {
-  const days = Math.ceil((new Date(value).getTime() - Date.now()) / 86_400_000);
-  if (days < 0) return "Closed";
+  const d = new Date(value);
+  if (d.getTime() <= Date.now()) return "Applications closed";
+  const days = differenceInCalendarDays(d, new Date());
   if (days === 0) return "Closes today";
   if (days === 1) return "Closes tomorrow";
   if (days <= 14) return `${days} days left`;
@@ -94,22 +112,83 @@ export function plural(count, one, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+/** "Three" for 3, "12" for 12: small counts read better as words at the start of a sentence. */
+export function spell(count) {
+  return WORDS[count] ?? String(count);
+}
+
+/** "Riya", "Riya and Dev", "Riya, Dev and 2 others" from people's names. */
+export function nameList(names, limit = 2) {
+  if (names.length <= limit + 1) {
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+  }
+  return `${names.slice(0, limit).join(", ")} and ${names.length - limit} others`;
+}
+
+/** Consecutive items that fall on the same local day, in the order given. */
+export function groupByDay(items, at = (item) => item.at) {
+  const groups = [];
+  for (const item of items) {
+    const key = format(new Date(at(item)), "yyyy-MM-dd");
+    const last = groups.at(-1);
+    if (last?.key === key) last.items.push(item);
+    else groups.push({ key, date: new Date(at(item)), items: [item] });
+  }
+  return groups;
+}
+
+/** "Today", "Tomorrow", "Yesterday", or the weekday and date. */
+export function dayName(value) {
+  const d = new Date(value);
+  if (isToday(d)) return "Today";
+  if (isTomorrow(d)) return "Tomorrow";
+  if (isYesterday(d)) return "Yesterday";
+  if (thisComingWeek(d)) return format(d, "EEEE");
+  return format(d, isThisYear(d) ? "EEEE d MMMM" : "EEEE d MMMM yyyy");
+}
+
+/** "Today, 4:00 PM", "Sat 9:11 PM" or "Tue 12 Jan": short enough for a narrow column. */
+export function shortDateTime(value) {
+  const d = new Date(value);
+  const time = format(d, "h:mm a");
+  if (isToday(d)) return `Today, ${time}`;
+  if (isTomorrow(d)) return `Tomorrow, ${time}`;
+  if (thisComingWeek(d)) return `${format(d, "EEE")} ${time}`;
+  return format(d, isThisYear(d) ? "EEE d MMM" : "d MMM yyyy");
+}
+
+/* "Tomorrow, 9:00 AM" reads "tomorrow, 9:00 AM" inside a sentence; weekdays and dates keep their capitals. */
+export function midSentence(text) {
+  return text.replace(/^(Today|Tomorrow|Yesterday)/, (word) => word.toLowerCase());
+}
+
+export function timeOfDay(value) {
+  return format(new Date(value), "h:mm a");
+}
+
 export const WORK_MODE = { onsite: "On-site", remote: "Remote", hybrid: "Hybrid" };
 
+/* Non-breaking hyphens: "Full-time" never splits across two lines. */
 export const EMPLOYMENT = {
-  full_time: "Full-time",
+  full_time: "Full‑time",
   internship: "Internship",
   contract: "Contract",
-  part_time: "Part-time",
+  part_time: "Part‑time",
 };
 
+/** A round's format. HR names each round; the format decides how it runs. */
 export const ROUND_TYPE = {
-  aptitude: "Aptitude test",
-  mcq: "Technical MCQ",
-  coding: "Coding round",
-  live_practical: "Live practical",
+  test: "Online test",
   interview: "Interview",
+  live_practical: "Live practical",
 };
+
+export const isTestRound = (round) => round?.round_type === "test";
+export const isLiveRound = (round) => round?.round_type === "interview" || round?.round_type === "live_practical";
+
+const FORMAT_WORD = { test: "test", interview: "interview", live_practical: "practical" };
 
 export const APPLICATION_STATUS = {
   applied: { label: "Applied", tone: "neutral" },
@@ -125,8 +204,63 @@ export const APPLICATION_STATUS = {
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
 
-/** The round's type, or null when its title already says it ("Aptitude test" is an aptitude round). */
+/** The round's format, or null when its name already says it ("Aptitude test" is clearly a test). */
 export function roundTypeIfNew(round) {
-  const type = ROUND_TYPE[round.round_type];
-  return round.title.toLowerCase().includes(type.toLowerCase().split(" ")[0]) ? null : type;
+  const word = FORMAT_WORD[round.round_type];
+  if (!word) return null;
+  return round.title.toLowerCase().includes(word) ? null : ROUND_TYPE[round.round_type];
+}
+
+/* ---------- Career dates: "2024", "2024-06" or "Present" ---------- */
+
+const PRESENT = /^present$/i;
+
+/** "2024-06" → { year: 2024, month: 6 }; "2024" → { year: 2024, month: null }; anything else → null. */
+export function parseMonth(value) {
+  const m = /^(\d{4})(?:-(\d{1,2}))?$/.exec(String(value ?? "").trim());
+  return m ? { year: Number(m[1]), month: m[2] ? Number(m[2]) : null } : null;
+}
+
+export function isPresent(value) {
+  return !value || PRESENT.test(String(value).trim());
+}
+
+/** "Jun 2024", "2024" or "Present". */
+export function monthLabel(value) {
+  if (isPresent(value)) return "Present";
+  const p = parseMonth(value);
+  if (!p) return String(value);
+  return p.month ? format(new Date(p.year, p.month - 1, 1), "MMM yyyy") : String(p.year);
+}
+
+/** How long a role lasted, LinkedIn style: "2 yrs 3 mos". */
+function span(start, end) {
+  const a = parseMonth(start);
+  const now = new Date();
+  const b = isPresent(end) ? { year: now.getFullYear(), month: now.getMonth() + 1 } : parseMonth(end);
+  if (!a || !b) return "";
+  const months = a.month && b.month ? (b.year - a.year) * 12 + (b.month - a.month) + 1 : (b.year - a.year) * 12;
+  if (months <= 0) return "";
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years && `${years} yr${years > 1 ? "s" : ""}`, rest && `${rest} mo${rest > 1 ? "s" : ""}`]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** "Jun 2024 – Present · 2 yrs 7 mos". Leave out the length for education. */
+export function period(start, end, { length = true } = {}) {
+  const range = start ? `${monthLabel(start)} – ${monthLabel(end)}` : monthLabel(end);
+  const lasted = length ? span(start, end) : "";
+  return lasted ? `${range} · ${lasted}` : range;
+}
+
+/** Newest first: current roles on top, then by when they ended and began. */
+export function byRecency(items) {
+  const key = (value, fallback) => {
+    if (isPresent(value)) return fallback;
+    const p = parseMonth(value);
+    return p ? p.year * 12 + (p.month ?? 12) : 0;
+  };
+  return [...items].sort((x, y) => key(y.end, 1e9) - key(x.end, 1e9) || key(y.start, 0) - key(x.start, 0));
 }

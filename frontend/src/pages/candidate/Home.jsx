@@ -1,21 +1,31 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Briefcase, ChevronRight, PlayCircle, Sparkles, Video } from "lucide-react";
+import { Briefcase, CalendarPlus, ChevronRight, PartyPopper, PlayCircle, Search, Video } from "lucide-react";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 
-import { ACTIVE, isAssessment, StageStepper } from "@/components/candidate/shared";
-import { JobCard, JobCardSkeleton, ROUND_ICON, RoundIcon, StatusBadge, useTitle } from "@/components/domain";
-import { ButtonLink, Card, EmptyState, OrgLogo, ProgressRing, Skeleton } from "@/components/ui";
+import { ACTIVE, isAssessment } from "@/components/candidate/shared";
+import { Tracker, trackSteps } from "@/components/candidate/Tracker";
+import {
+  JobCard,
+  JobCardSkeleton,
+  ROUND_GLYPH,
+  ROUND_ICON,
+  RoundIcon,
+  StatusBadge,
+  jobPlace,
+  useTitle,
+} from "@/components/domain";
+import { Masthead, SectionHeading, TextLink } from "@/components/layout/Masthead";
+import { Button, ButtonLink, Card, IconTile, OrgLogo, Shelf, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
-import { dateTime, ROUND_TYPE } from "@/lib/format";
+import { downloadEvent, sessionEvent } from "@/lib/calendar";
+import { date, dateTime, midSentence, money, shortDateTime, spell } from "@/lib/format";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
+const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.7, delay });
 
+/** Open tests and booked sessions across every application, soonest first. */
 function nextSteps(details) {
   const steps = [];
   for (const application of details) {
@@ -38,25 +48,7 @@ function sortTime(round) {
   return new Date(round.session?.scheduled_at ?? round.closes_at ?? round.opens_at ?? Date.now()).getTime();
 }
 
-/* Apple Store-style colour cards, one tint per kind of round. */
-const TINT = {
-  aptitude: "from-[#f1e9ff] to-[#e3dcff] text-[#3b1f66] dark:from-[#2b2140] dark:to-[#211b38] dark:text-[#eadcff]",
-  mcq: "from-[#e4f0ff] to-[#d6e6ff] text-[#0b3a75] dark:from-[#16263d] dark:to-[#121e33] dark:text-[#d7e8ff]",
-  coding: "from-[#e2f7e9] to-[#d2f0dd] text-[#0d4a25] dark:from-[#14301f] dark:to-[#10261a] dark:text-[#d2f5df]",
-  live_practical: "from-[#fff0dc] to-[#ffe4c4] text-[#6b3500] dark:from-[#3a2914] dark:to-[#2e2010] dark:text-[#ffe6c7]",
-  interview: "from-[#ffe6ee] to-[#ffd6e2] text-[#6e1233] dark:from-[#3a1824] dark:to-[#2e131d] dark:text-[#ffd9e5]",
-};
-
-const GLYPH = {
-  aptitude: "from-[#c77dff] to-[#7b3fe4]",
-  mcq: "from-[#5ac8fa] to-[#0a6cff]",
-  coding: "from-[#4cd964] to-[#16a34a]",
-  live_practical: "from-[#ffb340] to-[#ff7a00]",
-  interview: "from-[#ff7aa2] to-[#e8335f]",
-};
-
-function stepLink(step) {
-  const { application, round } = step;
+function stepLink({ application, round }) {
   const test = isAssessment(round);
   const resume = round.attempt?.status === "in_progress";
   return {
@@ -72,15 +64,170 @@ function stepLink(step) {
 }
 
 function when(round) {
-  const test = isAssessment(round);
-  if (test) {
+  if (isAssessment(round)) {
     if (round.attempt?.status === "in_progress") return "In progress. Pick up where you left off.";
-    return round.start_blocker ?? `${round.duration_minutes} minutes · closes ${dateTime(round.closes_at)}`;
+    return round.start_blocker ?? `${round.duration_minutes} minutes · open until ${midSentence(dateTime(round.closes_at))}`;
   }
-  return `${dateTime(round.session?.scheduled_at)} · ${round.session?.duration_minutes} min${
-    round.session?.interviewer ? ` with ${round.session.interviewer}` : ""
-  }`;
+  const s = round.session;
+  return `${dateTime(s?.scheduled_at)} · ${s?.duration_minutes} min${s?.interviewer ? ` with ${s.interviewer}` : ""}`;
 }
+
+/** "Interview tomorrow at 11:00 AM." for the masthead. */
+function headline(step) {
+  const { round } = step;
+  if (isAssessment(round)) {
+    if (round.attempt?.status === "in_progress") return `Finish your ${round.title}.`;
+    return `${round.title} open until ${midSentence(shortDateTime(round.closes_at))}.`;
+  }
+  const at = round.session.scheduled_at;
+  return `${round.title} ${midSentence(dateTime(at)).replace(", ", " at ")}.`;
+}
+
+export default function CandidateHome() {
+  const user = useUser();
+  useTitle("Home");
+  const completion = user.profile_completion ?? 0;
+
+  const applications = useQuery({
+    queryKey: ["candidate", "applications"],
+    queryFn: () => api.get("/applications/?page_size=100"),
+  });
+  const all = applications.data?.results ?? [];
+  const active = all.filter((a) => ACTIVE.includes(a.status));
+  const details = useQueries({
+    queries: active.slice(0, 6).map((a) => ({
+      queryKey: ["candidate", "application", a.id],
+      queryFn: () => api.get(`/applications/${a.id}/`),
+    })),
+  });
+  const loaded = details.flatMap((d) => (d.data ? [d.data] : []));
+  const loading = applications.isPending || details.some((d) => d.isPending);
+  const steps = nextSteps(loaded);
+  const offers = loaded.filter((a) => a.status === "offered" && a.offer?.status === "sent");
+
+  const jobs = useQuery({ queryKey: ["jobs", "recommended"], queryFn: () => api.get("/jobs/?page_size=12") });
+  const openRoles = (jobs.data?.results ?? []).filter((j) => !j.has_applied).slice(0, 8);
+
+  const todo = offers.length + steps.length;
+  const summary = loading
+    ? {}
+    : {
+        lead: todo ? `${spell(todo)} ${todo === 1 ? "thing" : "things"} to do.` : "Nothing to do right now.",
+        rest: offers.length
+          ? `${offers.length === 1 ? "An offer is" : "Offers are"} waiting.`
+          : steps.length
+            ? headline(steps[0])
+            : active.length
+              ? "We'll tell you the moment anything changes."
+              : "Let's find your next role.",
+      };
+
+  return (
+    <div className="space-y-16 pt-2 sm:space-y-20">
+      <Masthead
+        name={user.first_name}
+        {...summary}
+        links={[
+          { to: "/jobs", label: "Find jobs" },
+          { to: "/profile", label: completion < 100 ? `Finish your profile · ${completion}%` : "Your profile" },
+        ]}
+      />
+
+      {loading ? (
+        <Skeleton className="h-[300px] !rounded-sheet" />
+      ) : (
+        todo > 0 && (
+          <section className="space-y-3" aria-label="Up next">
+            {offers.map((a) => (
+              <OfferHero key={a.id} application={a} />
+            ))}
+            {steps.map((s, i) =>
+              i === 0 && !offers.length ? (
+                <NextHero key={`${s.application.id}-${s.round.id}`} step={s} />
+              ) : (
+                <NextStepCard key={`${s.application.id}-${s.round.id}`} step={s} />
+              ),
+            )}
+          </section>
+        )
+      )}
+
+      <section>
+        <SectionHeading
+          lead="Your applications."
+          rest="Every step, as it happens."
+          action={all.length > 0 && <TextLink to="/applications">All applications</TextLink>}
+        />
+        <div className="mt-6 space-y-4">
+          {loading ? (
+            <>
+              <Skeleton className="h-[188px] !rounded-card" />
+              <Skeleton className="h-[188px] !rounded-card" />
+            </>
+          ) : loaded.length ? (
+            loaded.map((a, i) => <ApplicationCard key={a.id} application={a} index={i} />)
+          ) : (
+            <NoApplications past={all.length} />
+          )}
+        </div>
+      </section>
+
+      {(jobs.isPending || openRoles.length > 0) && (
+        <Shelf
+          label="Open roles"
+          heading={
+            <>
+              <span>Open roles.</span> <span className="tone-2">Still taking applications.</span>
+            </>
+          }
+          action={<TextLink to="/jobs">Browse all</TextLink>}
+        >
+          {jobs.isPending
+            ? [0, 1, 2].map((i) => (
+                <div key={i} className="w-[300px] shrink-0 sm:w-[340px]">
+                  <JobCardSkeleton />
+                </div>
+              ))
+            : openRoles.map((job) => (
+                <div key={job.id} className="flex w-[300px] shrink-0 snap-start sm:w-[340px]">
+                  <JobCard job={job} className="w-full" />
+                </div>
+              ))}
+        </Shelf>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ up next */
+
+/* Apple Store-style colour cards: each round format keeps the colour of its icon. */
+const TINT = {
+  test: "from-[#e6f1ff] to-[#d5e6ff] text-[#0b3a75] dark:from-[#16263d] dark:to-[#111d31] dark:text-[#d7e8ff]",
+  interview: "from-[#f2eaff] to-[#e4dbff] text-[#3b1f66] dark:from-[#2b2140] dark:to-[#211a37] dark:text-[#eadcff]",
+  live_practical:
+    "from-[#fff1de] to-[#ffe3c2] text-[#6b3500] dark:from-[#3a2914] dark:to-[#2d1f0f] dark:text-[#ffe6c7]",
+};
+
+/** A big glossy icon floating at the right of a hero card. */
+function HeroGlyph({ gradient, children }) {
+  return (
+    <span
+      aria-hidden
+      className={clsx(
+        "pointer-events-none absolute top-1/2 right-[7%] grid size-40 -translate-y-1/2 rotate-[-8deg] place-items-center rounded-[44px] bg-gradient-to-br text-white max-md:hidden [&>svg]:size-[72px] [&>svg]:stroke-[1.75]",
+        "shadow-[inset_0_1.5px_0_rgb(255_255_255/0.45),inset_0_-8px_18px_rgb(0_0_0/0.12),0_30px_60px_-20px_rgb(0_0_0/0.35)]",
+        gradient,
+      )}
+    >
+      <span className="absolute inset-x-5 top-2 h-12 rounded-[30px] bg-gradient-to-b from-white/45 to-transparent" />
+      {children}
+    </span>
+  );
+}
+
+const DETAILS =
+  "flex h-11 items-center gap-1 rounded-full px-4 text-[15px] font-medium opacity-80 transition-[opacity,background-color] hover:bg-white/40 hover:opacity-100 dark:hover:bg-white/10";
 
 /** The one thing to do next, as a big colour card. */
 function NextHero({ step }) {
@@ -90,27 +237,17 @@ function NextHero({ step }) {
     <motion.div
       initial={{ opacity: 0, y: 12, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", bounce: 0, duration: 0.7 }}
+      transition={spring()}
       className={clsx(
         "relative isolate overflow-hidden rounded-sheet bg-gradient-to-br p-7 sm:p-10",
-        TINT[round.round_type],
+        TINT[round.round_type] ?? TINT.test,
       )}
     >
-      <span
-        aria-hidden
-        className={clsx(
-          "pointer-events-none absolute top-1/2 right-[7%] grid size-40 -translate-y-1/2 rotate-[-8deg] place-items-center rounded-[44px] bg-gradient-to-br text-white max-md:hidden [&>svg]:size-[72px] [&>svg]:stroke-[1.75]",
-          "shadow-[inset_0_1.5px_0_rgb(255_255_255/0.45),inset_0_-8px_18px_rgb(0_0_0/0.12),0_30px_60px_-20px_rgb(0_0_0/0.35)]",
-          GLYPH[round.round_type],
-        )}
-      >
-        <span className="absolute inset-x-5 top-2 h-12 rounded-[30px] bg-gradient-to-b from-white/45 to-transparent" />
-        {ROUND_ICON[round.round_type]}
-      </span>
-      <div className="text-[13px] font-semibold tracking-[0.02em] opacity-70">
-        Up next · Round {round.order}
-      </div>
-      <h2 className="mt-2 text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em]">{round.title}</h2>
+      <HeroGlyph gradient={ROUND_GLYPH[round.round_type]}>{ROUND_ICON[round.round_type]}</HeroGlyph>
+      <div className="text-[13px] font-semibold tracking-[0.02em] opacity-70">Up next · Round {round.order}</div>
+      <h2 className="mt-2 max-w-[640px] text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance">
+        {round.title}
+      </h2>
       <p className="mt-2 text-[17px] font-medium opacity-80">
         {application.job.company.name} · {application.job.title}
       </p>
@@ -124,11 +261,52 @@ function NextHero({ step }) {
           >
             {test ? (resume ? "Resume test" : "Start test") : "Join"}
           </ButtonLink>
-        ) : null}
-        <Link
-          to={`/applications/${application.id}`}
-          className="flex h-11 items-center gap-1 rounded-full px-4 text-[15px] font-medium opacity-80 transition-[opacity,background-color] hover:bg-white/40 hover:opacity-100 dark:hover:bg-white/10"
-        >
+        ) : (
+          round.session && (
+            <Button
+              size="lg"
+              icon={<CalendarPlus className="size-[18px]" />}
+              onClick={() => downloadEvent(sessionEvent(application, round))}
+            >
+              Add to calendar
+            </Button>
+          )
+        )}
+        <Link to={`/applications/${application.id}`} className={DETAILS}>
+          Details <ChevronRight className="size-4" />
+        </Link>
+      </div>
+    </motion.div>
+  );
+}
+
+function OfferHero({ application }) {
+  const { offer } = application;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={spring()}
+      className="relative isolate overflow-hidden rounded-sheet bg-gradient-to-br from-[#e7f8ec] to-[#d3f1de] p-7 text-[#0d4a25] sm:p-10 dark:from-[#14301f] dark:to-[#10261a] dark:text-[#d2f5df]"
+    >
+      <HeroGlyph gradient="from-[#5de38a] to-[#1fae5b]">
+        <PartyPopper />
+      </HeroGlyph>
+      <div className="text-[13px] font-semibold tracking-[0.02em] opacity-70">Offer · {offer.company_name}</div>
+      <h2 className="mt-2 text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance">
+        You've got an offer.
+      </h2>
+      <p className="mt-2 text-[17px] font-medium opacity-80">
+        {offer.job_title} · {money(offer.ctc, offer.currency, true)} a year
+      </p>
+      <p className="mt-1 text-[15px] opacity-70">
+        Reply by {date(offer.respond_by, "EEEE d MMMM")}. You'd join on {date(offer.joining_date, "d MMMM")}.
+      </p>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <ButtonLink to={`/offers/${offer.id}`} size="lg">
+          View offer
+        </ButtonLink>
+        <Link to={`/applications/${application.id}`} className={DETAILS}>
           Details <ChevronRight className="size-4" />
         </Link>
       </div>
@@ -161,147 +339,44 @@ function NextStepCard({ step }) {
   );
 }
 
-export default function CandidateHome() {
-  const user = useUser();
-  useTitle("Home");
-  const completion = user.profile_completion ?? 0;
+/* ------------------------------------------------------------------ applications */
 
-  const applications = useQuery({
-    queryKey: ["candidate", "applications"],
-    queryFn: () => api.get("/applications/?page_size=100"),
-  });
-  const active = (applications.data?.results ?? []).filter((a) => ACTIVE.includes(a.status));
-  const inRounds = active.filter((a) => a.status === "in_progress").slice(0, 8);
-  const details = useQueries({
-    queries: inRounds.map((a) => ({
-      queryKey: ["candidate", "application", a.id],
-      queryFn: () => api.get(`/applications/${a.id}/`),
-    })),
-  });
-  const steps = nextSteps(details.flatMap((d) => (d.data ? [d.data] : [])));
-  const loadingSteps = applications.isPending || details.some((d) => d.isPending);
-
-  const recommended = useQuery({
-    queryKey: ["jobs", "recommended"],
-    queryFn: () => api.get("/jobs/?page_size=6"),
-  });
-
+function ApplicationCard({ application, index }) {
+  const { job } = application;
   return (
-    <div className="space-y-12">
-      <header className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <h1 className="text-title-1">
-            {greeting()}, {user.first_name.split(" ")[0]}.
-          </h1>
-          <p className="mt-2 text-[17px] text-ink-2">
-            {steps.length
-              ? `${steps.length === 1 ? "One thing" : `${steps.length} things`} waiting for you.`
-              : active.length
-                ? "Your applications are moving. We'll tell you the moment anything changes."
-                : "Let's find your next role."}
-          </p>
-        </div>
-        {completion < 100 && (
-          <Link to="/profile" className="card card-lift group flex items-center gap-4 p-3 pr-5">
-            <ProgressRing value={completion} size={48}>
-              <span className="text-[12px]">{completion}%</span>
-            </ProgressRing>
-            <div>
-              <div className="text-headline">Finish your profile</div>
-              <div className="text-[13px] text-ink-2">Recruiters see it first</div>
-            </div>
-            <ChevronRight className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        )}
-      </header>
-
-      <section>
-        {loadingSteps ? (
-          <Skeleton className="h-[300px] !rounded-sheet" />
-        ) : steps.length ? (
-          <div className="space-y-3">
-            <NextHero step={steps[0]} />
-            {steps.slice(1).map((s) => (
-              <NextStepCard key={`${s.application.id}-${s.round.id}`} step={s} />
-            ))}
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring(0.04 * index)}>
+      <Link to={`/applications/${application.id}`} className="card card-lift block p-6 sm:p-7">
+        <div className="flex items-start gap-4">
+          <OrgLogo name={job.company.name} src={job.company.logo} size={48} />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[19px] leading-[1.25] font-semibold tracking-[-0.018em] text-balance">{job.title}</h3>
+            <p className="mt-0.5 text-[14px] text-ink-2">
+              {job.company.name} · {jobPlace(job)}
+            </p>
           </div>
-        ) : (
-          <Card className="flex items-center gap-4 p-5 text-[15px] text-ink-2">
-            <span className="grid size-11 place-items-center rounded-xl bg-fill text-ink-3">
-              <Sparkles className="size-5" />
-            </span>
-            Nothing to do right now. Tests and interviews show up here when they open.
-          </Card>
-        )}
-      </section>
+          <StatusBadge status={application.status} className="max-sm:hidden" />
+        </div>
+        <Tracker steps={trackSteps(application)} className="mt-7" />
+      </Link>
+    </motion.div>
+  );
+}
 
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-title-3">Your applications</h2>
-          {active.length > 0 && (
-            <Link to="/applications" className="text-[15px] font-medium text-accent hover:underline">
-              See all
-            </Link>
-          )}
-        </div>
-        {applications.isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Skeleton className="h-32 rounded-card" />
-            <Skeleton className="h-32 rounded-card" />
-          </div>
-        ) : active.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {active.slice(0, 4).map((a) => (
-              <Link
-                key={a.id}
-                to={`/applications/${a.id}`}
-                className="card card-lift block p-5"
-              >
-                <div className="flex items-start gap-3">
-                  <OrgLogo name={a.job.company.name} src={a.job.company.logo} size={40} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-headline">{a.job.title}</div>
-                    <div className="truncate text-[13px] text-ink-2">
-                      {a.job.company.name}
-                      {a.current_round && ` · ${ROUND_TYPE[a.current_round.round_type]}`}
-                    </div>
-                  </div>
-                  <StatusBadge status={a.status} />
-                </div>
-                <StageStepper status={a.status} className="mt-5" />
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <EmptyState
-              icon={<Briefcase className="size-6" />}
-              title="No active applications"
-              body="When you apply, every round and result will be tracked right here."
-              action={<ButtonLink to="/jobs">Browse jobs</ButtonLink>}
-            />
-          </Card>
-        )}
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-title-3">Open roles for you</h2>
-          <Link to="/jobs" className="text-[15px] font-medium text-accent hover:underline">
-            Browse all
-          </Link>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {recommended.isPending
-            ? Array.from({ length: 3 }, (_, i) => <JobCardSkeleton key={i} />)
-            : recommended.data?.results.map((job) => <JobCard key={job.id} job={job} />)}
-        </div>
-        {recommended.data && recommended.data.results.length === 0 && (
-          <Card>
-            <EmptyState title="No open roles right now" body="New jobs are posted every day. Check back soon." />
-          </Card>
-        )}
-      </section>
-    </div>
+function NoApplications({ past }) {
+  return (
+    <Card className="flex flex-wrap items-center gap-5 p-7">
+      <IconTile icon={<Briefcase />} gradient="from-[#5ac8fa] to-[#0a6cff]" size={48} />
+      <div className="min-w-0 flex-1">
+        <p className="text-title-3">{past ? "Nothing in progress." : "No applications yet."}</p>
+        <p className="mt-0.5 text-[15px] text-ink-2">
+          {past
+            ? "Your past applications are under All applications."
+            : "Apply to a role and every round will be tracked right here."}
+        </p>
+      </div>
+      <ButtonLink to="/jobs" icon={<Search className="size-4" />}>
+        Find jobs
+      </ButtonLink>
+    </Card>
   );
 }

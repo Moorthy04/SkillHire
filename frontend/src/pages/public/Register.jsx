@@ -257,6 +257,17 @@ export default function PublicRegister() {
                 />
                 <PasswordStrength password={password} />
               </div>
+              <Input
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+                required
+                error={errors.confirm?.message}
+                {...register("confirm", {
+                  required: "Type your password again.",
+                  validate: (v) => v === password || "The passwords don't match.",
+                })}
+              />
 
               {role === "hr" && !inviteToken && (
                 <>

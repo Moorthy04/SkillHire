@@ -20,7 +20,11 @@ import {
   roundTypeIfNew,
 } from "@/lib/format";
 
-const ASSESSMENT = new Set(["aptitude", "mcq", "coding"]);
+const HOW = {
+  test: (r) => `${r.duration_minutes} min, proctored`,
+  interview: (r) => `Video call, about ${r.duration_minutes} min`,
+  live_practical: (r) => `Screen share, about ${r.duration_minutes} min`,
+};
 
 function Section({ title, children }) {
   return (
@@ -66,7 +70,7 @@ function Spec({ label, children }) {
 function ApplyPanel({ job }) {
   const { user } = useAuth();
   const save = useSaveJob();
-  const closed = new Date(job.deadline).getTime() < Date.now();
+  const closed = !job.accepting_applications;
   const salary = job.show_salary ? salaryRange(job) : null;
   const next = encodeURIComponent(`/jobs/${job.slug}/apply`);
   let body;
@@ -140,7 +144,7 @@ function ApplyPanel({ job }) {
             {salary ?? "Salary not shown"}
           </div>
           <div className={clsx("mt-1 text-[13px] font-medium", closed ? "text-danger" : "text-ink-2")}>
-            {untilDeadline(job.deadline)}
+            {closed ? "Applications closed" : untilDeadline(job.deadline)}
           </div>
         </div>
         {user?.role === "candidate" && (
@@ -279,7 +283,7 @@ export default function PublicJobDetail() {
                           </div>
                           <div className="mt-0.5 text-[14px] text-ink-2">
                             {type && `${type} · `}
-                            {ASSESSMENT.has(r.round_type) ? `${r.duration_minutes} min, proctored` : "Video call"}
+                            {(HOW[r.round_type] ?? HOW.test)(r)}
                           </div>
                         </div>
                       </li>

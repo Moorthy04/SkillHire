@@ -1,4 +1,5 @@
-from django.db.models import F
+from django.db import transaction
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, viewsets
@@ -64,6 +65,24 @@ class HRRoundViewSet(viewsets.ModelViewSet):
                                         context={"request": request}).data)
 
     @action(detail=True, methods=["post"])
+    def duplicate(self, request, pk=None):
+        rnd = self.get_object()
+        copy = services.clone_round(rnd, rnd.job, rnd.job.rounds.count() + 1, f"{rnd.title} (copy)"[:120])
+        return Response(RoundSerializer(copy, context={"request": request}).data, status=201)
+
+    @action(detail=True, methods=["post"], url_path="reorder-questions")
+    def reorder_questions(self, request, pk=None):
+        rnd = self.get_object()
+        if rnd.status != RoundStatus.DRAFT:
+            raise ValidationError({"detail": "Questions can't change once a round has started."})
+        ids = [int(i) for i in request.data.get("ids", [])]
+        if sorted(ids) != sorted(rnd.questions.values_list("id", flat=True)):
+            raise ValidationError({"detail": "Send every question of this round."})
+        for index, qid in enumerate(ids):
+            Question.objects.filter(pk=qid).update(order=index)
+        return Response({"ok": True})
+
+    @action(detail=True, methods=["post"])
     def start(self, request, pk=None):
         rnd = self.get_object()
         if rnd.job.status != "published":
@@ -121,6 +140,62 @@ class HRQuestionViewSet(viewsets.ModelViewSet):
         if question.round.status != RoundStatus.DRAFT:
             raise ValidationError({"detail": "Questions can't change once a round has started."})
         question.delete()
+
+    @action(detail=False, methods=["post"])
+    @transaction.atomic
+    def bulk(self, request):
+        """Add several questions at once, from an import or the question bank."""
+        items = request.data.get("questions") or []
+        if not isinstance(items, list) or not items:
+            raise ValidationError({"detail": "Send at least one question."})
+        if len(items) > 200:
+            raise ValidationError({"detail": "Import at most 200 questions at a time."})
+        round_id = request.data.get("round")
+        created, errors = [], {}
+        for index, item in enumerate(items):
+            item = {k: v for k, v in item.items() if k not in ("id", "order", "source")}
+            serializer = self.get_serializer(data={**item, "round": round_id})
+            if serializer.is_valid():
+                created.append(serializer)
+            else:
+                errors[index + 1] = serializer.errors
+        if errors:
+            raise ValidationError({"detail": f"Question {min(errors)} has a problem.", "questions": errors})
+        return Response(self.get_serializer([s.save() for s in created], many=True).data, status=201)
+
+    @action(detail=True, methods=["post"])
+    def duplicate(self, request, pk=None):
+        question = self.get_object()
+        if question.round.status != RoundStatus.DRAFT:
+            raise ValidationError({"detail": "Questions can't change once a round has started."})
+        question.round.questions.filter(order__gt=question.order).update(order=F("order") + 1)
+        copy = services.copy_question(question, question.round, question.order + 1)
+        return Response(self.get_serializer(copy).data, status=201)
+
+    @action(detail=False)
+    def bank(self, request):
+        """Questions from the company's other rounds, to reuse."""
+        qs = self.get_queryset().select_related("round__job").order_by("-created_at")
+        if request.query_params.get("exclude_round"):
+            qs = qs.exclude(round_id=request.query_params["exclude_round"])
+        if request.query_params.get("kind") == "coding":
+            qs = qs.filter(kind=QuestionKind.CODING)
+        elif request.query_params.get("kind") == "choice":
+            qs = qs.exclude(kind=QuestionKind.CODING)
+        term = (request.query_params.get("search") or "").strip()
+        if term:
+            qs = qs.filter(Q(body__icontains=term) | Q(title__icontains=term))
+        seen, rows = set(), []
+        for question in qs[:400]:
+            key = (question.kind, question.title.strip().lower(), question.body.strip().lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({**self.get_serializer(question).data, "source": {
+                "round": question.round.title, "job": question.round.job.title}})
+            if len(rows) == 150:
+                break
+        return Response(rows)
 
     @action(detail=True, methods=["post"])
     def run(self, request, pk=None):

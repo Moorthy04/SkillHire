@@ -83,14 +83,67 @@ export function Avatar({ name, src, size = 40, className }) {
   );
 }
 
+/**
+ * Overlapping avatars. `ring` should match the surface behind them, so each face reads as cut out of the
+ * one before it. `total` counts people beyond those passed in, for the "+N" at the end.
+ */
+export function AvatarStack({ people, size = 32, max = 4, total, ring = "ring-surface", className }) {
+  const shown = people.slice(0, max);
+  const extra = Math.max(0, (total ?? people.length) - shown.length);
+  const overlap = { marginLeft: -Math.round(size * 0.26) };
+  return (
+    <span className={clsx("flex shrink-0 items-center", className)}>
+      {shown.map((p, i) => (
+        <span key={p.id ?? p.name} className={clsx("rounded-full ring-2", ring)} style={i ? overlap : undefined}>
+          <Avatar name={p.name} src={p.avatar} size={size} />
+        </span>
+      ))}
+      {extra > 0 && (
+        <span
+          className={clsx(
+            "grid shrink-0 place-items-center rounded-full bg-surface font-semibold text-ink-2 tabular-nums ring-2 dark:bg-elevated",
+            ring,
+          )}
+          style={{ ...overlap, width: size, height: size, fontSize: Math.max(11, size * 0.34) }}
+        >
+          +{extra}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A glossy app-icon tile, in the spirit of the Apple Store's feature icons. */
+export function IconTile({ icon, gradient, size = 44, className, title }) {
+  return (
+    <span
+      className={clsx(
+        "relative grid shrink-0 place-items-center rounded-[28%] bg-gradient-to-b text-white [&>svg]:size-[50%]",
+        size >= 32
+          ? "shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_10px_-4px_rgb(0_0_0/0.35)]"
+          : "shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]",
+        gradient,
+        className,
+      )}
+      style={{ width: size, height: size }}
+      title={title}
+      aria-hidden={title ? undefined : true}
+    >
+      {icon}
+    </span>
+  );
+}
+
+/* Eight clearly different hues, so two companies side by side rarely share a colour. */
 const orgColors = [
   "from-[#64d2ff] to-[#0a84ff]",
-  "from-[#a78bfa] to-[#5e5ce6]",
-  "from-[#ff9f0a] to-[#ff6b3d]",
+  "from-[#ffb340] to-[#ff7a1a]",
+  "from-[#c4a5ff] to-[#8e5cf0]",
   "from-[#5de38a] to-[#1fae5b]",
   "from-[#ff8fb1] to-[#e8467c]",
-  "from-[#7dd3fc] to-[#6366f1]",
-  "from-[#fbbf24] to-[#f97316]",
+  "from-[#5eead4] to-[#0d9488]",
+  "from-[#93a8ff] to-[#4f5ee8]",
+  "from-[#ff8a80] to-[#e5372c]",
 ];
 
 function hash(text) {
@@ -230,7 +283,14 @@ export function Checkbox({ checked, onChange, label, description, disabled, roun
 export function Segmented({ value, onChange, options, className, size = "md" }) {
   const id = useId();
   return (
-    <div className={clsx("inline-flex rounded-[10px] bg-fill p-[3px]", className)} role="tablist">
+    <div
+      className={clsx(
+        // On phones a long control scrolls sideways instead of pushing the page wider.
+        "inline-flex max-w-full rounded-[10px] bg-fill p-[3px] max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden",
+        className,
+      )}
+      role="tablist"
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -239,7 +299,7 @@ export function Segmented({ value, onChange, options, className, size = "md" }) 
           aria-selected={value === option.value}
           onClick={() => onChange(option.value)}
           className={clsx(
-            "relative flex items-center gap-1.5 rounded-[8px] font-medium transition-colors focus-ring",
+            "relative flex shrink-0 items-center gap-1.5 rounded-[8px] font-medium whitespace-nowrap transition-colors focus-ring",
             size === "sm" ? "h-7 px-3 text-[13px]" : "h-8 px-4 text-[14px]",
             value === option.value ? "text-ink" : "text-ink-2 hover:text-ink",
           )}
@@ -264,7 +324,15 @@ export function Segmented({ value, onChange, options, className, size = "md" }) 
 export function Tabs({ value, onChange, options, className }) {
   const id = useId();
   return (
-    <div className={clsx("flex gap-6 border-b border-hairline", className)} role="tablist">
+    // The hairline is an inset shadow, not a border, so the row can scroll sideways on phones and the
+    // active underline still sits on it.
+    <div
+      className={clsx(
+        "flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--hairline)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
+      role="tablist"
+    >
       {options.map((option) => (
         <button
           key={option.value}
@@ -273,7 +341,7 @@ export function Tabs({ value, onChange, options, className }) {
           aria-selected={value === option.value}
           onClick={() => onChange(option.value)}
           className={clsx(
-            "relative -mb-px flex h-11 items-center gap-2 text-[15px] font-medium transition-colors",
+            "relative flex h-11 shrink-0 items-center gap-2 text-[15px] font-medium whitespace-nowrap transition-colors",
             value === option.value ? "text-ink" : "text-ink-2 hover:text-ink",
           )}
         >
@@ -282,7 +350,7 @@ export function Tabs({ value, onChange, options, className }) {
             <span className="rounded-full bg-fill px-2 py-px text-[12px] tabular-nums text-ink-2">{option.count}</span>
           )}
           {value === option.value && (
-            <motion.span layoutId={`tab-${id}`} className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-ink" />
+            <motion.span layoutId={`tab-${id}`} className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink" />
           )}
         </button>
       ))}
@@ -366,7 +434,9 @@ export function ProgressRing({ value, size = 56, stroke = 5, children }) {
 export function FileDrop({ label, hint, accept, file, existing, onFile, error, className }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
-  const name = file?.name ?? (existing ? decodeURIComponent(existing.split("/").pop() ?? "") : "");
+  // Django keeps a clash-avoiding suffix on stored names ("resume_czsVd44.pdf"); people never chose it.
+  const stored = existing ? decodeURIComponent(existing.split("/").pop()?.split("?")[0] ?? "") : "";
+  const name = file?.name ?? stored.replace(/_[A-Za-z0-9]{7}(?=\.[^.]+$)/, "");
   return (
     <div className={clsx("@container", className)}>
       <div

@@ -6,7 +6,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { FormBuilder, fromDraftFields, toDraftFields } from "@/components/hr-jobs/FormBuilder";
-import { RoundsStep, useJobRounds, cutoffText } from "@/components/hr-jobs/RoundsStep";
+import { FormatGlyph, roundFacts } from "@/components/hr-jobs/rounds";
+import { RoundsStep, useJobRounds } from "@/components/hr-jobs/RoundsStep";
 import {
   Breadcrumbs,
   JobStatusBadge,
@@ -17,7 +18,7 @@ import {
   SectionTitle,
   Stepper,
 } from "@/components/hr-jobs/shared";
-import { RoundIcon, useTitle } from "@/components/domain";
+import { useTitle } from "@/components/domain";
 import {
   Badge,
   Button,
@@ -369,10 +370,10 @@ export default function HrJobEditor() {
             </Card>
           )}
           {step === 3 && jobId && (
-            <Card className="p-6 sm:p-8">
+            <div className="pt-2">
               <SectionTitle title="Rounds" />
               <RoundsStep jobId={jobId} />
-            </Card>
+            </div>
           )}
           {step === 4 && job.data && (
             <ReviewStep
@@ -615,7 +616,7 @@ function ReviewStep({ job, problems, companyVerified, emailVerified, onEdit }) {
         <p className="mt-1 text-[15px] text-ink-2">
           {[
             job.department,
-            job.location,
+            job.location?.toLowerCase() !== job.work_mode && job.location,
             EMPLOYMENT[job.employment_type],
             WORK_MODE[job.work_mode],
             plural(job.openings, "opening"),
@@ -665,19 +666,16 @@ function ReviewStep({ job, problems, companyVerified, emailVerified, onEdit }) {
           <ol className="space-y-3">
             {rounds.data.map((r) => (
               <li key={r.id} className="flex items-center gap-3">
-                <RoundIcon type={r.round_type} size={34} />
+                <FormatGlyph type={r.round_type} size={36} />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium">
+                  <span className="block truncate text-[15px] font-medium">
                     {r.order}. {r.title}
                   </span>
                   <span className="block text-[13px] text-ink-2">
-                    {ROUND_TYPE[r.round_type]} · {cutoffText(r)}
-                    {(r.round_type === "aptitude" || r.round_type === "mcq" || r.round_type === "coding") &&
-                      ` · ${plural(r.question_count, "question")}`}
+                    {[ROUND_TYPE[r.round_type], ...roundFacts(r)].join(" · ")}
                   </span>
                 </span>
-                {(r.round_type === "aptitude" || r.round_type === "mcq" || r.round_type === "coding") &&
-                  r.question_count === 0 && <Badge tone="warning">Needs questions</Badge>}
+                {r.round_type === "test" && r.question_count === 0 && <Badge tone="warning">Needs questions</Badge>}
               </li>
             ))}
           </ol>

@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.assessments.models import QuestionKind
+from apps.assessments.models import QuestionKind, Round, RoundStatus
 from apps.core.permissions import IsHR
 from apps.organizations.views import company_of
 
@@ -111,7 +111,8 @@ class PublicJobViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     def get_queryset(self):
         qs = Job.objects.filter(status=JobStatus.PUBLISHED).select_related("company")
         if self.action == "list":
-            qs = qs.filter(deadline__gt=timezone.now())
+            finished = Round.objects.filter(order=1, status=RoundStatus.COMPLETED).values("job_id")
+            qs = qs.filter(deadline__gt=timezone.now()).exclude(id__in=finished)
         location = self.request.query_params.get("location")
         if location:
             qs = qs.filter(location__icontains=location)

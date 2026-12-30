@@ -4,8 +4,22 @@ from rest_framework import serializers
 from apps.organizations.views import company_of
 
 from .models import (
-    Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, TestCase, default_rubric,
+    LIVE_TYPES, Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, RoundType, TestCase,
 )
+
+DEFAULT_RUBRIC = {
+    RoundType.TEST: [],
+    RoundType.INTERVIEW: [
+        {"name": "Role knowledge", "max": 10},
+        {"name": "Problem solving", "max": 10},
+        {"name": "Communication", "max": 10},
+    ],
+    RoundType.LIVE_PRACTICAL: [
+        {"name": "Problem solving", "max": 10},
+        {"name": "Code quality", "max": 10},
+        {"name": "Communication", "max": 10},
+    ],
+}
 from .runner import available_languages
 
 
@@ -87,15 +101,16 @@ class QuestionSerializer(serializers.ModelSerializer):
 
 class RoundSerializer(serializers.ModelSerializer):
     question_count = serializers.IntegerField(source="questions.count", read_only=True)
+    question_mix = serializers.SerializerMethodField()
     max_score = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
     counts = serializers.SerializerMethodField()
 
     class Meta:
         model = Round
         fields = [
-            "id", "job", "order", "title", "round_type", "instructions", "duration_minutes", "cutoff_type",
-            "cutoff_value", "schedule_mode", "opens_at", "closes_at", "proctoring", "shuffle_questions", "rubric",
-            "status", "question_count", "max_score", "counts",
+            "id", "job", "order", "title", "round_type", "instructions", "interviewer_guide", "duration_minutes",
+            "cutoff_type", "cutoff_value", "schedule_mode", "opens_at", "closes_at", "proctoring",
+            "shuffle_questions", "rubric", "status", "question_count", "question_mix", "max_score", "counts",
         ]
         read_only_fields = ["status"]
         validators = []  # Order is assigned here, so the (job, order) uniqueness check would only get in the way.
@@ -105,6 +120,16 @@ class RoundSerializer(serializers.ModelSerializer):
     # Once a round is running, only its window can move.
     LOCKED_AFTER_START = {"round_type", "cutoff_type", "cutoff_value", "duration_minutes", "proctoring", "rubric",
                           "shuffle_questions", "schedule_mode", "opens_at", "job"}
+
+    def get_question_mix(self, rnd):
+        kinds = [q.kind for q in rnd.questions.all()]
+        return {"choice": sum(k != QuestionKind.CODING for k in kinds), "coding": kinds.count(QuestionKind.CODING)}
+
+    def validate_title(self, title):
+        title = title.strip()
+        if not title:
+            raise serializers.ValidationError("Give the round a name.")
+        return title
 
     def get_counts(self, rnd):
         from collections import Counter
@@ -116,6 +141,11 @@ class RoundSerializer(serializers.ModelSerializer):
         if job.company != company_of(self.context["request"].user):
             raise serializers.ValidationError("Job not found.")
         return job
+
+    def validate_duration_minutes(self, minutes):
+        if not 5 <= minutes <= 600:
+            raise serializers.ValidationError("Choose between 5 and 600 minutes.")
+        return minutes
 
     def validate_rubric(self, rubric):
         for item in rubric or []:
@@ -129,7 +159,9 @@ class RoundSerializer(serializers.ModelSerializer):
             changed = {k for k, v in data.items() if k in self.LOCKED_AFTER_START and getattr(instance, k) != v}
             if changed:
                 raise serializers.ValidationError({"detail": "This round has started. Only its closing time can change."})
-        round_type = data.get("round_type", getattr(instance, "round_type", None))
+        round_type = data.get("round_type", getattr(instance, "round_type", RoundType.TEST))
+        if instance and round_type != instance.round_type and instance.questions.exists():
+            raise serializers.ValidationError({"round_type": "Remove this round's questions before changing its format."})
         cutoff_type = data.get("cutoff_type", getattr(instance, "cutoff_type", "score"))
         cutoff_value = data.get("cutoff_value", getattr(instance, "cutoff_value", 0))
         if cutoff_type in ("score", "percentile") and not 0 <= cutoff_value <= 100:
@@ -140,10 +172,13 @@ class RoundSerializer(serializers.ModelSerializer):
             "closes_at", getattr(instance, "closes_at", None))
         if opens and closes and closes <= opens:
             raise serializers.ValidationError({"closes_at": "Must be after the opening time."})
+        rubric = data.get("rubric", getattr(instance, "rubric", None))
+        if round_type in LIVE_TYPES and not rubric:
+            if "rubric" in data:
+                raise serializers.ValidationError({"rubric": "Add at least one scorecard criterion."})
+            data["rubric"] = DEFAULT_RUBRIC[round_type]
         if not instance and "rubric" not in data:
-            data["rubric"] = default_rubric()
-        if round_type in ("live_practical", "interview") and not data.get("rubric", getattr(instance, "rubric", None)):
-            raise serializers.ValidationError({"rubric": "Add at least one scorecard criterion."})
+            data["rubric"] = DEFAULT_RUBRIC[round_type]
         return data
 
     def create(self, data):

@@ -5,14 +5,14 @@ from apps.jobs.models import Job
 
 
 class RoundType(models.TextChoices):
-    APTITUDE = "aptitude", "Aptitude test"
-    MCQ = "mcq", "Technical MCQ"
-    CODING = "coding", "Coding round"
+    """How a round is run. HR names the round itself; the format decides the mechanics."""
+
+    TEST = "test", "Online test"
+    INTERVIEW = "interview", "Interview"
     LIVE_PRACTICAL = "live_practical", "Live practical"
-    INTERVIEW = "interview", "One-on-one interview"
 
 
-ASSESSMENT_TYPES = (RoundType.APTITUDE, RoundType.MCQ, RoundType.CODING)
+ASSESSMENT_TYPES = (RoundType.TEST,)
 LIVE_TYPES = (RoundType.LIVE_PRACTICAL, RoundType.INTERVIEW)
 
 
@@ -49,8 +49,9 @@ class Round(TimeStampedModel):
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="rounds")
     order = models.PositiveIntegerField()
     title = models.CharField(max_length=120)
-    round_type = models.CharField(max_length=16, choices=RoundType.choices)
+    round_type = models.CharField(max_length=16, choices=RoundType.choices, default=RoundType.TEST)
     instructions = models.TextField(blank=True)
+    interviewer_guide = models.TextField(blank=True, help_text="Interview kit: what to cover and how to score")
     duration_minutes = models.PositiveIntegerField(default=60)
 
     cutoff_type = models.CharField(max_length=12, choices=CutoffType.choices, default=CutoffType.SCORE)

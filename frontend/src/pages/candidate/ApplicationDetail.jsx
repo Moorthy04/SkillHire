@@ -3,6 +3,7 @@ import clsx from "clsx";
 import {
   ArrowLeft,
   CalendarClock,
+  CalendarPlus,
   Camera,
   Check,
   Clock,
@@ -18,8 +19,9 @@ import {
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
-import { ACTIVE, isAssessment, PROGRESS_TONE, StageStepper } from "@/components/candidate/shared";
-import { RoundIcon, StatusBadge, useTitle } from "@/components/domain";
+import { ACTIVE, isAssessment, PROGRESS_TONE } from "@/components/candidate/shared";
+import { Tracker, trackSteps } from "@/components/candidate/Tracker";
+import { jobPlace, RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import {
   Badge,
   ButtonLink,
@@ -32,7 +34,8 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { date, dateTime, money, roundTypeIfNew } from "@/lib/format";
+import { downloadEvent, sessionEvent } from "@/lib/calendar";
+import { date, dateTime, experienceRange, money, roundTypeIfNew, salaryRange } from "@/lib/format";
 
 function windowText(round) {
   if (!round.opens_at) return null;
@@ -156,9 +159,18 @@ function RoundAction({ application, round }) {
             Join now
           </ButtonLink>
         ) : (
-          <ButtonLink to={`/session/${session.id}`} variant="secondary">
-            Prepare
-          </ButtonLink>
+          <div className="flex gap-2">
+            <IconButton
+              label="Add to calendar"
+              className="border border-hairline bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.03)]"
+              onClick={() => downloadEvent(sessionEvent(application, round))}
+            >
+              <CalendarPlus className="size-[18px]" />
+            </IconButton>
+            <ButtonLink to={`/session/${session.id}`} variant="outline">
+              Prepare
+            </ButtonLink>
+          </div>
         )}
       </div>
     </div>
@@ -236,6 +248,31 @@ function Timeline({ application }) {
   );
 }
 
+/** The job at a glance, beside the process. */
+function RoleCard({ job, rounds }) {
+  const salary = job.show_salary ? salaryRange(job) : null;
+  const facts = [
+    ["Team", job.department],
+    ["Where", jobPlace(job)],
+    ["Experience", experienceRange(job.experience_min, job.experience_max)],
+    ["Pay", salary],
+    ["Rounds", rounds || null],
+  ].filter(([, value]) => value);
+  return (
+    <Card className="p-6">
+      <h3 className="text-headline">The role</h3>
+      <dl className="mt-2 -mb-2.5 divide-y divide-hairline">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-4 py-2.5 text-[14px]">
+            <dt className="shrink-0 text-ink-2">{label}</dt>
+            <dd className="min-w-0 text-right font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
 export default function CandidateApplicationDetail() {
   const { id } = useParams();
   const qc = useQueryClient();
@@ -291,8 +328,7 @@ export default function CandidateApplicationDetail() {
           <div className="min-w-0 flex-1">
             <h1 className="text-title-2">{a.job.title}</h1>
             <div className="mt-1 text-[15px] text-ink-2">
-              {a.job.company.name}
-              {a.job.location && ` · ${a.job.location}`} · Applied {date(a.created_at)}
+              {a.job.company.name} · Applied {date(a.created_at)}
             </div>
             <div className="mt-3">
               <StatusBadge status={a.status} />
@@ -329,10 +365,10 @@ export default function CandidateApplicationDetail() {
             )}
           </div>
         </div>
-        <StageStepper status={a.status} className="mt-8 max-w-xl" />
+        <Tracker steps={trackSteps(a)} className="mt-8" />
       </Card>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <StatusMessage application={a} />
           {a.offer && (
@@ -366,6 +402,7 @@ export default function CandidateApplicationDetail() {
         </div>
 
         <aside className="space-y-6">
+          <RoleCard job={a.job} rounds={a.rounds.length} />
           {(answers.length > 0 || a.cover_note) && (
             <Card className="p-6">
               <h3 className="text-headline">Your application</h3>

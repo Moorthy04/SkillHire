@@ -18,8 +18,8 @@ from apps.interviews.models import LiveSession, SessionStatus
 from apps.jobs.models import Job, JobStatus
 from apps.organizations.views import company_of
 
-from . import services
-from .models import Application, ApplicationStatus, RoundProgress
+from . import dashboard, services
+from .models import Application, ApplicationStatus, RoundProgress, StatusChange
 from .serializers import (
     CandidateApplicationDetailSerializer, CandidateApplicationSerializer, HRApplicationDetailSerializer,
     HRApplicationSerializer,
@@ -115,35 +115,62 @@ class HRDashboardView(APIView):
     def get(self, request):
         company = company_of(request.user)
         apps = Application.objects.filter(job__company=company)
-        now = timezone.now()
-        week_ago = now - timedelta(days=7)
-        sessions = (LiveSession.objects.filter(round__job__company=company, status=SessionStatus.SCHEDULED,
-                                               scheduled_at__gte=now - timedelta(hours=1))
-                    .select_related("application__candidate", "round__job", "interviewer").order_by("scheduled_at")[:6])
-        recent = apps.select_related("candidate", "job").order_by("-created_at")[:6]
-        daily = Counter(timezone.localtime(c).date().isoformat() for c in
-                        apps.filter(created_at__gte=now - timedelta(days=13)).values_list("created_at", flat=True))
-        series = [{"date": (now - timedelta(days=13 - i)).date().isoformat()} for i in range(14)]
-        for point in series:
-            point["count"] = daily.get(point["date"], 0)
+        today = timezone.localdate()
+        first_day = today - timedelta(days=13)
+        daily = Counter(timezone.localtime(c).date() for c in
+                        apps.filter(created_at__date__gte=first_day).values_list("created_at", flat=True))
+        series = [{"date": day.isoformat(), "count": daily.get(day, 0)}
+                  for day in (first_day + timedelta(days=i) for i in range(14))]
         return Response({
+            "attention": dashboard.attention(company, request),
+            "jobs": dashboard.job_boards(company, request),
+            "activity": dashboard.activity(company, request, limit=8),
+            "schedule": dashboard.schedule(company, request),
             "open_jobs": company.jobs.filter(status=JobStatus.PUBLISHED).count(),
             "draft_jobs": company.jobs.filter(status=JobStatus.DRAFT).count(),
             "applicants": apps.count(),
-            "applicants_this_week": apps.filter(created_at__gte=week_ago).count(),
             "in_rounds": apps.filter(status=ApplicationStatus.IN_PROGRESS).count(),
             "final_review": apps.filter(status=ApplicationStatus.FINAL_REVIEW).count(),
             "offers_sent": apps.filter(status__in=[ApplicationStatus.OFFERED, ApplicationStatus.HIRED,
                                                    ApplicationStatus.OFFER_DECLINED]).count(),
             "hired": apps.filter(status=ApplicationStatus.HIRED).count(),
             "series": series,
-            "upcoming_sessions": [{
-                "id": s.id, "scheduled_at": s.scheduled_at, "candidate": s.application.candidate.full_name,
-                "job": s.round.job.title, "round": s.round.title, "application_id": s.application_id,
-                "interviewer": s.interviewer.full_name if s.interviewer else None,
-            } for s in sessions],
-            "recent_applicants": [{
-                "id": a.id, "candidate": a.candidate.full_name, "job": a.job.title, "job_id": a.job_id,
-                "status": a.status, "created_at": a.created_at,
-            } for a in recent],
+        })
+
+
+class HRProfileView(APIView):
+    """A recruiter's own page: who they are, what they've done here and what's next for them."""
+
+    permission_classes = [IsHR]
+
+    def get(self, request):
+        from apps.accounts.serializers import UserSerializer
+
+        user = request.user
+        company = company_of(user)
+        membership = getattr(user, "company_membership", None)
+        decisions = StatusChange.objects.filter(changed_by=user, application__job__company=company)
+        interviews = LiveSession.objects.filter(interviewer=user, round__job__company=company)
+        jobs = company.jobs.filter(created_by=user).order_by("-created_at")
+        return Response({
+            "user": UserSerializer(user, context={"request": request}).data,
+            "member": {"role": membership.role if membership else None,
+                       "since": membership.created_at if membership else user.date_joined},
+            "company": {"id": company.id, "name": company.name, "industry": company.industry,
+                        "city": company.city, "size": company.size, "website": company.website,
+                        "logo": request.build_absolute_uri(company.logo.url) if company.logo else None,
+                        "status": company.status, "team": company.members.count()},
+            "stats": {
+                "jobs_posted": jobs.exclude(status=JobStatus.DRAFT).count(),
+                "candidates": Application.objects.filter(job__in=jobs).count(),
+                "interviews": interviews.filter(status=SessionStatus.COMPLETED).count(),
+                "decisions": decisions.filter(to_status__in=[
+                    ApplicationStatus.SELECTED, ApplicationStatus.REJECTED, ApplicationStatus.ON_HOLD]).count(),
+                "offers": decisions.filter(to_status=ApplicationStatus.OFFERED).values("application").distinct().count(),
+                "hires": Application.objects.filter(job__in=jobs, status=ApplicationStatus.HIRED).count(),
+            },
+            "jobs": [{"id": j.id, "title": j.title, "status": j.status, "applicants": j.applications.count(),
+                      "created_at": j.created_at} for j in jobs[:6]],
+            "schedule": dashboard.schedule(company, request, interviewer=user),
+            "activity": dashboard.activity(company, request, by=user, limit=10),
         })

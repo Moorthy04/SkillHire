@@ -25,18 +25,30 @@ FINISHED = (ProgressStatus.QUALIFIED, ProgressStatus.NOT_QUALIFIED, ProgressStat
 
 def copy_rounds(source_job, target_job):
     for rnd in source_job.rounds.prefetch_related("questions__test_cases"):
-        questions = list(rnd.questions.all())
-        rnd.pk, rnd.job, rnd.status = None, target_job, RoundStatus.DRAFT
-        rnd.opens_at = rnd.closes_at = None
-        rnd.save()
-        for question in questions:
-            cases = list(question.test_cases.all())
-            question.pk, question.round = None, rnd
-            question.save()
-            TestCase.objects.bulk_create(
-                TestCase(question=question, input=c.input, expected_output=c.expected_output,
-                         is_sample=c.is_sample, weight=c.weight) for c in cases
-            )
+        clone_round(rnd, target_job, rnd.order, rnd.title)
+
+
+@transaction.atomic
+def clone_round(rnd, job, order, title):
+    """Copy a round with its questions into `job` as a fresh draft."""
+    questions = list(rnd.questions.prefetch_related("test_cases"))
+    rnd.pk, rnd.job, rnd.order, rnd.title, rnd.status = None, job, order, title, RoundStatus.DRAFT
+    rnd.opens_at = rnd.closes_at = None
+    rnd.save()
+    for question in questions:
+        copy_question(question, rnd, question.order)
+    return rnd
+
+
+def copy_question(question, rnd, order):
+    cases = list(question.test_cases.all())
+    question.pk, question.round, question.order = None, rnd, order
+    question.save()
+    TestCase.objects.bulk_create(
+        TestCase(question=question, input=c.input, expected_output=c.expected_output,
+                 is_sample=c.is_sample, weight=c.weight) for c in cases
+    )
+    return question
 
 
 def renumber_rounds(job):

@@ -1,20 +1,33 @@
 import { useQuery } from "@tanstack/react-query";
-import clsx from "clsx";
-import { ArrowRight, ChevronRight, Plus, Sparkles, UserPlus } from "lucide-react";
+import {
+  ArrowRight,
+  FileSignature,
+  Layers,
+  PartyPopper,
+  Scale,
+  Sparkles,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 
-import { RoundIcon, StatusBadge, useTitle } from "@/components/domain";
+import { useTitle } from "@/components/domain";
+import { ActivityFeed } from "@/components/hr/ActivityFeed";
+import { Agenda } from "@/components/hr/Agenda";
 import { BarChart } from "@/components/hr/BarChart";
-import { Avatar, ButtonLink, Card, PageHeader, Skeleton } from "@/components/ui";
+import { JobBoardCard } from "@/components/hr/JobBoardCard";
+import { NeedsYou } from "@/components/hr/NeedsShelf";
+import { Masthead, SectionHeading, TextLink } from "@/components/layout/Masthead";
+import { ButtonLink, Card, IconTile, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
-import { ago, plural, untilDeadline } from "@/lib/format";
+import { spell } from "@/lib/format";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
+const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.6, delay });
+
+/* Things that are moving on their own: shown on the shelf, but they don't count as waiting on you. */
+const QUIET = new Set(["test_running", "draft"]);
 
 export default function HrDashboard() {
   useTitle("Dashboard");
@@ -22,65 +35,191 @@ export default function HrDashboard() {
   const { data, isPending } = useQuery({
     queryKey: ["hr", "dashboard"],
     queryFn: () => api.get("/hr/dashboard/"),
+    refetchInterval: 60_000,
   });
-  const jobs = useQuery({ queryKey: ["hr", "jobs"], queryFn: () => api.get("/hr/jobs/?page_size=200") });
-  const live = (jobs.data?.results ?? []).filter((j) => j.status === "published");
-
   const fresh = data && data.open_jobs + data.draft_jobs === 0;
 
   return (
-    <>
-      <PageHeader
-        eyebrow={user.company?.name}
-        title={`${greeting()}, ${user.first_name.split(" ")[0]}.`}
-        subtitle={
-          data && !fresh
-            ? `${plural(data.applicants_this_week, "new applicant")} this week. ${
-                data.final_review ? `${plural(data.final_review, "candidate")} waiting on you.` : "Nobody waiting on a decision."
-              }`
-            : undefined
-        }
-        actions={
-          <ButtonLink to="/hr/jobs/new" icon={<Plus className="size-4" />}>
-            New job
-          </ButtonLink>
-        }
-      />
-
+    <div className="space-y-16 pt-2 sm:space-y-20">
+      <div className="space-y-10 sm:space-y-12">
+        <Masthead
+          name={user.first_name}
+          {...(data && !fresh ? summary(data) : {})}
+          links={[
+            { to: "/hr/jobs/new", label: "New job" },
+            { to: "/hr/team", label: "Invite your team" },
+          ]}
+        />
+        {data && !fresh && <Glance data={data} />}
+      </div>
       {isPending ? (
-        <div className="space-y-6">
-          <Skeleton className="h-[124px] !rounded-card" />
-          <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-            <Skeleton className="h-80 !rounded-card" />
-            <Skeleton className="h-80 !rounded-card" />
-          </div>
-        </div>
+        <DashboardSkeleton />
       ) : fresh ? (
         <FirstJob />
       ) : (
         data && (
-          <div className="space-y-6">
-            <Funnel data={data} />
-            <div className="grid items-start gap-6 lg:grid-cols-[1fr_380px]">
-              <div className="space-y-6">
-                <LiveJobs jobs={live} loading={jobs.isPending} />
-                <Card className="p-6">
-                  <div className="mb-5 flex items-baseline justify-between">
-                    <h2 className="text-title-3">Applications</h2>
-                    <span className="text-[13px] text-ink-2">Last 14 days</span>
+          <>
+            <NeedsYou items={data.attention} />
+            <JobBoards jobs={data.jobs} />
+            <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+              <div className="space-y-5">
+                <Card>
+                  <CardHead title="Coming up" to="/hr/sessions" label="All sessions" />
+                  <Agenda items={data.schedule} />
+                </Card>
+                <Card className="pb-6">
+                  <CardHead
+                    title="Applications"
+                    aside={`${data.series.reduce((sum, d) => sum + d.count, 0)} in the last two weeks`}
+                  />
+                  <div className="px-6 pt-3">
+                    <BarChart data={data.series} height={168} />
                   </div>
-                  <BarChart data={data.series} height={140} />
                 </Card>
               </div>
-              <div className="space-y-6">
-                <Sessions sessions={data.upcoming_sessions} />
-                <Recent applicants={data.recent_applicants} />
-              </div>
-            </div>
-          </div>
+              <Card>
+                <CardHead title="Latest" to="/hr/candidates" label="All candidates" />
+                <ActivityFeed events={data.activity} me={user.full_name} />
+              </Card>
+            </section>
+          </>
         )
       )}
-    </>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ masthead */
+
+/** "Four things need you. Three interviews booked." */
+function summary(data) {
+  const waiting = data.attention.filter((a) => !QUIET.has(a.kind)).length;
+  const sessions = data.schedule.filter((s) => s.kind === "session");
+  const word = sessions.every((s) => s.round.round_type === "interview") ? "interview" : "session";
+  return {
+    lead: waiting ? `${spell(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.` : "Nothing needs you.",
+    rest: sessions.length
+      ? `${spell(sessions.length)} ${sessions.length === 1 ? word : `${word}s`} booked.`
+      : data.attention.some((a) => a.kind === "test_running")
+        ? "A test is running."
+        : "No sessions booked.",
+  };
+}
+
+/* ------------------------------------------------------------------ at a glance */
+
+const GLANCE = [
+  {
+    key: "applicants",
+    label: "Applicants",
+    to: "/hr/candidates",
+    icon: <Users />,
+    gradient: "from-[#5ac8fa] to-[#0a6cff]",
+  },
+  {
+    key: "in_rounds",
+    label: "In rounds",
+    to: "/hr/candidates?status=in_progress",
+    icon: <Layers />,
+    gradient: "from-[#7d7aff] to-[#4b44d6]",
+  },
+  {
+    key: "final_review",
+    label: "Final review",
+    to: "/hr/candidates?status=final_review",
+    icon: <Scale />,
+    gradient: "from-[#da8fff] to-[#8944ab]",
+  },
+  { key: "offers_sent", label: "Offers", to: "/hr/offers", icon: <FileSignature />, gradient: "from-[#ffb340] to-[#ff7a00]" },
+  { key: "hired", label: "Hired", to: "/hr/offers", icon: <PartyPopper />, gradient: "from-[#5de38a] to-[#1fae5b]" },
+];
+
+/** The whole company's hiring as the Apple Store's category row: an icon, a number, a name. */
+function Glance({ data }) {
+  return (
+    <nav
+      aria-label="Hiring at a glance"
+      className="-mx-4 flex snap-x gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden"
+    >
+      {GLANCE.map((g, i) => (
+        <Link
+          key={g.key}
+          to={g.to}
+          className="group flex w-[104px] shrink-0 snap-start flex-col items-center rounded-[22px] px-2 pt-4 pb-3.5 text-center transition-colors hover:bg-surface sm:w-auto dark:hover:bg-surface/70"
+        >
+          <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring(i * 0.04)}>
+            <IconTile
+              icon={g.icon}
+              gradient={g.gradient}
+              size={56}
+              className="transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5"
+            />
+          </motion.span>
+          <span className="mt-3.5 text-[30px] leading-none font-bold tracking-[-0.035em] tabular-nums">
+            {data[g.key]}
+          </span>
+          <span className="mt-1.5 text-[14px] font-medium whitespace-nowrap text-ink-2">{g.label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/* ------------------------------------------------------------------ needs you */
+
+/* ------------------------------------------------------------------ jobs */
+
+function JobBoards({ jobs }) {
+  return (
+    <section>
+      <SectionHeading lead="Your jobs." rest="Where everyone stands." action={<TextLink to="/hr/jobs">All jobs</TextLink>} />
+      {jobs.length ? (
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {jobs.map((job, i) => (
+            <JobBoardCard key={job.id} job={job} index={i} />
+          ))}
+        </div>
+      ) : (
+        <Card className="mt-6 p-7 text-[15px] text-ink-2">
+          Nothing is live right now.{" "}
+          <Link to="/hr/jobs" className="font-medium text-accent hover:underline">
+            Publish a draft
+          </Link>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ the rest */
+
+function CardHead({ title, to, label, aside }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-6 pt-5 pb-3">
+      <h2 className="text-title-3">{title}</h2>
+      {to && (
+        <Link to={to} className="text-[14px] font-medium whitespace-nowrap text-accent hover:underline">
+          {label}
+        </Link>
+      )}
+      {aside && <span className="text-[13px] whitespace-nowrap text-ink-2">{aside}</span>}
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-16">
+      <div className="flex gap-5 overflow-hidden">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-[372px] w-[296px] shrink-0 !rounded-[28px]" />
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Skeleton className="h-[330px] !rounded-card" />
+        <Skeleton className="h-[330px] !rounded-card" />
+      </div>
+    </div>
   );
 }
 
@@ -92,12 +231,15 @@ function FirstJob() {
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,var(--accent-soft),transparent)]"
         />
-        <div className="relative mx-auto grid size-16 place-items-center rounded-[20px] bg-gradient-to-br from-[#2997ff] to-[#5e5ce6] text-white shadow-float">
-          <Sparkles className="size-7" />
-        </div>
+        <IconTile
+          icon={<Sparkles />}
+          gradient="from-[#2997ff] to-[#5e5ce6]"
+          size={64}
+          className="relative mx-auto shadow-float"
+        />
         <h2 className="relative mt-6 text-title-1">Post your first job</h2>
         <p className="relative mx-auto mt-3 max-w-md text-[17px] leading-[1.5] text-ink-2">
-          Describe the role, set its rounds and publish. SkillHire runs the rest.
+          Describe the role, plan its rounds and publish. SkillHire runs the rest.
         </p>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <ButtonLink to="/hr/jobs/new" size="lg" iconRight={<ArrowRight className="size-4" />}>
@@ -108,200 +250,6 @@ function FirstJob() {
           </ButtonLink>
         </div>
       </div>
-    </Card>
-  );
-}
-
-/** The whole company's hiring as one left-to-right flow, each number a link to the people behind it. */
-function Funnel({ data }) {
-  const steps = [
-    { label: "Applicants", value: data.applicants, to: "/hr/candidates", hint: `+${data.applicants_this_week} this week` },
-    { label: "In rounds", value: data.in_rounds, to: "/hr/candidates?status=in_progress" },
-    {
-      label: "Final review",
-      value: data.final_review,
-      to: "/hr/candidates?status=final_review",
-      attention: data.final_review > 0,
-    },
-    { label: "Offers sent", value: data.offers_sent, to: "/hr/offers" },
-    { label: "Hired", value: data.hired, to: "/hr/offers", success: true },
-  ];
-  return (
-    <Card className="p-2">
-      <ol className="grid grid-cols-2 sm:grid-cols-5">
-        {steps.map((s, i) => (
-          <li key={s.label} className="relative">
-            <Link to={s.to} className="group block rounded-[16px] px-4 py-3.5 transition-colors hover:bg-fill/60 sm:px-5 sm:py-4">
-              <div className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
-                {s.attention && <span className="size-1.5 rounded-full bg-violet" />}
-                {s.label}
-              </div>
-              <motion.div
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ type: "spring", bounce: 0, duration: 0.5, delay: i * 0.05 }}
-                className={clsx(
-                  "mt-1.5 text-[36px] leading-none font-bold tracking-[-0.04em] tabular-nums",
-                  s.success && s.value > 0 && "text-success",
-                )}
-              >
-                {s.value}
-              </motion.div>
-              <div className="mt-2 h-4 text-[12.5px] text-ink-3 max-sm:hidden">{s.hint}</div>
-            </Link>
-            {i < steps.length - 1 && (
-              <ChevronRight className="pointer-events-none absolute top-1/2 -right-2 size-4 -translate-y-1/2 text-ink-3/70 max-sm:hidden" />
-            )}
-          </li>
-        ))}
-      </ol>
-    </Card>
-  );
-}
-
-function SectionHead({ title, to, label = "See all" }) {
-  return (
-    <div className="flex items-baseline justify-between px-6 pt-5 pb-2">
-      <h2 className="text-title-3">{title}</h2>
-      {to && (
-        <Link to={to} className="text-[14px] font-medium text-accent hover:underline">
-          {label}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function LiveJobs({ jobs, loading }) {
-  return (
-    <Card className="overflow-hidden">
-      <SectionHead title="Live jobs" to="/hr/jobs" />
-      {loading ? (
-        <div className="space-y-2 p-6 pt-3">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
-        </div>
-      ) : jobs.length === 0 ? (
-        <p className="px-6 pt-1 pb-6 text-[15px] text-ink-2">
-          Nothing live.{" "}
-          <Link to="/hr/jobs" className="font-medium text-accent hover:underline">
-            Publish a draft
-          </Link>
-        </p>
-      ) : (
-        <ul className="px-3 pb-3">
-          {jobs.map((job) => {
-            const rounds = [...job.rounds].sort((a, b) => a.order - b.order);
-            const current = rounds.find((r) => r.status === "open");
-            return (
-              <li key={job.id}>
-                <Link
-                  to={`/hr/jobs/${job.id}`}
-                  className="group flex items-center gap-4 rounded-[16px] px-3 py-3 transition-colors hover:bg-fill/60"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[16px] font-semibold tracking-[-0.01em]">{job.title}</div>
-                    <div className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-2">
-                      {current ? (
-                        <>
-                          <RoundIcon type={current.round_type} size={18} className="!rounded-md" />
-                          <span className="truncate">{current.title}</span>
-                        </>
-                      ) : (
-                        <span>{untilDeadline(job.deadline)}</span>
-                      )}
-                    </div>
-                  </div>
-                  <span className="hidden w-32 shrink-0 items-center gap-[3px] sm:flex" aria-hidden>
-                    {rounds.map((r) => (
-                      <span
-                        key={r.id}
-                        className={clsx(
-                          "h-[5px] flex-1 rounded-full",
-                          r.status === "completed" ? "bg-success" : r.status === "open" ? "bg-accent" : "bg-fill-2",
-                        )}
-                      />
-                    ))}
-                  </span>
-                  <span className="w-10 shrink-0 text-right text-[17px] font-semibold tabular-nums">
-                    {job.applicant_count}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-function Sessions({ sessions }) {
-  return (
-    <Card className="overflow-hidden">
-      <SectionHead title="Coming up" to="/hr/sessions" />
-      {sessions.length ? (
-        <ul className="px-3 pb-3">
-          {sessions.map((s) => {
-            const at = new Date(s.scheduled_at);
-            return (
-              <li key={s.id}>
-                <Link
-                  to={`/hr/applications/${s.application_id}`}
-                  className="flex items-center gap-3 rounded-[16px] px-3 py-2.5 transition-colors hover:bg-fill/60"
-                >
-                  <div className="grid w-11 shrink-0 overflow-hidden rounded-xl bg-surface text-center shadow-card dark:bg-elevated">
-                    <span className="bg-danger py-px text-[10px] font-bold tracking-wide text-white uppercase">
-                      {at.toLocaleDateString(undefined, { month: "short" })}
-                    </span>
-                    <span className="py-0.5 text-[18px] leading-6 font-semibold tabular-nums">{at.getDate()}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-medium">{s.candidate}</div>
-                    <div className="truncate text-[13px] text-ink-2">
-                      {at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · {s.round}
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="px-6 pt-1 pb-6 text-[15px] text-ink-2">Nothing scheduled.</p>
-      )}
-    </Card>
-  );
-}
-
-function Recent({ applicants }) {
-  return (
-    <Card className="overflow-hidden">
-      <SectionHead title="New applicants" to="/hr/candidates" />
-      {applicants.length ? (
-        <ul className="px-3 pb-3">
-          {applicants.map((a) => (
-            <li key={a.id}>
-              <Link
-                to={`/hr/applications/${a.id}`}
-                className="flex items-center gap-3 rounded-[16px] px-3 py-2.5 transition-colors hover:bg-fill/60"
-              >
-                <Avatar name={a.candidate} size={36} />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-medium">{a.candidate}</div>
-                  <div className="truncate text-[13px] text-ink-2">
-                    {a.job} · {ago(a.created_at)}
-                  </div>
-                </div>
-                {a.status !== "in_progress" && a.status !== "applied" && <StatusBadge status={a.status} />}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="px-6 pt-1 pb-6 text-[15px] text-ink-2">No applicants yet.</p>
-      )}
     </Card>
   );
 }

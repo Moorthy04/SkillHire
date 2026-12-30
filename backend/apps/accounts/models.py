@@ -39,6 +39,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(max_length=20, blank=True)
     role = models.CharField(max_length=24, choices=Role.choices, default=Role.CANDIDATE)
     avatar = models.ImageField(upload_to="avatars/", blank=True)
+    # Shown on a recruiter's profile; candidates keep theirs on CandidateProfile.
+    title = models.CharField(max_length=120, blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    bio = models.TextField(blank=True)
+    linkedin_url = models.URLField(blank=True)
     is_email_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

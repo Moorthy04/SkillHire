@@ -209,7 +209,7 @@ class HRSessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.
         session = self.get_object()
         return Response({**self.get_serializer(session).data, "domain": settings.JITSI_DOMAIN,
                          "room_name": session.room_name, "display_name": request.user.full_name,
-                         "rubric": session.round.rubric})
+                         "rubric": session.round.rubric, "interviewer_guide": session.round.interviewer_guide})
 
     def _ensure_round_open(self, session):
         if session.round.status != RoundStatus.OPEN:

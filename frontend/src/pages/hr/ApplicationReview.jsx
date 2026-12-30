@@ -23,6 +23,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
+import { EducationList, ExperienceList } from "@/components/candidate/ProfileSections";
 import { RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import { AttemptReview } from "@/components/hr/AttemptReview";
 import { OfferCard } from "@/components/hr/OfferCard";
@@ -280,20 +281,7 @@ export default function HrApplicationReview() {
             )}
             <Section title="Experience">
               {profile?.experience?.length ? (
-                <ol className="space-y-5">
-                  {profile.experience.map((e, i) => (
-                    <li key={i} className="flex gap-4">
-                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" />
-                      <div>
-                        <div className="text-[15px] font-semibold">{e.title}</div>
-                        <div className="text-[14px] text-ink-2">
-                          {e.company} · {e.start} – {e.end || "Present"}
-                        </div>
-                        {e.summary && <p className="mt-1.5 text-[14px] text-ink-2">{e.summary}</p>}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                <ExperienceList items={profile.experience} />
               ) : (
                 <p className="text-[15px] text-ink-3">
                   {Number(profile?.experience_years ?? 0)
@@ -304,17 +292,7 @@ export default function HrApplicationReview() {
             </Section>
             <Section title="Education">
               {profile?.education?.length ? (
-                <ol className="space-y-4">
-                  {profile.education.map((e, i) => (
-                    <li key={i}>
-                      <div className="text-[15px] font-semibold">{e.degree}</div>
-                      <div className="text-[14px] text-ink-2">
-                        {e.school} · {e.start} – {e.end}
-                        {e.score && ` · ${e.score}`}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                <EducationList items={profile.education} />
               ) : (
                 <p className="text-[15px] text-ink-3">No education listed.</p>
               )}

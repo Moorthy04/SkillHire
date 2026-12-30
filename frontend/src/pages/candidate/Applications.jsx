@@ -7,7 +7,7 @@ import { ACTIVE, StageStepper } from "@/components/candidate/shared";
 import { StatusBadge, useTitle } from "@/components/domain";
 import { Badge, ButtonLink, Card, EmptyState, OrgLogo, PageHeader, Segmented, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
-import { date, ROUND_TYPE } from "@/lib/format";
+import { date } from "@/lib/format";
 
 export default function CandidateApplications() {
   useTitle("Applications");
@@ -74,7 +74,7 @@ export default function CandidateApplications() {
                     <StatusBadge status={a.status} />
                     {a.current_round && a.status === "in_progress" && (
                       <span className="text-[13px] text-ink-2">
-                        Round {a.current_round.order} · {ROUND_TYPE[a.current_round.round_type]}
+                        Round {a.current_round.order} · {a.current_round.title}
                       </span>
                     )}
                     {a.has_offer && <Badge tone="success">Offer received</Badge>}

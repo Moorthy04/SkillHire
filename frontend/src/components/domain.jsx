@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowRight, Bookmark, Brain, Code2, ListChecks, MonitorPlay, Users } from "lucide-react";
+import { ArrowRight, Bookmark, ListChecks, MonitorPlay, Users } from "lucide-react";
 
 import { Link } from "react-router";
 import { toast } from "sonner";
 
-import { Badge, Card, OrgLogo } from "@/components/ui";
+import { Badge, Card, IconTile, OrgLogo } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -28,43 +28,33 @@ export function StatusBadge({ status, className }) {
 }
 
 export const ROUND_ICON = {
-  aptitude: <Brain />,
-  mcq: <ListChecks />,
-  coding: <Code2 />,
-  live_practical: <MonitorPlay />,
+  test: <ListChecks />,
   interview: <Users />,
+  live_practical: <MonitorPlay />,
 };
 
 export const ROUND_TONE = {
-  aptitude: "violet",
-  mcq: "accent",
-  coding: "success",
+  test: "accent",
+  interview: "violet",
   live_practical: "warning",
-  interview: "danger",
 };
 
-const toneBg = {
-  neutral: "bg-fill text-ink-2",
-  accent: "bg-accent-soft text-accent",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  violet: "bg-violet-soft text-violet",
+/** Glossy gradients for round tiles, in the spirit of the Apple Store's feature icons. */
+export const ROUND_GLYPH = {
+  test: "from-[#5ac8fa] to-[#0a6cff]",
+  interview: "from-[#c77dff] to-[#7b3fe4]",
+  live_practical: "from-[#ffb340] to-[#ff7a00]",
 };
 
 export function RoundIcon({ type, size = 36, className }) {
   return (
-    <span
-      className={clsx(
-        "grid shrink-0 place-items-center rounded-xl [&>svg]:size-[45%]",
-        toneBg[ROUND_TONE[type]],
-        className,
-      )}
-      style={{ width: size, height: size }}
+    <IconTile
+      icon={ROUND_ICON[type] ?? ROUND_ICON.test}
+      gradient={ROUND_GLYPH[type] ?? ROUND_GLYPH.test}
+      size={size}
+      className={className}
       title={ROUND_TYPE[type]}
-    >
-      {ROUND_ICON[type]}
-    </span>
+    />
   );
 }
 
@@ -95,11 +85,24 @@ export function useSaveJob() {
   });
 }
 
+/** As many skills as sit on one line of a job card, up to three. */
+function fitSkills(skills, budget = 30) {
+  const shown = [];
+  let used = 0;
+  for (const skill of skills) {
+    if (shown.length === 3 || (shown.length && used + skill.length > budget)) break;
+    shown.push(skill);
+    used += skill.length;
+  }
+  return shown;
+}
+
 export function JobCard({ job, className }) {
   const { user } = useAuth();
   const save = useSaveJob();
   const closingSoon = new Date(job.deadline).getTime() - Date.now() < 3 * 86_400_000;
   const salary = job.show_salary ? salaryRange(job) : null;
+  const skills = fitSkills(job.skills);
   return (
     <Card className={clsx("card-lift group relative flex flex-col p-6", className)}>
       <div className="flex items-center gap-3">
@@ -130,12 +133,14 @@ export function JobCard({ job, className }) {
       {salary && <div className="mt-3 text-[15px] font-semibold tabular-nums">{salary}</div>}
       {job.skills.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {job.skills.slice(0, 3).map((s) => (
+          {skills.map((s) => (
             <span key={s} className="rounded-full bg-fill px-2.5 py-1 text-[12.5px] text-ink-2">
               {s}
             </span>
           ))}
-          {job.skills.length > 3 && <span className="py-1 pl-0.5 text-[12.5px] text-ink-3">+{job.skills.length - 3}</span>}
+          {job.skills.length > skills.length && (
+            <span className="py-1 pl-0.5 text-[12.5px] text-ink-3">+{job.skills.length - skills.length}</span>
+          )}
         </div>
       )}
       <div className="mt-auto flex items-center gap-2 pt-6 text-[13px]">

@@ -1,85 +1,84 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
 import {
+  AlertCircle,
   AppWindow,
   BarChart3,
   Camera,
-  CircleDot,
+  Check,
   ClipboardX,
-  Code2,
-  Info,
-  ListChecks,
   Lock,
   Maximize,
   Mic,
-  Pencil,
   Plus,
-  Save,
   Shuffle,
-  Trash2,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { toast } from "sonner";
 
-import { QuestionEditor } from "@/components/hr-jobs/QuestionEditor";
-import { Breadcrumbs, CUTOFF_LABEL, describeCutoff, RoundStatusBadge, SectionTitle } from "@/components/hr-jobs/shared";
-import { RoundIcon, useTitle } from "@/components/domain";
+import { QuestionBuilder } from "@/components/hr-jobs/QuestionBuilder";
+import { DEFAULT_RUBRIC, FormatGlyph, FORMATS } from "@/components/hr-jobs/rounds";
+import { Breadcrumbs, describeCutoff, RoundStatusBadge } from "@/components/hr-jobs/shared";
+import { useTitle } from "@/components/domain";
 import {
-  Badge,
-  Button,
   ButtonLink,
   Card,
   EmptyState,
   IconButton,
   Input,
-  Menu,
   PageSpinner,
   Segmented,
+  Select,
+  Spinner,
   Switch,
   Textarea,
-  useConfirm,
 } from "@/components/ui";
-import { ApiError, api, errorMessage } from "@/lib/api";
-import { fromLocalInput, plural, toLocalInput, roundTypeIfNew } from "@/lib/format";
+import { ApiError, api } from "@/lib/api";
+import { fromLocalInput, ROUND_TYPE, toLocalInput } from "@/lib/format";
 
 const PROCTORING = [
-  {
-    key: "fullscreen",
-    label: "Require full screen",
-    description: "Leaving full screen is flagged for review.",
-    icon: <Maximize />,
-  },
+  { key: "fullscreen", label: "Full screen", description: "Leaving full screen is flagged.", icon: <Maximize /> },
   {
     key: "tab_switch",
-    label: "Detect tab and window switches",
-    description: "Each switch away from the test is flagged.",
+    label: "Tab and window switches",
+    description: "Each switch away is flagged.",
     icon: <AppWindow />,
   },
-  {
-    key: "copy_paste",
-    label: "Block copy and paste",
-    description: "Attempts are blocked and flagged.",
-    icon: <ClipboardX />,
-  },
-  {
-    key: "webcam",
-    label: "Webcam monitoring",
-    description: "Periodic snapshots and face checks (no face, more than one face).",
-    icon: <Camera />,
-  },
-  {
-    key: "microphone",
-    label: "Microphone monitoring",
-    description: "Sustained background voices or noise is flagged.",
-    icon: <Mic />,
-  },
+  { key: "copy_paste", label: "Block copy and paste", description: "Attempts are blocked and flagged.", icon: <ClipboardX /> },
+  { key: "webcam", label: "Webcam", description: "Snapshots and face checks.", icon: <Camera /> },
+  { key: "microphone", label: "Microphone", description: "Background voices are flagged.", icon: <Mic /> },
+];
+
+const CRITERIA = [
+  "Problem solving",
+  "Communication",
+  "Code quality",
+  "Role knowledge",
+  "System design",
+  "Ownership",
+  "Culture add",
+];
+
+const FIELDS = [
+  "title",
+  "round_type",
+  "duration_minutes",
+  "opens_at",
+  "closes_at",
+  "cutoff_value",
+  "rubric",
+  "instructions",
+  "interviewer_guide",
 ];
 
 function toSettings(r) {
   return {
     title: r.title,
+    round_type: r.round_type,
     instructions: r.instructions,
+    interviewer_guide: r.interviewer_guide ?? "",
     duration_minutes: String(r.duration_minutes),
     schedule_mode: r.schedule_mode,
     opens_at: toLocalInput(r.opens_at),
@@ -88,15 +87,135 @@ function toSettings(r) {
     cutoff_value: String(Number(r.cutoff_value)),
     proctoring: r.proctoring,
     shuffle_questions: r.shuffle_questions,
-    rubric: r.rubric,
+    rubric: r.rubric.map((c, i) => ({ ...c, key: i })),
   };
+}
+
+function toPayload(s, locked) {
+  if (locked) return { closes_at: fromLocalInput(s.closes_at), interviewer_guide: s.interviewer_guide };
+  return {
+    title: s.title.trim(),
+    round_type: s.round_type,
+    instructions: s.instructions,
+    interviewer_guide: s.interviewer_guide,
+    duration_minutes: Number(s.duration_minutes) || 0,
+    schedule_mode: s.schedule_mode,
+    opens_at: fromLocalInput(s.opens_at),
+    closes_at: fromLocalInput(s.closes_at),
+    cutoff_type: s.cutoff_type,
+    cutoff_value: s.cutoff_value || "0",
+    proctoring: s.proctoring,
+    shuffle_questions: s.shuffle_questions,
+    rubric: s.rubric.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), max: Number(c.max) || 0 })),
+  };
+}
+
+/** Saves the round's settings a moment after each change, like a document. */
+function useAutosave(roundId, settings, locked) {
+  const qc = useQueryClient();
+  const [state, setState] = useState("idle");
+  const [errors, setErrors] = useState({});
+  const saved = useRef(null);
+  const latest = useRef(null);
+
+  const persist = useCallback(
+    async (payload, json) => {
+      setState("saving");
+      try {
+        await api.patch(`/hr/rounds/${roundId}/`, payload);
+        saved.current = json;
+        if (latest.current === json) {
+          setErrors({});
+          setState("saved");
+        }
+        qc.invalidateQueries({ queryKey: ["hr", "rounds"] });
+        qc.invalidateQueries({ queryKey: ["hr", "jobs"] });
+      } catch (e) {
+        if (e instanceof ApiError) {
+          setErrors(Object.fromEntries(FIELDS.map((k) => [k, e.fieldError(k)]).filter(([, v]) => v)));
+        }
+        setState("error");
+      }
+    },
+    [roundId, qc],
+  );
+
+  useEffect(() => {
+    if (!settings) return;
+    const payload = toPayload(settings, locked);
+    const json = JSON.stringify(payload);
+    latest.current = json;
+    if (saved.current === null) {
+      saved.current = json;
+      return;
+    }
+    if (json === saved.current) return;
+    setState("pending");
+    const timer = window.setTimeout(() => persist(payload, json), 700);
+    return () => window.clearTimeout(timer);
+  }, [settings, locked, persist]);
+
+  // Leaving within the debounce window still saves.
+  useEffect(
+    () => () => {
+      if (latest.current && saved.current !== null && latest.current !== saved.current) {
+        api.patch(`/hr/rounds/${roundId}/`, JSON.parse(latest.current)).then(
+          () => qc.invalidateQueries({ queryKey: ["hr", "rounds"] }),
+          () => {},
+        );
+      }
+    },
+    [roundId, qc],
+  );
+
+  useEffect(() => {
+    if (state !== "pending" && state !== "saving") return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [state]);
+
+  return { state, errors, clear: (key) => setErrors(({ [key]: _, ...rest }) => rest) };
+}
+
+function SaveState({ state }) {
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {state !== "idle" && (
+        <motion.span
+          key={state === "pending" ? "saving" : state}
+          initial={{ opacity: 0, y: 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className={clsx(
+            "flex h-9 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium",
+            state === "error" ? "text-danger" : "text-ink-2",
+          )}
+          role="status"
+        >
+          {state === "error" ? (
+            <>
+              <AlertCircle className="size-4" /> Not saved. Check the highlighted field.
+            </>
+          ) : state === "saved" ? (
+            <>
+              <Check className="size-4 text-success" strokeWidth={2.5} /> Saved
+            </>
+          ) : (
+            <>
+              <Spinner className="size-3.5" /> Saving
+            </>
+          )}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
 }
 
 export default function HrRoundEditor() {
   const { id } = useParams();
   const roundId = Number(id);
-  const qc = useQueryClient();
-  const confirm = useConfirm();
   const round = useQuery({ queryKey: ["hr", "round", roundId], queryFn: () => api.get(`/hr/rounds/${roundId}/`) });
   const job = useQuery({
     queryKey: ["hr", "job", round.data?.job],
@@ -104,72 +223,18 @@ export default function HrRoundEditor() {
     enabled: !!round.data,
   });
   const [settings, setSettings] = useState(null);
-  const [errors, setErrors] = useState({});
-  const [editing, setEditing] = useState(null);
-  useTitle(round.data?.title ?? "Round");
-
-  useEffect(() => {
-    if (round.data) setSettings(toSettings(round.data));
-  }, [round.data]);
-
   const locked = !!round.data && round.data.status !== "draft";
-  const live = round.data?.round_type === "live_practical" || round.data?.round_type === "interview";
+  const autosave = useAutosave(roundId, settings, locked);
+  useTitle(settings?.title || round.data?.title || "Round");
 
-  const save = useMutation({
-    mutationFn: () => {
-      const s = settings;
-      const payload = locked
-        ? { closes_at: fromLocalInput(s.closes_at) }
-        : {
-            title: s.title.trim(),
-            instructions: s.instructions,
-            duration_minutes: Number(s.duration_minutes) || 60,
-            schedule_mode: s.schedule_mode,
-            opens_at: fromLocalInput(s.opens_at),
-            closes_at: fromLocalInput(s.closes_at),
-            cutoff_type: s.cutoff_type,
-            cutoff_value: s.cutoff_value || "0",
-            proctoring: s.proctoring,
-            shuffle_questions: s.shuffle_questions,
-            rubric: s.rubric.map((c) => ({ name: c.name.trim(), max: Number(c.max) || 0 })),
-          };
-      return api.patch(`/hr/rounds/${roundId}/`, payload);
-    },
-    onSuccess: () => {
-      setErrors({});
-      toast.success("Round saved");
-      qc.invalidateQueries({ queryKey: ["hr", "round", roundId] });
-      qc.invalidateQueries({ queryKey: ["hr", "rounds"] });
-    },
-    onError: (e) => {
-      if (e instanceof ApiError) {
-        const next = {};
-        for (const key of [
-          "title",
-          "duration_minutes",
-          "opens_at",
-          "closes_at",
-          "cutoff_value",
-          "rubric",
-          "instructions",
-        ]) {
-          const msg = e.fieldError(key);
-          if (msg) next[key] = msg;
-        }
-        setErrors(next);
-      }
-      toast.error(errorMessage(e));
-    },
-  });
-
-  const removeQuestion = useMutation({
-    mutationFn: (qid) => api.delete(`/hr/questions/${qid}/`),
-    onSuccess: () => {
-      toast.success("Question removed");
-      qc.invalidateQueries({ queryKey: ["hr", "round", roundId] });
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
+  // Settings load once; later refetches (after question edits) must not overwrite what's being typed.
+  const loaded = useRef(null);
+  useEffect(() => {
+    if (round.data && loaded.current !== roundId) {
+      loaded.current = roundId;
+      setSettings(toSettings(round.data));
+    }
+  }, [round.data, roundId]);
 
   if (round.isPending || (round.data && !settings)) return <PageSpinner />;
   if (round.isError || !round.data || !settings)
@@ -178,17 +243,17 @@ export default function HrRoundEditor() {
         <EmptyState title="Round not found" />
       </Card>
     );
+
   const r = round.data;
   const set = (key, value) => {
     setSettings((s) => (s ? { ...s, [key]: value } : s));
-    setErrors(({ [key]: _, ...rest }) => rest);
+    autosave.clear(key);
   };
-  const totalMarks = r.questions.reduce((sum, q) => sum + Number(q.marks), 0);
-  const rubricTotal = settings.rubric.reduce((sum, c) => sum + (Number(c.max) || 0), 0);
-  const defaultKind = r.round_type === "coding" ? "coding" : "mcq_single";
+  const live = settings.round_type !== "test";
+  const errors = autosave.errors;
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <Breadcrumbs
         items={[
           { label: "Jobs", to: "/hr/jobs" },
@@ -203,401 +268,379 @@ export default function HrRoundEditor() {
           { label: `Round ${r.order}` },
         ]}
       />
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <RoundIcon type={r.round_type} size={52} />
-          <div>
-            <h1 className="text-title-1">{r.title}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[14px] text-ink-2">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-4">
+          <FormatGlyph type={settings.round_type} size={56} />
+          <div className="min-w-0">
+            <h1 className="truncate text-title-1">{settings.title.trim() || "Untitled round"}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2">
               <span>
-                Round {r.order}
-                {roundTypeIfNew(r) && ` · ${roundTypeIfNew(r)}`}
+                Round {r.order} · {ROUND_TYPE[settings.round_type]}
               </span>
               <RoundStatusBadge status={r.status} />
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-3">
+          <SaveState state={autosave.state} />
           {r.status !== "draft" && (
             <ButtonLink to={`/hr/rounds/${r.id}/results`} variant="secondary" icon={<BarChart3 className="size-4" />}>
               Results
             </ButtonLink>
           )}
-          <Button icon={<Save className="size-4" />} loading={save.isPending} onClick={() => save.mutate()}>
-            Save
-          </Button>
         </div>
       </header>
 
       {locked && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-fill p-4 text-[14px] text-ink-2">
+        <div className="mb-6 flex items-start gap-3 rounded-2xl bg-fill p-4 text-[14px] leading-5 text-ink-2">
           <Lock className="mt-0.5 size-4 shrink-0 text-ink" />
           <span>
-            This round has started, so its rules and questions are locked to keep scoring fair for everyone. You can
-            still extend the closing time.
+            This round has started, so its rules and questions are locked to keep scoring fair. You can still extend
+            the closing time{live ? " and edit the interview kit" : ""}.
           </span>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-6">
-          <Card className="p-6 sm:p-7">
-            <SectionTitle title="Details" />
-            <fieldset disabled={locked} className="m-0 grid min-w-0 gap-5 border-0 p-0 sm:grid-cols-2">
-              <Input
-                label="Round title"
-                value={settings.title}
-                onChange={(e) => set("title", e.target.value)}
-                error={errors.title}
-                containerClassName="sm:col-span-2"
-              />
-              <Textarea
-                label="Instructions for candidates"
-                value={settings.instructions}
-                onChange={(e) => set("instructions", e.target.value)}
-                minRows={4}
-                containerClassName="sm:col-span-2"
-                hint={
-                  live
-                    ? "Shared before the session — what to prepare and which tools to have open."
-                    : "Shown on the start screen before the test begins."
-                }
-              />
-              {!live && (
-                <Input
-                  label="Duration (minutes)"
-                  type="number"
-                  min={5}
-                  max={600}
-                  value={settings.duration_minutes}
-                  onChange={(e) => set("duration_minutes", e.target.value)}
-                  error={errors.duration_minutes}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-8">
+          {live ? (
+            <>
+              <Scorecard settings={settings} set={set} locked={locked} error={errors.rubric} />
+              <Card className="p-6 sm:p-7">
+                <h2 className="text-title-3">Interview kit</h2>
+                <p className="mt-0.5 mb-5 text-[14px] text-ink-2">
+                  Only your team sees this. It sits next to the scorecard in the interview room.
+                </p>
+                <Textarea
+                  label="What to cover"
+                  value={settings.interviewer_guide}
+                  onChange={(e) => set("interviewer_guide", e.target.value)}
+                  error={errors.interviewer_guide}
+                  minRows={5}
+                  hint={
+                    settings.round_type === "live_practical"
+                      ? "You write the task itself when you schedule sessions. It's revealed once the session starts."
+                      : "Questions to ask, what a strong answer sounds like, and red flags."
+                  }
                 />
-              )}
-            </fieldset>
-          </Card>
-
-          {!live && (
-            <Card className="p-6 sm:p-7">
-              <SectionTitle title="Schedule" subtitle="You can also set these when you start the round." />
-              <div className="space-y-5">
+              </Card>
+              <Card className="p-6 sm:p-7">
+                <h2 className="mb-5 text-title-3">Brief for candidates</h2>
                 <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
-                  <Segmented
-                    value={settings.schedule_mode}
-                    onChange={(v) => set("schedule_mode", v)}
-                    options={[
-                      { value: "window", label: "Flexible window" },
-                      { value: "fixed", label: "Fixed start time" },
-                    ]}
+                  <Textarea
+                    label="What to prepare"
+                    value={settings.instructions}
+                    onChange={(e) => set("instructions", e.target.value)}
+                    error={errors.instructions}
+                    minRows={3}
+                    hint="Sent with the invitation. Mention tools to have open, or anything to bring."
                   />
-                  <p className="mt-2 text-[13px] text-ink-2">
-                    {settings.schedule_mode === "window"
-                      ? "Candidates start whenever they like inside the window and get the full duration."
-                      : "Everyone starts together. Entry closes 15 minutes after the start time."}
-                  </p>
                 </fieldset>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Input
-                    label={settings.schedule_mode === "fixed" ? "Starts at" : "Opens at"}
-                    type="datetime-local"
-                    value={settings.opens_at}
-                    disabled={locked}
-                    onChange={(e) => set("opens_at", e.target.value)}
-                    error={errors.opens_at}
-                  />
-                  <Input
-                    label="Closes at"
-                    type="datetime-local"
-                    value={settings.closes_at}
-                    onChange={(e) => set("closes_at", e.target.value)}
-                    error={errors.closes_at}
-                    hint={locked ? "You can extend this while the round runs." : undefined}
-                  />
-                </div>
-              </div>
-            </Card>
-          )}
-
-          {!live ? (
-            <Card className="p-6 sm:p-7">
-              <SectionTitle
-                title="Questions"
-                subtitle={`${plural(r.questions.length, "question")} · ${totalMarks} marks in total`}
-                action={
-                  !locked && (
-                    <Menu
-                      trigger={(p) => (
-                        <Button icon={<Plus className="size-4" />} {...p}>
-                          Add question
-                        </Button>
-                      )}
-                      items={[
-                        {
-                          label: "Single correct answer",
-                          icon: <CircleDot />,
-                          onClick: () => setEditing({ question: null, kind: "mcq_single" }),
-                        },
-                        {
-                          label: "Multiple correct answers",
-                          icon: <ListChecks />,
-                          onClick: () => setEditing({ question: null, kind: "mcq_multi" }),
-                        },
-                        {
-                          label: "Coding problem",
-                          icon: <Code2 />,
-                          onClick: () => setEditing({ question: null, kind: "coding" }),
-                        },
-                      ]}
-                    />
-                  )
-                }
-              />
-              {r.questions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-field/50 px-6 py-10 text-center">
-                  <p className="text-headline">No questions yet</p>
-                  <p className="mt-1 text-[14px] text-ink-2">
-                    {r.round_type === "coding"
-                      ? "Most coding rounds use two problems: a warm-up and a harder one."
-                      : "Aim for questions that take a minute or two each."}
-                  </p>
-                  {!locked && (
-                    <Button
-                      className="mt-5"
-                      icon={<Plus className="size-4" />}
-                      onClick={() => setEditing({ question: null, kind: defaultKind })}
-                    >
-                      {r.round_type === "coding" ? "Add a coding problem" : "Add the first question"}
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <ol className="space-y-3">
-                  <AnimatePresence initial={false}>
-                    {r.questions.map((q, i) => (
-                      <motion.li
-                        key={q.id}
-                        layout
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="group flex items-start gap-4 rounded-2xl border border-hairline p-4 transition-colors hover:bg-fill/40"
-                      >
-                        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-fill text-[13px] font-semibold tabular-nums text-ink-2">
-                          {i + 1}
-                        </span>
-                        <button
-                          type="button"
-                          className="min-w-0 flex-1 text-left"
-                          onClick={() => setEditing({ question: q, kind: q.kind })}
-                        >
-                          <span className="mb-1 flex flex-wrap items-center gap-2">
-                            <Badge tone={q.kind === "coding" ? "success" : "accent"}>
-                              {q.kind === "coding"
-                                ? "Coding"
-                                : q.kind === "mcq_multi"
-                                  ? "Multiple answers"
-                                  : "Single answer"}
-                            </Badge>
-                            <span className="text-[13px] text-ink-2">
-                              {Number(q.marks)} marks
-                              {Number(q.negative_marks) > 0 && ` · −${Number(q.negative_marks)} if wrong`}
-                            </span>
-                          </span>
-                          {q.title && <span className="block text-headline">{q.title}</span>}
-                          <span className="line-clamp-2 block whitespace-pre-line text-[14px] text-ink-2">
-                            {q.body}
-                          </span>
-                          {q.kind === "coding" ? (
-                            <span className="mt-1.5 block text-[12px] text-ink-3">
-                              {q.languages.join(", ")} · {q.test_cases.filter((c) => c.is_sample).length} sample,{" "}
-                              {q.test_cases.filter((c) => !c.is_sample).length} hidden test cases
-                            </span>
-                          ) : (
-                            <span className="mt-1.5 block text-[12px] text-ink-3">
-                              {q.options.length} options · answer{" "}
-                              {q.correct_options.map((c) => c.toUpperCase()).join(", ")}
-                            </span>
-                          )}
-                        </button>
-                        <div className="flex shrink-0 gap-1 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-                          <IconButton
-                            label={locked ? "View" : "Edit"}
-                            size="sm"
-                            onClick={() => setEditing({ question: q, kind: q.kind })}
-                          >
-                            <Pencil className="size-4" />
-                          </IconButton>
-                          {!locked && (
-                            <IconButton
-                              label="Delete"
-                              size="sm"
-                              className="hover:!text-danger"
-                              onClick={async () => {
-                                if (await confirm({ title: "Delete this question?", confirm: "Delete", danger: true }))
-                                  removeQuestion.mutate(q.id);
-                              }}
-                            >
-                              <Trash2 className="size-4" />
-                            </IconButton>
-                          )}
-                        </div>
-                      </motion.li>
-                    ))}
-                  </AnimatePresence>
-                </ol>
-              )}
-            </Card>
+              </Card>
+            </>
           ) : (
-            <Card className="p-6 sm:p-7">
-              <SectionTitle
-                title="Scorecard"
-                subtitle={`Interviewers score each criterion. ${rubricTotal} points in total.`}
-              />
-              <fieldset disabled={locked} className="m-0 min-w-0 space-y-3 border-0 p-0">
-                {settings.rubric.map((c, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <Input
-                      label="Criterion"
-                      value={c.name}
-                      onChange={(e) =>
-                        set(
-                          "rubric",
-                          settings.rubric.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
-                        )
-                      }
-                      containerClassName="flex-1"
-                    />
-                    <Input
-                      label="Out of"
-                      type="number"
-                      min={1}
-                      value={String(c.max)}
-                      onChange={(e) =>
-                        set(
-                          "rubric",
-                          settings.rubric.map((x, j) => (j === i ? { ...x, max: Number(e.target.value) } : x)),
-                        )
-                      }
-                      containerClassName="w-28"
-                    />
-                    <IconButton
-                      label="Remove criterion"
-                      size="sm"
-                      disabled={settings.rubric.length <= 1}
-                      onClick={() =>
-                        set(
-                          "rubric",
-                          settings.rubric.filter((_, j) => j !== i),
-                        )
-                      }
-                    >
-                      <Trash2 className="size-4" />
-                    </IconButton>
-                  </div>
-                ))}
-                {errors.rubric && <p className="text-[13px] text-danger">{errors.rubric}</p>}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Plus className="size-4" />}
-                  onClick={() => set("rubric", [...settings.rubric, { name: "", max: 10 }])}
-                >
-                  Add criterion
-                </Button>
-              </fieldset>
-              <p className="mt-4 flex items-start gap-2 rounded-2xl bg-fill/60 p-4 text-[13px] text-ink-2">
-                <Info className="mt-px size-4 shrink-0" />
-                {r.round_type === "live_practical"
-                  ? "The candidate shares their screen and works on a task you reveal when the session starts. You write the task when you schedule sessions."
-                  : "A one-on-one conversation over video. The interviewer fills in this scorecard right after the call."}
-              </p>
-            </Card>
+            <>
+              <QuestionBuilder round={r} locked={locked} />
+              <Card className="p-6 sm:p-7">
+                <h2 className="text-title-3">Instructions</h2>
+                <p className="mt-0.5 mb-5 text-[14px] text-ink-2">Candidates read these before the timer starts.</p>
+                <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
+                  <Textarea
+                    label="Instructions for candidates"
+                    value={settings.instructions}
+                    onChange={(e) => set("instructions", e.target.value)}
+                    error={errors.instructions}
+                    minRows={3}
+                    hint="Say how it's marked, whether wrong answers cost marks, and anything to have ready."
+                  />
+                </fieldset>
+              </Card>
+            </>
           )}
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <Card className="p-6">
-            <SectionTitle title="Cutoff" />
-            <fieldset disabled={locked} className="m-0 min-w-0 space-y-4 border-0 p-0">
-              <Segmented
-                size="sm"
-                value={settings.cutoff_type}
-                onChange={(v) => set("cutoff_type", v)}
-                options={["score", "top_n", "percentile"].map((t) => ({ value: t, label: CUTOFF_LABEL[t] }))}
-              />
-              <Input
-                label={
-                  settings.cutoff_type === "score"
-                    ? "Minimum score (%)"
-                    : settings.cutoff_type === "top_n"
-                      ? "Number of candidates"
-                      : "Top percent (%)"
-                }
-                type="number"
-                min={settings.cutoff_type === "top_n" ? 1 : 0}
-                max={settings.cutoff_type === "top_n" ? undefined : 100}
-                value={settings.cutoff_value}
-                onChange={(e) => set("cutoff_value", e.target.value)}
-                error={errors.cutoff_value}
-              />
-              <p className="text-[13px] leading-5 text-ink-2">
-                {describeCutoff(settings.cutoff_type, settings.cutoff_value)} You can preview and adjust it on the
-                results page before confirming.
-              </p>
-            </fieldset>
-          </Card>
-
-          {!live && (
-            <Card className="p-6">
-              <SectionTitle title="Proctoring" />
-              <div className="space-y-4">
-                {PROCTORING.map((p) => (
-                  <div key={p.key} className="flex items-start gap-3">
-                    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-fill text-ink-2 [&>svg]:size-4">
-                      {p.icon}
-                    </span>
-                    <Switch
-                      className="flex-1"
-                      checked={settings.proctoring[p.key]}
-                      onChange={(v) => set("proctoring", { ...settings.proctoring, [p.key]: v })}
-                      label={<span className="text-[14px] font-medium">{p.label}</span>}
-                      description={p.description}
-                      disabled={locked}
-                    />
-                  </div>
-                ))}
-                <div className="flex items-start gap-3 border-t border-hairline pt-4">
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-fill text-ink-2">
-                    <Shuffle className="size-4" />
-                  </span>
-                  <Switch
-                    className="flex-1"
-                    checked={settings.shuffle_questions}
-                    onChange={(v) => set("shuffle_questions", v)}
-                    label={<span className="text-[14px] font-medium">Shuffle question order</span>}
-                    description="Each candidate sees a different order."
-                    disabled={locked}
-                  />
-                </div>
-              </div>
-              <p className="mt-4 text-[12px] leading-4 text-ink-3">
-                Nothing is auto-submitted for violations. Every event is logged for you to review alongside the score.
-              </p>
-            </Card>
-          )}
+        <aside className="min-w-0">
+          <Settings
+            round={r}
+            settings={settings}
+            set={set}
+            locked={locked}
+            errors={errors}
+            hasQuestions={r.questions.length > 0}
+          />
         </aside>
       </div>
-
-      {editing && (
-        <QuestionEditor
-          open
-          onClose={() => setEditing(null)}
-          roundId={roundId}
-          question={editing.question}
-          kind={editing.kind}
-          readOnly={locked}
-        />
-      )}
     </div>
+  );
+}
+
+function Section({ title, children, className }) {
+  return (
+    <section className={clsx("border-t border-hairline px-6 py-5 first:border-t-0", className)}>
+      <h2 className="mb-4 text-[15px] font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Settings({ round, settings, set, locked, errors, hasQuestions }) {
+  const test = settings.round_type === "test";
+  return (
+    <Card className="overflow-hidden p-0">
+      <Section title="Round">
+        <fieldset disabled={locked} className="m-0 min-w-0 space-y-4 border-0 p-0">
+          <Input
+            label="Name"
+            value={settings.title}
+            onChange={(e) => set("title", e.target.value)}
+            error={errors.title}
+            maxLength={120}
+          />
+          <div>
+            <Select
+              label="Format"
+              value={settings.round_type}
+              disabled={locked || hasQuestions}
+              onChange={(v) => {
+                set("round_type", v);
+                if (v !== "test" && !settings.rubric.some((c) => c.name.trim()))
+                  set(
+                    "rubric",
+                    DEFAULT_RUBRIC[v].map((name, key) => ({ key, name, max: 10 })),
+                  );
+              }}
+              options={FORMATS.map((f) => ({ value: f.value, label: f.label }))}
+              error={errors.round_type}
+              hint={
+                hasQuestions && !locked
+                  ? "Remove the questions to change the format."
+                  : FORMATS.find((f) => f.value === settings.round_type)?.body
+              }
+            />
+          </div>
+          <Input
+            label={test ? "Time limit (minutes)" : "Session length (minutes)"}
+            type="number"
+            min={5}
+            max={600}
+            value={settings.duration_minutes}
+            onChange={(e) => set("duration_minutes", e.target.value)}
+            error={errors.duration_minutes}
+          />
+        </fieldset>
+      </Section>
+
+      <Section title="Who moves on">
+        <fieldset disabled={locked} className="m-0 min-w-0 space-y-4 border-0 p-0">
+          <Select
+            label="Rule"
+            value={settings.cutoff_type}
+            disabled={locked}
+            onChange={(v) => {
+              set("cutoff_type", v);
+              set("cutoff_value", v === "top_n" ? "10" : v === "percentile" ? "25" : "60");
+            }}
+            options={[
+              { value: "score", label: "Everyone above a score" },
+              { value: "top_n", label: "The top N candidates" },
+              { value: "percentile", label: "The top percent" },
+            ]}
+          />
+          <Input
+            label={
+              settings.cutoff_type === "score"
+                ? "Pass mark (%)"
+                : settings.cutoff_type === "top_n"
+                  ? "Number of candidates"
+                  : "Top percent (%)"
+            }
+            type="number"
+            min={settings.cutoff_type === "top_n" ? 1 : 0}
+            max={settings.cutoff_type === "top_n" ? undefined : 100}
+            value={settings.cutoff_value}
+            onChange={(e) => set("cutoff_value", e.target.value)}
+            error={errors.cutoff_value}
+          />
+          <p className="text-[13px] leading-5 text-ink-2">
+            {describeCutoff(settings.cutoff_type, settings.cutoff_value)} You can preview it on the results page before
+            you confirm.
+          </p>
+        </fieldset>
+      </Section>
+
+      {test && (
+        <Section title="When it runs">
+          <div className="space-y-4">
+            <fieldset disabled={locked} className="min-w-0">
+              <Segmented
+                size="sm"
+                className="w-full [&>button]:flex-1 [&>button]:justify-center"
+                value={settings.schedule_mode}
+                onChange={(v) => set("schedule_mode", v)}
+                options={[
+                  { value: "window", label: "Flexible window" },
+                  { value: "fixed", label: "Fixed start" },
+                ]}
+              />
+            </fieldset>
+            <Input
+              label={settings.schedule_mode === "fixed" ? "Starts at" : "Opens at"}
+              type="datetime-local"
+              value={settings.opens_at}
+              disabled={locked}
+              onChange={(e) => set("opens_at", e.target.value)}
+              error={errors.opens_at}
+            />
+            <Input
+              label="Closes at"
+              type="datetime-local"
+              value={settings.closes_at}
+              onChange={(e) => set("closes_at", e.target.value)}
+              error={errors.closes_at}
+              hint={locked ? "You can extend this while the round runs." : undefined}
+            />
+            <p className="text-[13px] leading-5 text-ink-2">
+              {settings.schedule_mode === "window"
+                ? "Candidates start whenever they like inside the window and get the full time."
+                : "Everyone starts together. Entry closes 15 minutes after the start."}
+              {!locked && round.status === "draft" && " You can also set this when you start the round."}
+            </p>
+          </div>
+        </Section>
+      )}
+
+      {test && (
+        <Section title="Proctoring">
+          <div className="space-y-3.5">
+            {PROCTORING.map((p) => (
+              <div key={p.key} className="flex items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-ink-2 [&>svg]:size-4">
+                  {p.icon}
+                </span>
+                <Switch
+                  className="min-w-0 flex-1"
+                  checked={settings.proctoring[p.key]}
+                  onChange={(v) => set("proctoring", { ...settings.proctoring, [p.key]: v })}
+                  label={<span className="text-[14px] font-medium">{p.label}</span>}
+                  description={p.description}
+                  disabled={locked}
+                />
+              </div>
+            ))}
+            <div className="flex items-center gap-3 border-t border-hairline pt-3.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-ink-2">
+                <Shuffle className="size-4" />
+              </span>
+              <Switch
+                className="min-w-0 flex-1"
+                checked={settings.shuffle_questions}
+                onChange={(v) => set("shuffle_questions", v)}
+                label={<span className="text-[14px] font-medium">Shuffle questions</span>}
+                description="Each candidate sees a different order."
+                disabled={locked}
+              />
+            </div>
+          </div>
+          <p className="mt-4 text-[12px] leading-4 text-ink-3">
+            Nothing is auto-submitted for a violation. Each one is logged for you to review next to the score.
+          </p>
+        </Section>
+      )}
+    </Card>
+  );
+}
+
+function Scorecard({ settings, set, locked, error }) {
+  const rubric = settings.rubric;
+  const total = rubric.reduce((sum, c) => sum + (Number(c.max) || 0), 0);
+  const nextKey = () => Math.max(-1, ...rubric.map((c) => c.key)) + 1;
+  const update = (key, patch) =>
+    set(
+      "rubric",
+      rubric.map((c) => (c.key === key ? { ...c, ...patch } : c)),
+    );
+  const unused = CRITERIA.filter((name) => !rubric.some((c) => c.name.trim().toLowerCase() === name.toLowerCase()));
+  return (
+    <Card className="p-6 sm:p-7">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-title-3">Scorecard</h2>
+          <p className="mt-0.5 text-[14px] text-ink-2">Interviewers score each criterion after the session.</p>
+        </div>
+        <span className="text-[14px] font-medium tabular-nums text-ink-2">{total} points</span>
+      </div>
+      <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
+        <ol className="space-y-2.5">
+          <AnimatePresence initial={false}>
+            {rubric.map((c, i) => (
+              <motion.li
+                key={c.key}
+                layout="position"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ type: "spring", bounce: 0, duration: 0.3 }}
+                className="flex items-center gap-2 sm:gap-3"
+              >
+                <span className="w-5 shrink-0 text-center text-[13px] font-semibold tabular-nums text-ink-3">
+                  {i + 1}
+                </span>
+                <Input
+                  dense
+                  label="Criterion"
+                  value={c.name}
+                  onChange={(e) => update(c.key, { name: e.target.value })}
+                  containerClassName="min-w-0 flex-1"
+                />
+                <Input
+                  dense
+                  label="Out of"
+                  type="number"
+                  min={1}
+                  value={String(c.max)}
+                  onChange={(e) => update(c.key, { max: e.target.value })}
+                  containerClassName="w-24 shrink-0"
+                />
+                <IconButton
+                  label="Remove criterion"
+                  size="sm"
+                  disabled={rubric.length <= 1}
+                  onClick={() =>
+                    set(
+                      "rubric",
+                      rubric.filter((x) => x.key !== c.key),
+                    )
+                  }
+                >
+                  <X className="size-4" />
+                </IconButton>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ol>
+        {error && <p className="mt-2 pl-7 text-[13px] text-danger sm:pl-8">{error}</p>}
+        {!locked && (
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 pl-7 sm:pl-8">
+            <button
+              type="button"
+              onClick={() => set("rubric", [...rubric, { key: nextKey(), name: "", max: 10 }])}
+              className="mr-2 flex h-8 items-center gap-1.5 text-[14px] font-medium text-accent hover:underline"
+            >
+              <Plus className="size-4" /> Add criterion
+            </button>
+            {unused.slice(0, 4).map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => set("rubric", [...rubric, { key: nextKey(), name, max: 10 }])}
+                className="flex h-8 items-center gap-1 rounded-full bg-fill px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-fill-2 hover:text-ink"
+              >
+                <Plus className="size-3.5" /> {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </fieldset>
+    </Card>
   );
 }

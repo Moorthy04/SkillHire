@@ -70,7 +70,11 @@ class Job(TimeStampedModel):
 
     @property
     def is_accepting_applications(self):
-        return self.status == JobStatus.PUBLISHED and self.deadline > timezone.now()
+        if self.status != JobStatus.PUBLISHED or self.deadline <= timezone.now():
+            return False
+        # Once the first round is over, a new applicant could never catch up.
+        first = min(self.rounds.all(), key=lambda r: r.order, default=None)
+        return not (first and first.status == "completed")
 
 
 

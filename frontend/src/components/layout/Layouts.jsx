@@ -55,6 +55,8 @@ const NAV = {
   ],
 };
 
+const PROFILE = { candidate: "/profile", hr: "/hr/profile" };
+
 const ROLE_LABEL = {
   candidate: "Candidate",
   hr: "Recruiter",
@@ -121,6 +123,9 @@ function UserMenu({ user }) {
         </button>
       )}
       items={[
+        ...(PROFILE[user.role]
+          ? [{ label: "Your profile", icon: <UserRound />, onClick: () => navigate(PROFILE[user.role]) }]
+          : []),
         { label: "Account settings", icon: <Settings />, onClick: () => navigate("/account") },
         "divider",
         {
@@ -457,7 +462,8 @@ function Footer() {
 
 export function PublicLayout({ children }) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Decorative glows bleed past the edges; clip them so phones never scroll sideways.
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <PublicNav />
       <main className="flex-1">{children ?? <Outlet />}</main>
       <Footer />
@@ -483,7 +489,7 @@ export function AdaptiveLayout() {
 /* Apple-style account screens: the glass icon, a one or two word title and the form. Nothing else. */
 export function AuthCard({ title, subtitle, children, wide }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center px-5 pt-[9vh] pb-12">
+    <div className="relative flex min-h-dvh flex-col items-center overflow-x-clip px-5 pt-[9vh] pb-12">
       <div
         aria-hidden
         className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(94_92_230/0.13),transparent)]"

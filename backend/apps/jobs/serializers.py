@@ -118,12 +118,14 @@ class PublicJobSerializer(serializers.ModelSerializer):
 class PublicJobDetailSerializer(PublicJobSerializer):
     form_fields = ApplicationFieldSerializer(many=True, read_only=True)
     rounds = RoundSummarySerializer(many=True, read_only=True)
+    accepting_applications = serializers.BooleanField(source="is_accepting_applications", read_only=True)
     eligibility = serializers.SerializerMethodField()
     application_id = serializers.SerializerMethodField()
 
     class Meta(PublicJobSerializer.Meta):
         fields = PublicJobSerializer.Meta.fields + [
-            "description", "responsibilities", "form_fields", "rounds", "eligibility", "application_id",
+            "description", "responsibilities", "form_fields", "rounds", "accepting_applications", "eligibility",
+            "application_id",
         ]
 
     def get_eligibility(self, job):

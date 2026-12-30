@@ -31,8 +31,8 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            "id", "email", "first_name", "last_name", "full_name", "phone", "role", "avatar",
-            "is_email_verified", "date_joined", "company", "profile_completion",
+            "id", "email", "first_name", "last_name", "full_name", "phone", "role", "avatar", "title", "location",
+            "bio", "linkedin_url", "is_email_verified", "date_joined", "company", "profile_completion",
         ]
         read_only_fields = ["id", "email", "role", "is_email_verified", "date_joined"]
 

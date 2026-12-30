@@ -203,7 +203,7 @@ function JobRow({ job }) {
         <div className="mt-1 text-[12px] text-ink-2">{job.applicant_count === 1 ? "applicant" : "applicants"}</div>
       </div>
 
-      <div className="hidden w-28 shrink-0 text-[13px] text-ink-2 lg:block">
+      <div className="hidden w-36 shrink-0 text-[13px] text-ink-2 xl:block">
         {job.status === "published"
           ? untilDeadline(job.deadline)
           : job.status === "draft"

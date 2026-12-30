@@ -23,7 +23,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { Breadcrumbs, JobStatusBadge, ProblemList, publishProblems } from "@/components/hr-jobs/shared";
-import { ROUND_TONE, StatusBadge, useTitle } from "@/components/domain";
+import { StatusBadge, useTitle } from "@/components/domain";
+import { COLUMN_TONES, DOT, INK, SOFT } from "@/components/hr/tones";
 import {
   Avatar,
   Button,
@@ -52,36 +53,9 @@ import {
   roundTypeIfNew,
 } from "@/lib/format";
 
-const ASSESSMENT = new Set(["aptitude", "mcq", "coding"]);
+const ASSESSMENT = new Set(["test"]);
 const DECISION = new Set(["final_review", "selected", "on_hold", "offered", "hired", "offer_declined"]);
 const VIEW_KEY = "skillhire.pipeline.view";
-
-const DOT = {
-  neutral: "bg-ink-3",
-  accent: "bg-accent",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
-  violet: "bg-violet",
-};
-
-/* Fizzy-style tints: each column carries its round's colour, faintly. */
-const SOFT = {
-  neutral: "bg-fill/70",
-  accent: "bg-accent-soft/60",
-  success: "bg-success-soft/60",
-  warning: "bg-warning-soft/60",
-  danger: "bg-danger-soft/60",
-  violet: "bg-violet-soft/60",
-};
-const INK = {
-  neutral: "text-ink-2",
-  accent: "text-accent",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-danger",
-  violet: "text-violet",
-};
 
 /** Which board column an application sits in right now. */
 function columnOf(a) {
@@ -176,7 +150,9 @@ export default function HrJobPipeline() {
           <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-ink-2">
             <JobStatusBadge status={j.status} />
             <Meta>{plural(total, "applicant")}</Meta>
-            {j.location && <Meta className="max-sm:hidden">{j.location}</Meta>}
+            {j.location && j.location.toLowerCase() !== j.work_mode && (
+              <Meta className="max-sm:hidden">{j.location}</Meta>
+            )}
             <Meta className="max-sm:hidden">{WORK_MODE[j.work_mode]}</Meta>
             <Meta>{j.status === "published" ? untilDeadline(j.deadline) : `Deadline ${dateTime(j.deadline)}`}</Meta>
           </div>
@@ -492,7 +468,13 @@ function Board({ jobId, rounds, search }) {
   const columns = useMemo(() => {
     const cols = [
       { key: "applied", title: "Applied", tone: "neutral", items: [] },
-      ...rounds.map((r) => ({ key: `r${r.id}`, title: r.title, tone: ROUND_TONE[r.round_type], round: r, items: [] })),
+      ...rounds.map((r, i) => ({
+        key: `r${r.id}`,
+        title: r.title,
+        tone: COLUMN_TONES[i % COLUMN_TONES.length],
+        round: r,
+        items: [],
+      })),
       { key: "decision", title: "Decision", tone: "success", items: [] },
       { key: "out", title: "Not through", tone: "neutral", items: [], muted: true },
     ];

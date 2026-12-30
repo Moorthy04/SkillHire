@@ -20,6 +20,7 @@ export function FieldShell({
   hint,
   disabled,
   multiline,
+  dense,
   leading,
   trailing,
   required,
@@ -32,7 +33,7 @@ export function FieldShell({
       <div
         className={clsx(
           "group relative flex rounded-field transition-opacity",
-          multiline ? "items-start" : "h-14 items-center",
+          multiline ? "items-start" : clsx(dense ? "h-12" : "h-14", "items-center"),
           disabled && "opacity-50",
         )}
         data-floated={floated}
@@ -143,6 +144,7 @@ export const Input = forwardRef(function Input(
     onChange,
     required,
     disabled,
+    dense,
     ...rest
   },
   ref,
@@ -174,6 +176,7 @@ export const Input = forwardRef(function Input(
       error={error}
       hint={hint}
       disabled={disabled}
+      dense={dense}
       leading={leading}
       required={required}
       className={containerClassName}

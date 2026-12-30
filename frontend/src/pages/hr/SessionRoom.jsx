@@ -111,6 +111,15 @@ const RECOMMENDATIONS = [
   { value: "strong_yes", label: "Strong yes" },
 ];
 
+function InterviewKit({ text }) {
+  return (
+    <div>
+      <div className="text-headline">Interview kit</div>
+      <div className="mt-2 rounded-2xl bg-violet-soft/60 p-4 text-[14px] leading-6 whitespace-pre-wrap">{text}</div>
+    </div>
+  );
+}
+
 function Scorecard({ room }) {
   const qc = useQueryClient();
   const [scores, setScores] = useState(() =>
@@ -316,7 +325,7 @@ export default function HrSessionRoom() {
               onChange={setPanel}
               className="w-full [&>button]:flex-1 [&>button]:justify-center"
               options={[
-                { value: "task", label: practical ? "Task" : "Brief" },
+                { value: "task", label: practical ? "Task" : "Guide" },
                 { value: "score", label: "Scorecard" },
               ]}
             />
@@ -326,18 +335,28 @@ export default function HrSessionRoom() {
         <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-thin">
           {panel === "task" ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="text-headline">{practical ? "Task" : "Brief"}</div>
-                <Badge tone={room.task_revealed ? "success" : "neutral"} dot>
-                  {room.task_revealed ? "Visible to candidate" : "Hidden from candidate"}
-                </Badge>
-              </div>
-              {room.task_brief ? (
-                <div className="rounded-2xl bg-fill/60 p-4 text-[14px] leading-6 whitespace-pre-wrap">
-                  {room.task_brief}
-                </div>
-              ) : (
-                <p className="text-[14px] text-ink-3">No task brief was added when this session was scheduled.</p>
+              {!practical && room.interviewer_guide && <InterviewKit text={room.interviewer_guide} />}
+              {(practical || room.task_brief) && (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-headline">{practical ? "Task" : "Brief"}</div>
+                    <Badge tone={room.task_revealed ? "success" : "neutral"} dot>
+                      {room.task_revealed ? "Visible to candidate" : "Hidden from candidate"}
+                    </Badge>
+                  </div>
+                  {room.task_brief ? (
+                    <div className="rounded-2xl bg-fill/60 p-4 text-[14px] leading-6 whitespace-pre-wrap">
+                      {room.task_brief}
+                    </div>
+                  ) : (
+                    <p className="text-[14px] text-ink-3">No task was added when this session was scheduled.</p>
+                  )}
+                </>
+              )}
+              {!practical && !room.interviewer_guide && !room.task_brief && (
+                <p className="text-[14px] text-ink-3">
+                  This round has no interview kit yet. Add one in the round's settings.
+                </p>
               )}
               {room.task_brief && !room.task_revealed && (
                 <Button
@@ -358,6 +377,7 @@ export default function HrSessionRoom() {
                   Reveal to candidate
                 </Button>
               )}
+              {practical && room.interviewer_guide && <InterviewKit text={room.interviewer_guide} />}
               {room.recording_consent && (
                 <p className="text-[13px] text-ink-2">The candidate agreed to this session being recorded.</p>
               )}

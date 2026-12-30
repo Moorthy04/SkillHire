@@ -79,6 +79,7 @@ export const router = createBrowserRouter([
       { path: "/hr/offers/templates", element: page(() => import("@/pages/hr/OfferTemplates")) },
       { path: "/hr/team", element: page(() => import("@/pages/hr/Team")) },
       { path: "/hr/settings", element: page(() => import("@/pages/hr/CompanySettings")) },
+      { path: "/hr/profile", element: page(() => import("@/pages/hr/Profile")) },
     ],
   },
   {
