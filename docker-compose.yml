@@ -1,0 +1,18 @@
+# Optional services for a production-like local setup.
+# Development works without these: SQLite, inline background tasks and the local code runner.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: skillhire
+      POSTGRES_USER: skillhire
+      POSTGRES_PASSWORD: skillhire
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7
+    ports: ["6380:6379"]
+
+volumes:
+  pgdata:

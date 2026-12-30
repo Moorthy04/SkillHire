@@ -1,0 +1,269 @@
+/**
+ * Browser-side proctoring for assessments. A website can't block other apps, so everything here
+ * detects and reports: the events land on the attempt as flags for HR to review.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { api } from "@/lib/api";
+
+const THROTTLE_MS = 30_000;
+const SNAPSHOT_EVERY_MS = 60_000;
+const FACE_EVERY_MS = 3_000;
+const NOISE_RMS = 0.08;
+const NOISE_HOLD_MS = 3_000;
+
+const MEDIAPIPE_VERSION = "1.5.0";
+const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
+const FACE_MODEL =
+  "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+
+const WARNINGS = {
+  tab_hidden: "You left the test tab. This has been recorded.",
+  window_blur: "You switched to another window. This has been recorded.",
+  copy: "Copying is disabled during this test.",
+  paste: "Pasting is disabled during this test.",
+  no_face: "We can't see your face. Stay in front of the camera.",
+  multiple_faces: "More than one person is visible on camera.",
+  noise: "We're picking up voices or noise around you.",
+  camera_off: "Your camera stopped. Turn it back on to continue fairly.",
+};
+
+/** Request the camera and/or microphone the round's rules need. */
+export async function requestMedia(rules) {
+  if (!rules.webcam && !rules.microphone) return null;
+  return navigator.mediaDevices.getUserMedia({
+    video: rules.webcam ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" } : false,
+    audio: rules.microphone ? { echoCancellation: true, noiseSuppression: false } : false,
+  });
+}
+
+export function stopMedia(stream) {
+  stream?.getTracks().forEach((t) => t.stop());
+}
+
+export function fullscreenSupported() {
+  return typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
+}
+
+export async function enterFullscreen() {
+  if (!document.fullscreenElement && fullscreenSupported()) {
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+  }
+}
+
+export async function exitFullscreen() {
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+}
+
+/** Live 0–1 loudness of a stream's microphone, for meters and noise detection. */
+export function useMicLevel(stream) {
+  const [level, setLevel] = useState(0);
+  useEffect(() => {
+    const track = stream?.getAudioTracks()[0];
+    if (!stream || !track) return;
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+    const buffer = new Float32Array(analyser.fftSize);
+    const timer = window.setInterval(() => {
+      analyser.getFloatTimeDomainData(buffer);
+      let sum = 0;
+      for (const v of buffer) sum += v * v;
+      setLevel(Math.min(1, Math.sqrt(sum / buffer.length) * 4));
+    }, 120);
+    return () => {
+      window.clearInterval(timer);
+      ctx.close().catch(() => undefined);
+    };
+  }, [stream]);
+  return level;
+}
+
+export function useProctoring({ attemptId, rules, active, stream, video }) {
+  const [flags, setFlags] = useState(0);
+  const [fullscreenLost, setFullscreenLost] = useState(false);
+  const [faceStatus, setFaceStatus] = useState("off");
+  const lastSent = useRef({});
+  const live = useRef({ attemptId, active });
+  live.current = { attemptId, active };
+
+  const report = useCallback((kind, detail = "") => {
+    const { attemptId: id, active: on } = live.current;
+    if (!id || !on) return;
+    const now = Date.now();
+    if (kind !== "snapshot" && now - (lastSent.current[kind] ?? 0) < THROTTLE_MS) return;
+    lastSent.current[kind] = now;
+    if (kind !== "snapshot") {
+      setFlags((f) => f + 1);
+      const warning = WARNINGS[kind];
+      if (warning) toast.warning(warning, { id: `proctor-${kind}` });
+    }
+    api.post(`/attempts/${id}/events/`, { kind, detail: detail.slice(0, 200) }).catch(() => undefined);
+  }, []);
+
+  const sendSnapshot = useCallback(() => {
+    const el = video.current;
+    const id = live.current.attemptId;
+    if (!el || !id || !el.videoWidth || !live.current.active) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = Math.round((el.videoHeight / el.videoWidth) * 320);
+    canvas.getContext("2d")?.drawImage(el, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const form = new FormData();
+        form.append("kind", "snapshot");
+        form.append("snapshot", blob, `snapshot-${Date.now()}.jpg`);
+        api.post(`/attempts/${id}/events/`, form).catch(() => undefined);
+      },
+      "image/jpeg",
+      0.6,
+    );
+  }, [video]);
+
+  // Fullscreen.
+  useEffect(() => {
+    if (!active || !rules.fullscreen) return;
+    const onChange = () => {
+      const lost = !document.fullscreenElement;
+      setFullscreenLost(lost);
+      if (lost) report("fullscreen_exit");
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    if (!document.fullscreenElement && fullscreenSupported()) setFullscreenLost(true);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, [active, rules.fullscreen, report]);
+
+  // Leaving the tab or the window.
+  useEffect(() => {
+    if (!active || !rules.tab_switch) return;
+    const onVisibility = () => document.hidden && report("tab_hidden");
+    const onBlur = () =>
+      window.setTimeout(() => !document.hidden && !document.hasFocus() && report("window_blur"), 300);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [active, rules.tab_switch, report]);
+
+  // Copy, paste and the context menu. Capture phase so editors never see the event.
+  useEffect(() => {
+    if (!active || !rules.copy_paste) return;
+    const block = (kind) => (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      report(kind);
+    };
+    const onCopy = block("copy");
+    const onPaste = block("paste");
+    const onMenu = (e) => e.preventDefault();
+    document.addEventListener("copy", onCopy, true);
+    document.addEventListener("cut", onCopy, true);
+    document.addEventListener("paste", onPaste, true);
+    document.addEventListener("contextmenu", onMenu, true);
+    return () => {
+      document.removeEventListener("copy", onCopy, true);
+      document.removeEventListener("cut", onCopy, true);
+      document.removeEventListener("paste", onPaste, true);
+      document.removeEventListener("contextmenu", onMenu, true);
+    };
+  }, [active, rules.copy_paste, report]);
+
+  // Camera: ended track, periodic snapshots, face detection.
+  useEffect(() => {
+    const track = stream?.getVideoTracks()[0];
+    if (!active || !rules.webcam || !track) return;
+    const onEnded = () => report("camera_off", "Camera track ended");
+    track.addEventListener("ended", onEnded);
+    const first = window.setTimeout(sendSnapshot, 5_000);
+    const snapshots = window.setInterval(sendSnapshot, SNAPSHOT_EVERY_MS);
+
+    let cancelled = false;
+    let faceTimer = 0;
+    let detector = null;
+    setFaceStatus("loading");
+    (async () => {
+      try {
+        const vision = await import("@mediapipe/tasks-vision");
+        const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
+        const make = (delegate) =>
+          vision.FaceDetector.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+            runningMode: "VIDEO",
+            minDetectionConfidence: 0.5,
+          });
+        detector = await make("GPU").catch(() => make("CPU"));
+        if (cancelled) return detector.close();
+        let misses = 0;
+        faceTimer = window.setInterval(() => {
+          const el = video.current;
+          if (!el || el.readyState < 2 || !detector) return;
+          const count = detector.detectForVideo(el, performance.now()).detections.length;
+          if (count === 0) {
+            misses += 1;
+            setFaceStatus("missing");
+            if (misses >= 2) report("no_face");
+          } else if (count > 1) {
+            misses = 0;
+            setFaceStatus("multiple");
+            report("multiple_faces", `${count} faces`);
+          } else {
+            misses = 0;
+            setFaceStatus("ok");
+          }
+        }, FACE_EVERY_MS);
+      } catch {
+        // Face detection is a bonus; snapshots still go to HR if the model can't load.
+        if (!cancelled) setFaceStatus("off");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      track.removeEventListener("ended", onEnded);
+      window.clearTimeout(first);
+      window.clearInterval(snapshots);
+      window.clearInterval(faceTimer);
+      detector?.close();
+    };
+  }, [active, rules.webcam, stream, video, report, sendSnapshot]);
+
+  // Microphone: sustained loudness.
+  useEffect(() => {
+    const track = stream?.getAudioTracks()[0];
+    if (!active || !rules.microphone || !stream || !track) return;
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+    const buffer = new Float32Array(analyser.fftSize);
+    let loudSince = 0;
+    const timer = window.setInterval(() => {
+      analyser.getFloatTimeDomainData(buffer);
+      let sum = 0;
+      for (const v of buffer) sum += v * v;
+      const rms = Math.sqrt(sum / buffer.length);
+      const now = Date.now();
+      if (rms > NOISE_RMS) {
+        loudSince ||= now;
+        if (now - loudSince > NOISE_HOLD_MS) {
+          report("noise");
+          loudSince = 0;
+        }
+      } else {
+        loudSince = 0;
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(timer);
+      ctx.close().catch(() => undefined);
+    };
+  }, [active, rules.microphone, stream, report]);
+
+  return { flags, setFlags, fullscreenLost, faceStatus, report };
+}

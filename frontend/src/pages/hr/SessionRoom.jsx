@@ -1,0 +1,399 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import { ArrowLeft, Eye, Info, Loader2, LogOut, Mail, UserX, VideoOff } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
+
+import { RoundIcon, useTitle } from "@/components/domain";
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  Input,
+  PageSpinner,
+  Segmented,
+  Textarea,
+  useConfirm,
+} from "@/components/ui";
+import { api, ApiError, errorMessage } from "@/lib/api";
+import { dateTime, ROUND_TYPE } from "@/lib/format";
+
+const jitsiConstructor = () => window.JitsiMeetExternalAPI;
+
+const scripts = new Map();
+function loadScript(src) {
+  if (!scripts.has(src)) {
+    scripts.set(
+      src,
+      new Promise((resolve, reject) => {
+        const el = document.createElement("script");
+        el.src = src;
+        el.async = true;
+        el.onload = () => resolve();
+        el.onerror = () => {
+          scripts.delete(src);
+          reject(new Error("Could not load the video service."));
+        };
+        document.head.appendChild(el);
+      }),
+    );
+  }
+  return scripts.get(src);
+}
+
+function VideoStage({ room, onLeave }) {
+  const node = useRef(null);
+  const [state, setState] = useState("loading");
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+
+  useEffect(() => {
+    let jitsi = null;
+    let cancelled = false;
+    loadScript(`https://${room.domain}/external_api.js`)
+      .then(() => {
+        const Jitsi = jitsiConstructor();
+        if (cancelled || !node.current || !Jitsi) return;
+        jitsi = new Jitsi(room.domain, {
+          roomName: room.room_name,
+          parentNode: node.current,
+          width: "100%",
+          height: "100%",
+          userInfo: { displayName: room.display_name },
+          configOverwrite: {
+            prejoinPageEnabled: true,
+            disableDeepLinking: true,
+            subject: `${room.round_title} · ${room.candidate.name}`,
+          },
+          interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, MOBILE_APP_PROMO: false },
+        });
+        jitsi.addListener("readyToClose", () => leave.current());
+        setState("ready");
+      })
+      .catch(() => !cancelled && setState("error"));
+    return () => {
+      cancelled = true;
+      jitsi?.dispose();
+    };
+  }, [room.domain, room.room_name, room.display_name, room.round_title, room.candidate.name]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-[24px] bg-[#111]">
+      <div ref={node} className="absolute inset-0" />
+      {state !== "ready" && (
+        <div className="absolute inset-0 grid place-items-center text-center text-white/80">
+          {state === "loading" ? (
+            <div className="flex flex-col items-center gap-3">
+              <Loader2 className="size-6 animate-spin" />
+              Connecting to the call…
+            </div>
+          ) : (
+            <div className="flex max-w-xs flex-col items-center gap-3">
+              <VideoOff className="size-8" />
+              <p>We couldn't load the video call. Check your connection, then reload.</p>
+              <Button variant="secondary" onClick={() => window.location.reload()}>
+                Reload
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const RECOMMENDATIONS = [
+  { value: "strong_no", label: "Strong no" },
+  { value: "no", label: "No" },
+  { value: "yes", label: "Yes" },
+  { value: "strong_yes", label: "Strong yes" },
+];
+
+function Scorecard({ room }) {
+  const qc = useQueryClient();
+  const [scores, setScores] = useState(() =>
+    Object.fromEntries(
+      room.rubric.map((c) => [c.name, String(room.scores.find((s) => s.name === c.name)?.score ?? "")]),
+    ),
+  );
+  const [recommendation, setRecommendation] = useState(room.recommendation || "");
+  const [feedback, setFeedback] = useState(room.feedback);
+  const [errors, setErrors] = useState({});
+
+  const submit = useMutation({
+    mutationFn: () =>
+      api.post(`/hr/sessions/${room.id}/scorecard/`, {
+        scores: room.rubric.map((c) => ({
+          name: c.name,
+          score: scores[c.name] === "" ? null : Number(scores[c.name]),
+        })),
+        recommendation,
+        feedback,
+      }),
+    onSuccess: () => {
+      setErrors({});
+      toast.success("Scorecard saved", {
+        description: `${room.candidate.name}'s score counts toward this round's cutoff.`,
+      });
+      qc.invalidateQueries({ queryKey: ["hr"] });
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.errors.scores && typeof e.errors.scores === "object") {
+        const raw = e.errors.scores;
+        setErrors(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])));
+      }
+      toast.error(errorMessage(e));
+    },
+  });
+
+  const total = room.rubric.reduce((sum, c) => sum + (Number(scores[c.name]) || 0), 0);
+  const max = room.rubric.reduce((sum, c) => sum + c.max, 0);
+
+  return (
+    <div className="space-y-4">
+      {room.rubric.map((c) => (
+        <Input
+          key={c.name}
+          label={`${c.name} (out of ${c.max})`}
+          type="number"
+          min={0}
+          max={c.max}
+          step="0.5"
+          inputMode="decimal"
+          value={scores[c.name]}
+          error={errors[c.name]}
+          onChange={(e) => setScores((s) => ({ ...s, [c.name]: e.target.value }))}
+        />
+      ))}
+      <div>
+        <div className="mb-2 text-[13px] font-medium text-ink-2">Recommendation</div>
+        <Segmented
+          size="sm"
+          value={recommendation}
+          onChange={setRecommendation}
+          options={RECOMMENDATIONS.map((r) => ({ value: r.value, label: r.label }))}
+          className="w-full [&>button]:flex-1 [&>button]:justify-center"
+        />
+        {errors.recommendation && <p className="mt-1.5 px-1 text-[12px] text-danger">{errors.recommendation}</p>}
+      </div>
+      <Textarea
+        label="Feedback for the hiring team"
+        value={feedback}
+        onChange={(e) => setFeedback(e.target.value)}
+        minRows={4}
+      />
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <span className="text-[14px] text-ink-2">
+          Total <b className="tabular-nums text-ink">{total}</b> / {max}
+        </span>
+        <Button loading={submit.isPending} onClick={() => submit.mutate()}>
+          {room.status === "completed" ? "Update scorecard" : "Submit scorecard"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function HrSessionRoom() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const qc = useQueryClient();
+  const [panel, setPanel] = useState("task");
+  const {
+    data: room,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: ["hr", "session-room", id],
+    queryFn: () => api.get(`/hr/sessions/${id}/room/`),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  useTitle(room ? `${room.round_title} · ${room.candidate.name}` : "Live session");
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ["hr", "session-room", id] });
+  const reveal = useMutation({
+    mutationFn: () => api.post(`/hr/sessions/${id}/reveal/`),
+    onSuccess: () => {
+      toast.success("Task shown to the candidate");
+      refresh();
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const noShow = useMutation({
+    mutationFn: () => api.post(`/hr/sessions/${id}/no_show/`),
+    onSuccess: () => {
+      toast.success("Marked as no-show");
+      qc.invalidateQueries({ queryKey: ["hr"] });
+      navigate("/hr/sessions");
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+
+  if (isPending) return <PageSpinner />;
+  if (error || !room) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <EmptyState
+          title="Session not found"
+          body={errorMessage(error)}
+          action={
+            <Link to="/hr/sessions" className="text-accent">
+              Back to sessions
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const leave = () => navigate("/hr/sessions");
+  const practical = room.round_type === "live_practical";
+
+  return (
+    <div className="flex h-dvh flex-col bg-canvas lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col p-3 lg:p-4 lg:pr-2">
+        <div className="mb-3 flex items-center gap-3 px-1">
+          <button
+            type="button"
+            onClick={leave}
+            className="grid size-9 place-items-center rounded-full hover:bg-fill"
+            aria-label="Back to sessions"
+          >
+            <ArrowLeft className="size-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-semibold">
+              {room.round_title} · {room.candidate.name}
+            </div>
+            <div className="truncate text-[12px] text-ink-2">
+              {dateTime(room.scheduled_at)} · {room.duration_minutes} min · {room.job_title}
+            </div>
+          </div>
+          <Button variant="secondary" size="sm" icon={<LogOut className="size-4" />} onClick={leave}>
+            Leave
+          </Button>
+        </div>
+        <div className="min-h-[320px] flex-1">
+          <VideoStage room={room} onLeave={leave} />
+        </div>
+      </div>
+
+      <aside className="flex max-h-[55vh] w-full flex-col border-t border-hairline bg-surface lg:max-h-none lg:w-[400px] lg:border-l lg:border-t-0">
+        <div className="border-b border-hairline p-5">
+          <div className="flex items-center gap-3">
+            <Avatar name={room.candidate.name} size={44} />
+            <div className="min-w-0 flex-1">
+              <Link
+                to={`/hr/applications/${room.application}`}
+                className="block truncate text-[16px] font-semibold hover:underline"
+              >
+                {room.candidate.name}
+              </Link>
+              <a
+                href={`mailto:${room.candidate.email}`}
+                className="flex items-center gap-1 truncate text-[13px] text-ink-2"
+              >
+                <Mail className="size-3.5" />
+                {room.candidate.email}
+              </a>
+            </div>
+            <RoundIcon type={room.round_type} />
+          </div>
+          <div className="mt-4 flex items-start gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-[13px] text-accent">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <span>
+              Join first — you'll be the call's moderator.{" "}
+              {practical
+                ? "Ask the candidate to share their entire screen, with their camera on, while they code."
+                : "Keep your camera on and take notes in the scorecard as you go."}
+            </span>
+          </div>
+          <div className="mt-4">
+            <Segmented
+              value={panel}
+              onChange={setPanel}
+              className="w-full [&>button]:flex-1 [&>button]:justify-center"
+              options={[
+                { value: "task", label: practical ? "Task" : "Brief" },
+                { value: "score", label: "Scorecard" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-thin">
+          {panel === "task" ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="text-[12px] font-medium uppercase tracking-wide text-ink-3">
+                  {ROUND_TYPE[room.round_type]}
+                </div>
+                <Badge tone={room.task_revealed ? "success" : "neutral"} dot>
+                  {room.task_revealed ? "Visible to candidate" : "Hidden from candidate"}
+                </Badge>
+              </div>
+              {room.task_brief ? (
+                <div className="rounded-2xl bg-fill/60 p-4 text-[14px] leading-6 whitespace-pre-wrap">
+                  {room.task_brief}
+                </div>
+              ) : (
+                <p className="text-[14px] text-ink-3">No task brief was added when this session was scheduled.</p>
+              )}
+              {room.task_brief && !room.task_revealed && (
+                <Button
+                  className="w-full"
+                  icon={<Eye className="size-4" />}
+                  loading={reveal.isPending}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: "Show the task now?",
+                        body: "The candidate sees it immediately on their screen. This can't be undone.",
+                        confirm: "Reveal task",
+                      })
+                    )
+                      reveal.mutate();
+                  }}
+                >
+                  Reveal to candidate
+                </Button>
+              )}
+              {room.recording_consent && (
+                <p className="text-[13px] text-ink-2">The candidate agreed to this session being recorded.</p>
+              )}
+            </div>
+          ) : (
+            <Scorecard room={room} />
+          )}
+        </div>
+
+        <div className={clsx("border-t border-hairline p-4", room.status !== "scheduled" && "hidden")}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full text-danger"
+            icon={<UserX className="size-4" />}
+            loading={noShow.isPending}
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: `Mark ${room.candidate.name} as a no-show?`,
+                  body: "They'll be recorded as absent for this round and won't qualify.",
+                  confirm: "Mark no-show",
+                  danger: true,
+                })
+              )
+                noShow.mutate();
+            }}
+          >
+            Candidate didn't show up
+          </Button>
+        </div>
+      </aside>
+    </div>
+  );
+}

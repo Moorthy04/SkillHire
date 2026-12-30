@@ -1,0 +1,253 @@
+from django.db import transaction
+from rest_framework import serializers
+
+from apps.organizations.views import company_of
+
+from .models import (
+    Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, TestCase, default_rubric,
+)
+from .runner import available_languages
+
+
+class TestCaseSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(required=False)
+
+    class Meta:
+        model = TestCase
+        fields = ["id", "input", "expected_output", "is_sample", "weight"]
+
+
+class QuestionSerializer(serializers.ModelSerializer):
+    test_cases = TestCaseSerializer(many=True, required=False)
+
+    class Meta:
+        model = Question
+        fields = [
+            "id", "round", "kind", "title", "body", "options", "correct_options", "marks", "negative_marks",
+            "languages", "starter_code", "time_limit_seconds", "order", "test_cases",
+        ]
+
+    def validate_round(self, rnd):
+        if rnd.job.company != company_of(self.context["request"].user):
+            raise serializers.ValidationError("Round not found.")
+        if rnd.status != RoundStatus.DRAFT:
+            raise serializers.ValidationError("Questions can't change once a round has started.")
+        if not rnd.is_assessment:
+            raise serializers.ValidationError("Live rounds use a scorecard instead of questions.")
+        return rnd
+
+    def validate(self, data):
+        kind = data.get("kind", getattr(self.instance, "kind", QuestionKind.MCQ_SINGLE))
+        if kind == QuestionKind.CODING:
+            languages = data.get("languages", getattr(self.instance, "languages", []))
+            if not languages:
+                raise serializers.ValidationError({"languages": "Allow at least one language."})
+            unknown = set(languages) - set(available_languages())
+            if unknown:
+                raise serializers.ValidationError({"languages": f"Not available: {', '.join(sorted(unknown))}"})
+            return data
+        options = data.get("options", getattr(self.instance, "options", []))
+        correct = data.get("correct_options", getattr(self.instance, "correct_options", []))
+        ids = [o.get("id") for o in options]
+        if len(options) < 2:
+            raise serializers.ValidationError({"options": "Add at least two options."})
+        if len(set(ids)) != len(ids) or any(not o.get("text", "").strip() for o in options):
+            raise serializers.ValidationError({"options": "Every option needs text."})
+        if not correct or not set(correct) <= set(ids):
+            raise serializers.ValidationError({"correct_options": "Mark the correct answer."})
+        if kind == QuestionKind.MCQ_SINGLE and len(correct) != 1:
+            raise serializers.ValidationError({"correct_options": "Single-answer questions have exactly one correct option."})
+        return data
+
+    @transaction.atomic
+    def create(self, data):
+        cases = data.pop("test_cases", [])
+        if "order" not in data:
+            data["order"] = data["round"].questions.count()
+        question = Question.objects.create(**data)
+        self._save_cases(question, cases)
+        return question
+
+    @transaction.atomic
+    def update(self, question, data):
+        cases = data.pop("test_cases", None)
+        if question.round.status != RoundStatus.DRAFT:
+            raise serializers.ValidationError({"detail": "Questions can't change once a round has started."})
+        question = super().update(question, data)
+        if cases is not None:
+            self._save_cases(question, cases)
+        return question
+
+    def _save_cases(self, question, cases):
+        question.test_cases.all().delete()
+        TestCase.objects.bulk_create(
+            TestCase(question=question, **{k: v for k, v in c.items() if k != "id"}) for c in cases
+        )
+
+
+class RoundSerializer(serializers.ModelSerializer):
+    question_count = serializers.IntegerField(source="questions.count", read_only=True)
+    max_score = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+    counts = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Round
+        fields = [
+            "id", "job", "order", "title", "round_type", "instructions", "duration_minutes", "cutoff_type",
+            "cutoff_value", "schedule_mode", "opens_at", "closes_at", "proctoring", "shuffle_questions", "rubric",
+            "status", "question_count", "max_score", "counts",
+        ]
+        read_only_fields = ["status"]
+        validators = []  # Order is assigned here, so the (job, order) uniqueness check would only get in the way.
+
+    order = serializers.IntegerField(required=False, min_value=1)
+
+    # Once a round is running, only its window can move.
+    LOCKED_AFTER_START = {"round_type", "cutoff_type", "cutoff_value", "duration_minutes", "proctoring", "rubric",
+                          "shuffle_questions", "schedule_mode", "opens_at", "job"}
+
+    def get_counts(self, rnd):
+        from collections import Counter
+
+        counter = Counter(rnd.progress.values_list("status", flat=True))
+        return {"total": sum(counter.values()), **counter}
+
+    def validate_job(self, job):
+        if job.company != company_of(self.context["request"].user):
+            raise serializers.ValidationError("Job not found.")
+        return job
+
+    def validate_rubric(self, rubric):
+        for item in rubric or []:
+            if not str(item.get("name", "")).strip() or float(item.get("max", 0)) <= 0:
+                raise serializers.ValidationError("Each criterion needs a name and a maximum score above 0.")
+        return rubric
+
+    def validate(self, data):
+        instance = self.instance
+        if instance and instance.status != RoundStatus.DRAFT:
+            changed = {k for k, v in data.items() if k in self.LOCKED_AFTER_START and getattr(instance, k) != v}
+            if changed:
+                raise serializers.ValidationError({"detail": "This round has started. Only its closing time can change."})
+        round_type = data.get("round_type", getattr(instance, "round_type", None))
+        cutoff_type = data.get("cutoff_type", getattr(instance, "cutoff_type", "score"))
+        cutoff_value = data.get("cutoff_value", getattr(instance, "cutoff_value", 0))
+        if cutoff_type in ("score", "percentile") and not 0 <= cutoff_value <= 100:
+            raise serializers.ValidationError({"cutoff_value": "Enter a value between 0 and 100."})
+        if cutoff_type == "top_n" and cutoff_value < 1:
+            raise serializers.ValidationError({"cutoff_value": "Enter at least 1."})
+        opens, closes = data.get("opens_at", getattr(instance, "opens_at", None)), data.get(
+            "closes_at", getattr(instance, "closes_at", None))
+        if opens and closes and closes <= opens:
+            raise serializers.ValidationError({"closes_at": "Must be after the opening time."})
+        if not instance and "rubric" not in data:
+            data["rubric"] = default_rubric()
+        if round_type in ("live_practical", "interview") and not data.get("rubric", getattr(instance, "rubric", None)):
+            raise serializers.ValidationError({"rubric": "Add at least one scorecard criterion."})
+        return data
+
+    def create(self, data):
+        job = data["job"]
+        data.setdefault("order", job.rounds.count() + 1)
+        if job.rounds.filter(order=data["order"]).exists():
+            data["order"] = job.rounds.count() + 1
+        return super().create(data)
+
+
+class HRRoundDetailSerializer(RoundSerializer):
+    questions = QuestionSerializer(many=True, read_only=True)
+
+    class Meta(RoundSerializer.Meta):
+        fields = RoundSerializer.Meta.fields + ["questions"]
+
+
+# ---------- Candidate-facing ----------
+
+class CandidateQuestionSerializer(serializers.ModelSerializer):
+    """A question as the candidate sees it: no answers, only the sample test cases."""
+
+    sample_cases = serializers.SerializerMethodField()
+    multiple = serializers.SerializerMethodField()
+    hidden_case_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Question
+        fields = ["id", "kind", "title", "body", "options", "marks", "negative_marks", "languages", "starter_code",
+                  "time_limit_seconds", "sample_cases", "hidden_case_count", "multiple"]
+
+    def get_sample_cases(self, q):
+        return [{"input": c.input, "expected_output": c.expected_output} for c in q.test_cases.all() if c.is_sample]
+
+    def get_hidden_case_count(self, q):
+        return sum(1 for c in q.test_cases.all() if not c.is_sample)
+
+    def get_multiple(self, q):
+        return q.kind == QuestionKind.MCQ_MULTI
+
+
+class CandidateAnswerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Answer
+        fields = ["question", "selected_options", "code", "language", "updated_at"]
+
+
+class CandidateAttemptSerializer(serializers.ModelSerializer):
+    questions = serializers.SerializerMethodField()
+    answers = CandidateAnswerSerializer(many=True, read_only=True)
+    round = serializers.SerializerMethodField()
+    job_title = serializers.CharField(source="round.job.title", read_only=True)
+    company_name = serializers.CharField(source="round.job.company.name", read_only=True)
+    server_time = serializers.SerializerMethodField()
+    language_labels = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Attempt
+        fields = ["id", "status", "started_at", "deadline_at", "submitted_at", "server_time", "round", "job_title",
+                  "company_name", "questions", "answers", "language_labels"]
+
+    def get_questions(self, attempt):
+        if not attempt.is_open:
+            return []
+        by_id = {q.id: q for q in Question.objects.filter(id__in=attempt.question_order).prefetch_related("test_cases")}
+        return CandidateQuestionSerializer([by_id[i] for i in attempt.question_order if i in by_id], many=True).data
+
+    def get_round(self, attempt):
+        r = attempt.round
+        return {"id": r.id, "title": r.title, "round_type": r.round_type, "instructions": r.instructions,
+                "duration_minutes": r.duration_minutes, "proctoring": r.proctoring}
+
+    def get_server_time(self, attempt):
+        from django.utils import timezone
+
+        return timezone.now()
+
+    def get_language_labels(self, attempt):
+        return available_languages()
+
+
+class ProctorEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProctorEvent
+        fields = ["id", "kind", "detail", "snapshot", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+# ---------- HR review of an attempt ----------
+
+class ReviewAnswerSerializer(serializers.ModelSerializer):
+    question = QuestionSerializer(read_only=True)
+
+    class Meta:
+        model = Answer
+        fields = ["id", "question", "selected_options", "code", "language", "score", "test_results"]
+
+
+class HRAttemptSerializer(serializers.ModelSerializer):
+    answers = ReviewAnswerSerializer(many=True, read_only=True)
+    events = ProctorEventSerializer(many=True, read_only=True)
+    candidate = serializers.CharField(source="application.candidate.full_name", read_only=True)
+
+    class Meta:
+        model = Attempt
+        fields = ["id", "candidate", "status", "started_at", "deadline_at", "submitted_at", "score", "max_score",
+                  "flag_count", "answers", "events"]

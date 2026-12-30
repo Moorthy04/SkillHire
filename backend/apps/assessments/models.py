@@ -1,0 +1,198 @@
+from django.db import models
+
+from apps.core.models import TimeStampedModel
+from apps.jobs.models import Job
+
+
+class RoundType(models.TextChoices):
+    APTITUDE = "aptitude", "Aptitude test"
+    MCQ = "mcq", "Technical MCQ"
+    CODING = "coding", "Coding round"
+    LIVE_PRACTICAL = "live_practical", "Live practical"
+    INTERVIEW = "interview", "One-on-one interview"
+
+
+ASSESSMENT_TYPES = (RoundType.APTITUDE, RoundType.MCQ, RoundType.CODING)
+LIVE_TYPES = (RoundType.LIVE_PRACTICAL, RoundType.INTERVIEW)
+
+
+class CutoffType(models.TextChoices):
+    SCORE = "score", "Minimum score (%)"
+    TOP_N = "top_n", "Top N candidates"
+    PERCENTILE = "percentile", "Top percentile"
+
+
+class ScheduleMode(models.TextChoices):
+    WINDOW = "window", "Any time within a window"
+    FIXED = "fixed", "Fixed start time"
+
+
+class RoundStatus(models.TextChoices):
+    DRAFT = "draft", "Not started"
+    OPEN = "open", "In progress"
+    COMPLETED = "completed", "Completed"
+
+
+def default_proctoring():
+    return {"fullscreen": True, "tab_switch": True, "copy_paste": True, "webcam": True, "microphone": False}
+
+
+def default_rubric():
+    return [
+        {"name": "Problem solving", "max": 10},
+        {"name": "Code quality", "max": 10},
+        {"name": "Communication", "max": 10},
+    ]
+
+
+class Round(TimeStampedModel):
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="rounds")
+    order = models.PositiveIntegerField()
+    title = models.CharField(max_length=120)
+    round_type = models.CharField(max_length=16, choices=RoundType.choices)
+    instructions = models.TextField(blank=True)
+    duration_minutes = models.PositiveIntegerField(default=60)
+
+    cutoff_type = models.CharField(max_length=12, choices=CutoffType.choices, default=CutoffType.SCORE)
+    cutoff_value = models.DecimalField(max_digits=6, decimal_places=2, default=60)
+
+    schedule_mode = models.CharField(max_length=8, choices=ScheduleMode.choices, default=ScheduleMode.WINDOW)
+    opens_at = models.DateTimeField(null=True, blank=True)
+    closes_at = models.DateTimeField(null=True, blank=True)
+
+    proctoring = models.JSONField(default=default_proctoring, blank=True)
+    shuffle_questions = models.BooleanField(default=True)
+    rubric = models.JSONField(default=default_rubric, blank=True, help_text="Scorecard criteria for live rounds")
+    status = models.CharField(max_length=10, choices=RoundStatus.choices, default=RoundStatus.DRAFT)
+
+    class Meta:
+        ordering = ["order"]
+        unique_together = [("job", "order")]
+
+    def __str__(self):
+        return f"{self.job.title} · R{self.order} {self.title}"
+
+    @property
+    def is_assessment(self):
+        return self.round_type in ASSESSMENT_TYPES
+
+    @property
+    def is_live(self):
+        return self.round_type in LIVE_TYPES
+
+    @property
+    def max_score(self):
+        if self.is_live:
+            return sum(c.get("max", 0) for c in self.rubric or [])
+        return sum(q.marks for q in self.questions.all())
+
+    def next_round(self):
+        return self.job.rounds.filter(order__gt=self.order).order_by("order").first()
+
+    def previous_round(self):
+        return self.job.rounds.filter(order__lt=self.order).order_by("-order").first()
+
+
+class QuestionKind(models.TextChoices):
+    MCQ_SINGLE = "mcq_single", "Single correct answer"
+    MCQ_MULTI = "mcq_multi", "Multiple correct answers"
+    CODING = "coding", "Coding problem"
+
+
+class Question(TimeStampedModel):
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="questions")
+    kind = models.CharField(max_length=12, choices=QuestionKind.choices, default=QuestionKind.MCQ_SINGLE)
+    title = models.CharField(max_length=200, blank=True)
+    body = models.TextField()
+    options = models.JSONField(default=list, blank=True, help_text='[{"id": "a", "text": "..."}]')
+    correct_options = models.JSONField(default=list, blank=True)
+    marks = models.DecimalField(max_digits=6, decimal_places=2, default=1)
+    negative_marks = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    languages = models.JSONField(default=list, blank=True)
+    starter_code = models.JSONField(default=dict, blank=True)
+    time_limit_seconds = models.PositiveIntegerField(default=5)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.title or self.body[:60]
+
+
+class TestCase(models.Model):
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="test_cases")
+    input = models.TextField(blank=True)
+    expected_output = models.TextField()
+    is_sample = models.BooleanField(default=False, help_text="Sample cases are shown to the candidate")
+    weight = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-is_sample", "id"]
+
+
+class AttemptStatus(models.TextChoices):
+    IN_PROGRESS = "in_progress", "In progress"
+    SUBMITTED = "submitted", "Submitted"
+    TIMED_OUT = "timed_out", "Submitted at time-out"
+
+
+class Attempt(TimeStampedModel):
+    application = models.ForeignKey("applications.Application", on_delete=models.CASCADE, related_name="attempts")
+    round = models.ForeignKey(Round, on_delete=models.CASCADE, related_name="attempts")
+    status = models.CharField(max_length=12, choices=AttemptStatus.choices, default=AttemptStatus.IN_PROGRESS)
+    started_at = models.DateTimeField()
+    deadline_at = models.DateTimeField()
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    question_order = models.JSONField(default=list)
+    score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    max_score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    flag_count = models.PositiveIntegerField(default=0)
+    consent_given = models.BooleanField(default=False)
+
+    class Meta:
+        unique_together = [("application", "round")]
+
+    @property
+    def is_open(self):
+        return self.status == AttemptStatus.IN_PROGRESS
+
+
+class Answer(TimeStampedModel):
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="answers")
+    question = models.ForeignKey(Question, on_delete=models.CASCADE, related_name="+")
+    selected_options = models.JSONField(default=list, blank=True)
+    code = models.TextField(blank=True)
+    language = models.CharField(max_length=20, blank=True)
+    score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    test_results = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        unique_together = [("attempt", "question")]
+
+
+class ProctorEventKind(models.TextChoices):
+    TAB_HIDDEN = "tab_hidden", "Left the test tab"
+    WINDOW_BLUR = "window_blur", "Switched to another window"
+    FULLSCREEN_EXIT = "fullscreen_exit", "Exited full screen"
+    COPY = "copy", "Tried to copy"
+    PASTE = "paste", "Tried to paste"
+    NO_FACE = "no_face", "No face visible"
+    MULTIPLE_FACES = "multiple_faces", "More than one face"
+    NOISE = "noise", "Background voices or noise"
+    CAMERA_OFF = "camera_off", "Camera stopped"
+    SNAPSHOT = "snapshot", "Webcam snapshot"
+
+
+FLAGGED_KINDS = {k for k in ProctorEventKind.values if k != ProctorEventKind.SNAPSHOT}
+
+
+class ProctorEvent(models.Model):
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=16, choices=ProctorEventKind.choices)
+    detail = models.CharField(max_length=200, blank=True)
+    snapshot = models.ImageField(upload_to="proctoring/", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
