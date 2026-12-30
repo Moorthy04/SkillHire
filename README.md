@@ -1,217 +1,156 @@
-# SkillHire
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
+    <img src="docs/brand/logo-light.png" alt="SkillHire" width="320">
+  </picture>
+</p>
 
-**Hiring, end to end, on one platform.**
+<h3 align="center">The whole hiring process, on one platform.</h3>
 
-A company posts a job, builds its own application form and defines the rounds and cutoffs. Every round then runs inside SkillHire:
+<p align="center">
+  Post the job. Run every round. Send the offer.<br>
+  SkillHire connects companies and candidates from the first application to the signed offer letter.
+</p>
 
-- proctored aptitude and MCQ tests;
-- coding problems with hidden test cases;
-- a live practical over screen share;
-- a one-on-one interview.
+<p align="center">
+  <img src="https://img.shields.io/badge/Django-6-0C4B33?logo=django&logoColor=white" alt="Django">
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite">
+</p>
 
-HR then picks the final candidates and sends a PDF offer letter. Candidates search, apply, take every round and accept the offer in the same place.
+![SkillHire](docs/screenshots/landing.png)
 
-![SkillHire landing page](docs/screenshots/landing.png)
+## Why SkillHire
 
-## Who it's for
+Hiring usually means juggling tools: a job board to collect applications, an ATS to track them, a test platform for aptitude and coding, a video app for interviews, and a word processor for the offer letter. Every hand-off between tools loses context, and candidates are left guessing where they stand.
 
-SkillHire has three sides.
+SkillHire puts every step in one place:
 
-**Job applicants**
-- Build a profile with a résumé, skills, education and experience.
-- Search and save jobs, and apply through each job's own form.
-- Take rounds in a proctored test room with a built-in code editor, and join live rounds by video.
-- Track every application's status, and accept or decline offers.
+- **Companies** design their own pipeline once and run it for every applicant.
+- **Candidates** see exactly which round they are in and what comes next.
+- **Every decision** is based on scores and evidence recorded on the platform.
 
-**Company HR**
-- Register the company with a work email and invite teammates as owner, recruiter or interviewer.
-- Post jobs with eligibility, skills, salary, deadline and a custom application form.
-- Design the pipeline: ordered rounds, a question bank per round and a cutoff rule.
-- Review attempts and proctoring flags, schedule live sessions and fill scorecards.
-- Finalise each round, make the final decision and send offers from a template.
+## How hiring works
 
-**Super Admin**
-- Verify companies before they can publish jobs.
-- Manage users, take down jobs, and see platform-wide statistics.
+```
+ Post a job ──▶ Candidates apply ──▶ Round 1 ──▶ Cutoff ──▶ Round 2 ──▶ … ──▶ Final decision ──▶ Offer letter
+```
 
-## Features
+1. **The company joins.** HR signs up with a company email and invites their team. A platform admin verifies the company before any of its jobs can go live.
+2. **HR posts a job.** It covers the description, eligibility, skills, salary and deadline, plus a custom application form with any questions and file uploads the role needs.
+3. **HR designs the pipeline.** They choose the rounds, their order, the questions or tasks for each one, and the cutoff that decides who moves on.
+4. **Candidates find the job and apply.** HR is notified for every application.
+5. **Each round runs on SkillHire.** Tests run in a proctored test room. Live rounds happen over video with screen sharing.
+6. **Cutoffs decide who moves on.** HR previews the result, adjusts it if needed, and finalises the round. Qualified candidates are invited to the next round automatically.
+7. **HR makes the final decision.** Each remaining candidate is marked *Selected*, *Rejected* or *On hold*.
+8. **The offer goes out.** It's a PDF letter generated from the company's template. The candidate accepts or declines it on the platform.
 
-### Rounds
+Everyone is notified at every step, in the app and by email.
 
-| Round | How it works |
+## Rounds
+
+| Round | What happens |
 |---|---|
-| **Aptitude / Technical MCQ** | Single- or multi-answer questions with optional negative marking and shuffled order. Graded the moment the test is submitted. |
-| **Coding** | Problems with sample and hidden test cases in Python, JavaScript, C, C++ and Java. Partial credit by the weight of the test cases passed. |
-| **Live practical** | A video call where the candidate shares their screen and codes live. The interviewer chooses when to reveal the task, then scores it against a rubric. |
-| **Interview** | The same live-session tooling with its own rubric scorecard. |
+| **Aptitude test** | Timed multiple-choice questions, with optional negative marking and shuffled order. Scored instantly. |
+| **Technical MCQ** | Subject questions with single or multiple correct answers. |
+| **Coding** | Programming problems solved in a built-in editor in Python, JavaScript, C, C++ or Java. Solutions run against hidden test cases, and partial solutions earn partial credit. |
+| **Live practical** | A video call where the candidate shares their screen and solves a task live. The interviewer reveals the task when ready and scores it on a rubric. |
+| **Interview** | A one-on-one video interview, scored on the company's own rubric. |
 
-![HR dashboard](docs/screenshots/hr-dashboard.png)
+Cutoffs can be a **minimum score**, the **top N** candidates or the **top percentile**. Candidates who tie at the boundary all move on, and HR can override any single result before the round is finalised. Candidates are told whether they qualified, never other people's scores.
 
-### Cutoffs and decisions
+## Fair, transparent proctoring
 
-When a round closes, HR previews who passes before finalising. The cutoff can be:
+![Proctored test room](docs/screenshots/proctored-test.png)
 
-- a minimum score;
-- the top N candidates;
-- the top percentile.
+Tests are taken in a focused, full-screen test room. During the test, SkillHire:
 
-Candidates tied at the boundary all pass, and HR can override any individual result. Candidates are only told whether they qualified, never their scores.
-
-After the last round, HR marks each candidate **Selected**, **Rejected** or **On hold** and generates an offer letter. The offer is a PDF built from a template with placeholders, and it expires at its deadline. Every status change is recorded.
-
-### Proctoring
-
-![Proctored test with webcam preview](docs/screenshots/proctored-test.png)
-
-During a test the platform:
-
-- requires full screen, and detects tab and window switches;
+- notices when the candidate leaves full screen or switches tabs;
 - blocks copy and paste;
-- takes a webcam snapshot every minute;
-- runs face detection in the browser (MediaPipe) to spot no face or more than one face;
-- can listen for sustained background noise.
+- takes a periodic webcam snapshot;
+- checks for no face or more than one face, with detection running on the candidate's own device;
+- notices sustained background noise.
 
-Each event is logged as a flag that HR can review. A web page can detect these things but can't stop other apps from running, so flags are evidence for a human to judge. No candidate is ever failed automatically because of a flag.
+Candidates see these rules and agree to them before they start. Each event is recorded as a flag for the hiring team to review. **No one is failed automatically.** A flag is evidence for a person to judge, not a verdict.
 
-### Platform rules
+## Built for each side
 
-- HR sign-up needs a company email; free email domains are refused.
-- A company can draft jobs right away, but it can only publish after the Super Admin verifies it.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Job seekers**
+- One profile with résumé, skills, education and experience
+- Search and filter jobs, and save them for later
+- Apply through each company's own form
+- Clear progress on every application
+- Take tests and join live rounds without leaving the site
+- Receive, read and accept offer letters
+
+</td>
+<td width="50%" valign="top">
+
+**Hiring teams**
+- Company workspace with owner, recruiter and interviewer roles
+- Job posts with custom application forms
+- Pipeline builder with a question bank for every round
+- Results, rankings, cutoffs and overrides
+- Interview scheduling, live rooms and scorecards
+- Offer templates and PDF offer letters
+- Dashboard with applicant trends and upcoming sessions
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+**Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and sees activity across the platform.
+
+</td>
+</tr>
+</table>
+
+## A look inside
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/jobs.png" alt="Job search"><p align="center"><sub>Job search</sub></p></td>
+<td width="50%"><img src="docs/screenshots/candidate-home.png" alt="Candidate home"><p align="center"><sub>Candidate home: what's next and every application's progress</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/hr-dashboard.png" alt="HR dashboard"><p align="center"><sub>HR dashboard</sub></p></td>
+<td width="50%"><img src="docs/screenshots/hr-pipeline.png" alt="Hiring pipeline"><p align="center"><sub>A job's pipeline, round by round</sub></p></td>
+</tr>
+</table>
+
+## Platform rules
+
+- HR accounts need a company email address; personal email domains are refused.
+- A company can draft jobs right away but publishes only after it is verified.
 - A rejected candidate can apply to the same company again after 180 days.
-- Notifications are sent in the app and by email.
+- Every status change on an application is recorded with who made it and when.
 
-## Tech stack
+## Under the hood
 
-| Layer | Technology |
+SkillHire is a **Django REST API** with a **React** single-page app on top.
+
+| Area | Technology |
 |---|---|
-| Frontend | React 19 (JavaScript), Vite, Tailwind CSS v4, TanStack Query, React Router, React Hook Form + Zod, Motion, Sonner, Lucide icons, Monaco editor |
-| Backend | Django 6, Django REST Framework, SimpleJWT, django-filter, Celery |
-| Data | SQLite in development, PostgreSQL in production, Redis for the task queue |
-| Code execution | Built-in local runner (development only) or [Judge0](https://judge0.com) |
-| Live rounds | Jitsi Meet |
-| Proctoring | MediaPipe Tasks Vision (face detection), Web Audio (noise level) |
-| Documents | ReportLab (PDF offer letters) |
-
-## Project structure
+| Frontend | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router, React Hook Form + Zod, Motion |
+| Backend | Django 6, Django REST Framework, JWT authentication, Celery for background work |
+| Database | PostgreSQL (SQLite for development) |
+| Code execution | Sandboxed runs through [Judge0](https://judge0.com) |
+| Live rounds | Jitsi Meet video with screen sharing |
+| Proctoring | MediaPipe face detection and Web Audio, both in the browser |
+| Offer letters | PDFs generated with ReportLab |
 
 ```
 skillhire/
-├── backend/                 Django REST API
-│   ├── config/              settings, URLs, Celery
-│   ├── apps/
-│   │   ├── accounts/        users, sign-up, login, email verification, candidate profiles
-│   │   ├── organizations/   companies, team members, invites, admin verification
-│   │   ├── jobs/            jobs, custom application forms, saved jobs, eligibility
-│   │   ├── applications/    applications, status history, HR decisions
-│   │   ├── assessments/     rounds, questions, attempts, grading, cutoffs, proctoring, code runner
-│   │   ├── interviews/      live sessions and scorecards
-│   │   ├── offers/          offer templates, PDF letters, accept and decline
-│   │   ├── notifications/   in-app and email notifications
-│   │   └── core/            shared models, permissions, admin views, demo seed command
-│   └── tests/               end-to-end hiring-flow test
-├── frontend/                React app
-│   └── src/
-│       ├── pages/           public, candidate, hr, admin and shared pages
-│       ├── components/      UI kit, layouts and feature components
-│       └── lib/             API client, auth, forms, formatting
-├── docs/screenshots/
-├── .env.example             copy to .env
-└── docker-compose.yml       optional PostgreSQL and Redis
+├── backend/     Django API: accounts, organizations, jobs, applications,
+│                assessments, interviews, offers, notifications
+├── frontend/    React app: public site, candidate, HR and admin areas
+└── docs/        screenshots, brand assets and the developer guide
 ```
 
-## Getting started
-
-You need **Python 3.12+** and **Node.js 20+**.
-
-### 1. Backend
-
-```bash
-git clone https://github.com/Moorthy04/SkillHire.git
-cd SkillHire
-
-python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
-cp .env.example .env            # then set SECRET_KEY to a long random string
-
-cd backend
-../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py seed_demo     # demo companies, jobs, candidates and an open test
-../.venv/bin/python manage.py runserver     # http://127.0.0.1:8000
-```
-
-### 2. Frontend (in a second terminal)
-
-```bash
-cd frontend
-npm install
-npm run dev                     # http://localhost:5173
-```
-
-Open **http://localhost:5173**. The Vite dev server sends `/api` and `/media` requests on to Django.
-
-In development, emails (verification links, invites and notifications) are printed in the Django terminal instead of being sent.
-
-### Demo accounts
-
-Every demo account uses the password `SkillHire@2026`.
-
-| Email | Role | Try this |
-|---|---|---|
-| `admin@skillhire.dev` | Super Admin | Verify **Orbit Systems** in the company review queue |
-| `maya@lumenlabs.io` | HR owner, Lumen Labs | Open **Backend Engineer**: round 1 is running. See results, set the cutoff and finalise |
-| `arjun@lumenlabs.io` | Interviewer, Lumen Labs | Live sessions and scorecards |
-| `lena@orbitsystems.com` | HR, unverified company | Drafting works; publishing is blocked until the company is verified |
-| `riya@example.com` | Candidate | Applications → Backend Engineer → take the open aptitude test |
-| `karthik@example.com` | Candidate | Apply to **Graduate Software Engineer** |
-
-Run `python manage.py seed_demo --reset` to restore the demo data at any time.
-
-### Optional: PostgreSQL and Redis
-
-```bash
-docker compose up -d            # PostgreSQL on port 5433, Redis on port 6380
-```
-
-Then set `DATABASE_URL` and `CELERY_BROKER_URL` in `.env` to match. Set `CELERY_TASK_ALWAYS_EAGER=False` and start a worker:
-
-```bash
-cd backend && ../.venv/bin/celery -A config worker -l info
-```
-
-## Tests
-
-```bash
-cd backend && ../.venv/bin/python manage.py test tests
-cd frontend && npm run lint
-```
-
-The backend test runs a complete hiring flow through the API, from company sign-up and verification to an accepted offer. Along the way it covers:
-
-- a job with aptitude, coding and interview rounds, and applications to it;
-- real code execution against test cases;
-- a cutoff with an HR override, and interview scorecards;
-- the final selection and the PDF offer letter.
-
-## Configuration
-
-All settings are read from `.env` in the project root. See [.env.example](.env.example).
-
-| Setting | Default | Notes |
-|---|---|---|
-| `SECRET_KEY` | — | Required. Use a long random string |
-| `DEBUG` | `False` | `.env.example` turns it on for development. Keep it off in production |
-| `DATABASE_URL` | SQLite file | e.g. `postgres://user:pass@localhost:5432/skillhire` |
-| `FRONTEND_URL` | `http://localhost:5173` | Used for links in emails |
-| `CELERY_TASK_ALWAYS_EAGER` | `True` | `False` sends tasks through Redis to a Celery worker |
-| `CODE_RUNNER` | `local` | `local` runs candidate code directly on the server and is only safe for development. Use `judge0` in production |
-| `JUDGE0_URL`, `JUDGE0_API_KEY` | — | A Judge0 CE instance for sandboxed code execution |
-| `JITSI_DOMAIN` | `meet.jit.si` | The public server asks the first participant to sign in. Self-host Jitsi or use JaaS in production |
-| `EMAIL_BACKEND`, `EMAIL_*` | console | Any SMTP provider |
-
-## Deploying to production
-
-- Use PostgreSQL, Redis and a Celery worker. Set `DEBUG=False` and a strong `SECRET_KEY`, and serve everything over HTTPS.
-- Run candidate code through **Judge0**. Never use `CODE_RUNNER=local` on a public server.
-- Use a self-hosted Jitsi server or a JaaS account for live rounds.
-- Keep résumés, webcam snapshots and offer letters in object storage (S3 or similar).
-- Run `python manage.py collectstatic`, build the frontend with `npm run build`, and serve `frontend/dist` from a web server or CDN.
+To run SkillHire yourself, see the **[developer guide](docs/DEVELOPMENT.md)**.
