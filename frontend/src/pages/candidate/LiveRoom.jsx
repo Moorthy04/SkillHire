@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
-  ArrowLeft,
   CalendarClock,
   Camera,
   CheckCircle2,
@@ -11,18 +10,19 @@ import {
   Mic,
   MonitorUp,
   UserRound,
+  Video,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { stopMedia, useMicLevel } from "@/components/candidate/proctoring";
 import { useTitle } from "@/components/domain";
-import { LogoMark } from "@/components/layout/Logo";
+import { FocusHeader } from "@/components/layout/FocusHeader";
 import { Badge, Button, Card, Checkbox, EmptyState, PageSpinner } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { ago, dateTime, ROUND_TYPE } from "@/lib/format";
+import { ago, dateTime, roundTypeIfNew } from "@/lib/format";
 
 const scriptCache = new Map();
 
@@ -277,17 +277,11 @@ export default function CandidateLiveRoom() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="flex h-16 items-center gap-3 border-b border-hairline px-6">
-        <LogoMark />
-        <span className="text-[15px] font-semibold">SkillHire Live</span>
-        <Link
-          to={`/applications/${session.application}`}
-          className="ml-auto flex items-center gap-1 text-[14px] text-accent hover:underline"
-        >
-          <ArrowLeft className="size-4" />
-          Back
-        </Link>
-      </header>
+      <FocusHeader
+        icon={<Video className="text-accent" />}
+        label="Live session"
+        exitTo={`/applications/${session.application}`}
+      />
       <div className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1fr_400px]">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <div className="text-[14px] text-ink-2">
@@ -295,7 +289,7 @@ export default function CandidateLiveRoom() {
           </div>
           <h1 className="text-title-1 mt-1">{session.round.title}</h1>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Badge tone="accent">{ROUND_TYPE[session.round.round_type]}</Badge>
+            {roundTypeIfNew(session.round) && <Badge tone="accent">{roundTypeIfNew(session.round)}</Badge>}
             <Badge>
               <CalendarClock className="size-3" />
               {dateTime(session.scheduled_at)} · {session.duration_minutes} min

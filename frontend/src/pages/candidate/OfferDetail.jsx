@@ -109,10 +109,29 @@ export default function CandidateOfferDetail() {
       <AnimatePresence>
         {celebrate && <Celebration company={offer.company_name} onClose={() => setCelebrate(false)} />}
       </AnimatePresence>
-      <Link to="/offers" className="mb-6 inline-flex items-center gap-1.5 text-[15px] text-accent hover:underline">
+      <Link
+        to="/offers"
+        className="mb-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
+      >
         <ArrowLeft className="size-4" />
         Offers
       </Link>
+      {open && (
+        <motion.header
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", bounce: 0, duration: 0.7 }}
+          className="relative mb-8 overflow-hidden rounded-sheet bg-gradient-to-br from-[#e3f8ea] via-[#e8f1ff] to-[#f1e9ff] px-7 py-9 sm:px-10 dark:from-[#12301d] dark:via-[#16243a] dark:to-[#241c38]"
+        >
+          <div className="text-[14px] font-semibold text-success">You've got an offer</div>
+          <h1 className="mt-2 text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance">
+            {offer.company_name} wants you on the team.
+          </h1>
+          <p className="mt-3 text-[17px] text-ink-2">
+            {offer.job_title} · {money(offer.ctc, offer.currency)} a year · reply by {date(offer.respond_by, "d MMM")}
+          </p>
+        </motion.header>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <motion.article
           initial={{ opacity: 0, y: 10 }}

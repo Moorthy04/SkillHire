@@ -38,6 +38,7 @@ import {
 } from "@/components/candidate/proctoring";
 import { isAssessment } from "@/components/candidate/shared";
 import { RoundIcon, useTitle } from "@/components/domain";
+import { FocusHeader } from "@/components/layout/FocusHeader";
 import { LogoMark } from "@/components/layout/Logo";
 import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, PageSpinner } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
@@ -149,18 +150,11 @@ function PreCheck({ application, round, onStarted }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="glass sticky top-0 z-10 flex h-16 items-center gap-3 px-6 shadow-[0_1px_0_var(--hairline)]">
-        <LogoMark size={34} />
-        <span className="text-[15px] font-semibold tracking-[-0.015em]">SkillHire</span>
-        <span className="h-4 w-px bg-hairline" />
-        <span className="flex items-center gap-1.5 text-[14px] text-ink-2">
-          <ShieldCheck className="size-4 text-success" />
-          Secure assessment
-        </span>
-        <ButtonLink to={`/applications/${application.id}`} variant="ghost" size="sm" className="ml-auto">
-          Exit
-        </ButtonLink>
-      </header>
+      <FocusHeader
+        icon={<ShieldCheck className="text-success" />}
+        label="Secure assessment"
+        exitTo={`/applications/${application.id}`}
+      />
       <div className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1fr_380px]">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center gap-4">

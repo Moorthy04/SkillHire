@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import clsx from "clsx";
 import { ArrowRight, GripVertical, Lock, Plus, Trash2 } from "lucide-react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { useEffect, useState } from "react";
@@ -9,7 +8,7 @@ import { toast } from "sonner";
 import { RoundIcon } from "@/components/domain";
 import { Badge, Button, Card, IconButton, Modal, Skeleton, useConfirm } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { plural, ROUND_TYPE } from "@/lib/format";
+import { plural, ROUND_TYPE, roundTypeIfNew } from "@/lib/format";
 
 import { CUTOFF_LABEL, RoundStatusBadge } from "./shared";
 
@@ -100,15 +99,15 @@ export function RoundsStep({ jobId }) {
 
   return (
     <div>
-      <div className="mb-4 rounded-2xl bg-fill/60 p-4 text-[14px] text-ink-2">
-        Candidates move through rounds in this order. After each round you apply its cutoff, and only those who clear it
-        go on to the next.
-        {locked && (
-          <span className="mt-1 flex items-center gap-1.5 font-medium text-ink">
-            <Lock className="size-3.5" /> The process has started, so the order is fixed.
-          </span>
+      <p className="mb-4 flex items-center gap-1.5 px-1 text-[14px] text-ink-2">
+        {locked ? (
+          <>
+            <Lock className="size-3.5" /> Rounds have started, so the order is fixed.
+          </>
+        ) : (
+          "Drag to reorder. Only candidates who clear a round's cutoff go on to the next."
         )}
-      </div>
+      </p>
 
       {order.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-field/50 px-6 py-12 text-center">
@@ -204,18 +203,16 @@ function RoundRow({ round, index, locked, onDrop, onDelete }) {
       className="list-none"
     >
       <Card className="flex items-center gap-3 p-3 pr-4 sm:gap-4">
-        <button
-          type="button"
-          disabled={locked}
-          onPointerDown={(e) => !locked && controls.start(e)}
-          className={clsx(
-            "grid size-8 touch-none place-items-center rounded-lg text-ink-3",
-            locked ? "opacity-30" : "cursor-grab hover:bg-fill active:cursor-grabbing",
-          )}
-          aria-label="Drag to reorder"
-        >
-          <GripVertical className="size-4" />
-        </button>
+        {!locked && (
+          <button
+            type="button"
+            onPointerDown={(e) => controls.start(e)}
+            className="grid size-8 cursor-grab touch-none place-items-center rounded-lg text-ink-3 hover:bg-fill active:cursor-grabbing"
+            aria-label="Drag to reorder"
+          >
+            <GripVertical className="size-4" />
+          </button>
+        )}
         <span className="w-6 text-center text-[13px] font-semibold tabular-nums text-ink-3">{index + 1}</span>
         <RoundIcon type={round.round_type} size={40} />
         <div className="min-w-0 flex-1">
@@ -224,7 +221,7 @@ function RoundRow({ round, index, locked, onDrop, onDelete }) {
             {round.status !== "draft" && <RoundStatusBadge status={round.status} />}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-ink-2">
-            <span>{ROUND_TYPE[round.round_type]}</span>
+            {roundTypeIfNew(round) && <span>{roundTypeIfNew(round)}</span>}
             {round.round_type !== "interview" && round.round_type !== "live_practical" ? (
               <span>
                 {plural(round.question_count, "question")} · {round.duration_minutes} min

@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 
 import { useTitle } from "@/components/domain";
+import { LetterSheet } from "@/components/hr/LetterSheet";
 import {
   Badge,
   Button,
@@ -265,18 +266,14 @@ export default function HrOfferTemplates() {
               </div>
             </Card>
 
-            <Card className="h-fit p-8">
-              <div className="mb-6 flex items-center justify-between">
-                <span className="text-[12px] font-medium uppercase tracking-wide text-ink-3">
-                  Preview with sample details
-                </span>
-                {draft.is_default && <Badge tone="warning">Default</Badge>}
-              </div>
-              <div className="text-[18px] font-semibold tracking-[-0.02em]">{sample.company_name}</div>
-              <div className="mb-6 mt-1 h-px bg-hairline" />
-              <div className="text-[15px] font-semibold text-accent">Offer of Employment</div>
-              <div className="mt-4 whitespace-pre-wrap text-[14px] leading-6">{preview}</div>
-            </Card>
+            <LetterSheet
+              className="h-fit"
+              company={sample.company_name}
+              logo={user.company?.logo}
+              body={preview}
+              label="Preview with sample details"
+              badge={draft.is_default && <Badge tone="warning">Default</Badge>}
+            />
           </div>
         )}
       </div>

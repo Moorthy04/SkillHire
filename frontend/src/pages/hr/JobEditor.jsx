@@ -370,7 +370,7 @@ export default function HrJobEditor() {
           )}
           {step === 3 && jobId && (
             <Card className="p-6 sm:p-8">
-              <SectionTitle title="Recruitment rounds" subtitle="Design the assessment process, round by round." />
+              <SectionTitle title="Rounds" />
               <RoundsStep jobId={jobId} />
             </Card>
           )}
@@ -425,7 +425,7 @@ export default function HrJobEditor() {
 function BasicsStep({ draft, set, errors }) {
   return (
     <Card className="p-6 sm:p-8">
-      <SectionTitle title="The role" subtitle="What candidates see first when they find this job." />
+      <SectionTitle title="The role" />
       <div className="grid gap-5 sm:grid-cols-2">
         <Input
           label="Job title"

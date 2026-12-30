@@ -18,7 +18,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
-import { dateTime, ROUND_TYPE } from "@/lib/format";
+import { dateTime } from "@/lib/format";
 
 const jitsiConstructor = () => window.JitsiMeetExternalAPI;
 
@@ -306,10 +306,8 @@ export default function HrSessionRoom() {
           <div className="mt-4 flex items-start gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-[13px] text-accent">
             <Info className="mt-0.5 size-4 shrink-0" />
             <span>
-              Join first — you'll be the call's moderator.{" "}
-              {practical
-                ? "Ask the candidate to share their entire screen, with their camera on, while they code."
-                : "Keep your camera on and take notes in the scorecard as you go."}
+              Join first to host the call.{" "}
+              {practical ? "Ask them to share their whole screen while they work." : "Score as you go."}
             </span>
           </div>
           <div className="mt-4">
@@ -329,9 +327,7 @@ export default function HrSessionRoom() {
           {panel === "task" ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="text-[12px] font-medium uppercase tracking-wide text-ink-3">
-                  {ROUND_TYPE[room.round_type]}
-                </div>
+                <div className="text-headline">{practical ? "Task" : "Brief"}</div>
                 <Badge tone={room.task_revealed ? "success" : "neutral"} dot>
                   {room.task_revealed ? "Visible to candidate" : "Hidden from candidate"}
                 </Badge>

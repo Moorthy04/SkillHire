@@ -1,13 +1,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { FileText, PenLine } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { Button, Input, Modal, Select, Skeleton, Textarea } from "@/components/ui";
+import { LetterSheet } from "@/components/hr/LetterSheet";
+import { Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { money } from "@/lib/format";
@@ -209,20 +210,7 @@ export function OfferComposer({ open, onClose, applicationId, candidateName, def
           )}
         </div>
 
-        <div className="rounded-2xl border border-hairline bg-surface-2 p-6 sm:p-8">
-          <div className="mb-5 flex items-center gap-2 text-[12px] font-medium uppercase tracking-wide text-ink-3">
-            <FileText className="size-3.5" /> Letter preview
-          </div>
-          {preview ? (
-            <div className="whitespace-pre-wrap text-[14px] leading-6 text-ink">{preview}</div>
-          ) : (
-            <div className="space-y-2">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <Skeleton key={i} className="h-3.5" />
-              ))}
-            </div>
-          )}
-        </div>
+        <LetterSheet company={user.company?.name ?? ""} logo={user.company?.logo} body={preview} label="Letter preview" />
       </div>
     </Modal>
   );
