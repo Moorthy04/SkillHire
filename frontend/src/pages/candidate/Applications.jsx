@@ -25,7 +25,6 @@ export default function CandidateApplications() {
     <div>
       <PageHeader
         title="Applications"
-        subtitle="Every round, result and offer, in one place."
         actions={
           <Segmented
             value={tab}

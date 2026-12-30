@@ -142,7 +142,7 @@ export default function HrOfferTemplates() {
       </Link>
       <PageHeader
         title="Offer letter templates"
-        subtitle="Write the letter once. Placeholders fill in each candidate's details when you make an offer."
+        subtitle="Placeholders fill in each candidate's details."
         actions={
           <Button icon={<Plus className="size-4" />} onClick={() => choose(null)}>
             New template

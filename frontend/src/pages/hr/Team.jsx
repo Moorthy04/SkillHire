@@ -133,7 +133,6 @@ export default function HrTeam() {
     <>
       <PageHeader
         title="Team"
-        subtitle={`The people hiring for ${user.company?.name ?? "your company"}.`}
         actions={
           isOwner && (
             <Button icon={<UserPlus className="size-4" />} onClick={() => setInviting(true)}>

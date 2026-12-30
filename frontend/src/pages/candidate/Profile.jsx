@@ -161,7 +161,6 @@ export default function CandidateProfilePage() {
     <div className="pb-24">
       <PageHeader
         title="Your profile"
-        subtitle="This is what recruiters see when you apply. A complete profile gets noticed."
         actions={
           <div className="flex items-center gap-3">
             <ProgressRing value={profile.completion}>{profile.completion}%</ProgressRing>

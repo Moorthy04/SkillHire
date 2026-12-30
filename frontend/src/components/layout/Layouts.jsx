@@ -12,11 +12,11 @@ import {
   Menu as MenuIcon,
   Search,
   Settings,
-  ShieldCheck,
   UserRound,
   Users,
   X,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -227,14 +227,8 @@ export function AppLayout({ children }) {
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-surface-2/60 px-4 py-5 backdrop-blur-xl lg:flex">
-        <Logo to={HOME[user.role]} size={38} className="mb-8 ml-1 self-start" />
+        <Logo to={HOME[user.role]} reveal tagline={false} size={40} className="mb-9 ml-1 self-start" />
         <SideNav user={user} />
-        <div className="mt-auto rounded-2xl bg-fill p-3 text-[12px] leading-4 text-ink-2">
-          <div className="flex items-center gap-1.5 font-medium text-ink">
-            <ShieldCheck className="size-3.5 text-success" /> {user.company?.name ?? ROLE_LABEL[user.role]}
-          </div>
-          <div className="mt-1 truncate">{user.email}</div>
-        </div>
       </aside>
 
       <AnimatePresence>
@@ -306,30 +300,71 @@ const PUBLIC_LINKS = [
   { href: "/#companies", label: "For companies" },
   { href: "/#candidates", label: "For job seekers" },
   { href: "/#how", label: "How it works" },
+  { href: "/#fair", label: "Fair proctoring" },
 ];
 
+function OpenRoles() {
+  const { data } = useQuery({ queryKey: ["public-stats"], queryFn: () => api.get("/stats/"), staleTime: 60_000 });
+  if (!data?.open_jobs) return null;
+  return (
+    <Link to="/jobs" className="group flex items-center gap-2 text-ink">
+      <span className="relative flex size-2">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[#30d158] opacity-60" />
+        <span className="relative size-2 rounded-full bg-[#30d158]" />
+      </span>
+      <span className="underline-offset-4 group-hover:underline">
+        {data.open_jobs} open {data.open_jobs === 1 ? "role" : "roles"} right now
+      </span>
+    </Link>
+  );
+}
+
+/*
+ * Basecamp-style masthead: the glass icon alone in the middle (its name slides out on hover),
+ * the two account actions either side, and the site links on their own row underneath.
+ */
 function PublicNav() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
-  const [open, setOpen] = useState(false);
-  const location = useLocation();
-  useEffect(() => setOpen(false), [location.pathname, location.hash]);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const link = "rounded-full px-3 py-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink";
+  const link = "whitespace-nowrap text-ink-2 transition-colors hover:text-ink";
   return (
-    <header
-      className={clsx(
-        "sticky top-0 z-40 transition-[background-color,box-shadow] duration-300",
-        scrolled ? "glass shadow-[0_1px_0_var(--hairline)]" : "",
-      )}
-    >
-      <div className="mx-auto grid h-[68px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
-        <nav className="hidden items-center gap-1 md:flex">
+    <>
+      <header
+        className={clsx(
+          "sticky top-0 z-40 transition-[background-color,box-shadow] duration-300",
+          scrolled ? "glass shadow-[0_1px_0_var(--hairline)]" : "bg-canvas",
+        )}
+      >
+        <div className="mx-auto grid h-[84px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
+          <div className="flex items-center">
+            {!user && (
+              <ButtonLink to="/login" variant="secondary" size="sm" className="max-sm:!hidden">
+                Sign in
+              </ButtonLink>
+            )}
+          </div>
+          <Logo reveal size={56} className="justify-self-center" />
+          <div className="flex items-center justify-end">
+            {user ? (
+              <ButtonLink to={HOME[user.role]} size="sm">
+                Open dashboard
+              </ButtonLink>
+            ) : (
+              <ButtonLink to="/register" size="sm">
+                Get started
+              </ButtonLink>
+            )}
+          </div>
+        </div>
+      </header>
+      <nav aria-label="Site" className="relative z-30">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-7 overflow-x-auto px-5 pt-1 pb-3 text-[14px] font-medium [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)] sm:justify-center [&::-webkit-scrollbar]:hidden">
           {PUBLIC_LINKS.map((l) =>
             l.route ? (
               <NavLink key={l.href} to={l.href} className={({ isActive }) => clsx(link, isActive && "!text-ink")}>
@@ -341,65 +376,16 @@ function PublicNav() {
               </a>
             ),
           )}
-        </nav>
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          className="grid size-10 place-items-center rounded-full hover:bg-fill md:hidden"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-        >
-          {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
-        </button>
-        <Logo reveal size={40} className="justify-self-center" />
-        <div className="flex items-center justify-end gap-2">
-          {user ? (
-            <ButtonLink to={HOME[user.role]} size="sm">
-              Open dashboard
-            </ButtonLink>
-          ) : (
-            <>
-              <ButtonLink to="/login" variant="ghost" size="sm" className="max-sm:!hidden">
-                Sign in
-              </ButtonLink>
-              <ButtonLink to="/register" size="sm">
-                Get started
-              </ButtonLink>
-            </>
+          <span className="h-4 w-px shrink-0 bg-hairline max-sm:hidden" />
+          <OpenRoles />
+          {!user && (
+            <Link to="/login" className={clsx(link, "sm:hidden")}>
+              Sign in
+            </Link>
           )}
         </div>
-      </div>
-      <AnimatePresence>
-        {open && (
-          <motion.nav
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-            className="glass overflow-hidden border-b border-hairline md:hidden"
-          >
-            <div className="flex flex-col gap-1 px-5 pt-2 pb-5">
-              {PUBLIC_LINKS.map((l) =>
-                l.route ? (
-                  <Link key={l.href} to={l.href} className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
-                    {l.label}
-                  </Link>
-                ) : (
-                  <a key={l.href} href={l.href} className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
-                    {l.label}
-                  </a>
-                ),
-              )}
-              {!user && (
-                <Link to="/login" className="rounded-xl px-3 py-3 text-[17px] font-medium hover:bg-fill">
-                  Sign in
-                </Link>
-              )}
-            </div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-    </header>
+      </nav>
+    </>
   );
 }
 
@@ -483,33 +469,31 @@ export function AdaptiveLayout() {
   );
 }
 
+/* Apple-style account screens: the glass icon, a one or two word title and the form. Nothing else. */
 export function AuthCard({ title, subtitle, children, wide }) {
   return (
-    <div className="relative flex min-h-dvh flex-col items-center overflow-hidden px-5 py-10 sm:py-14">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-[conic-gradient(from_200deg,#2997ff40,#bf5af240,#ff7eb340,#2997ff40)] blur-3xl" />
-        <div className="absolute inset-x-0 top-0 h-[600px] bg-gradient-to-b from-transparent to-canvas" />
-      </div>
+    <div className="relative flex min-h-dvh flex-col items-center px-5 pt-[9vh] pb-12">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(94_92_230/0.13),transparent)]"
+      />
       <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ type: "spring", bounce: 0.3, duration: 0.7 }}
-        className="relative mb-9"
+        initial={{ opacity: 0, scale: 0.85, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", bounce: 0.35, duration: 0.8 }}
+        className="relative"
       >
-        <Logo size={48} tagline />
+        <Logo reveal size={72} />
       </motion.div>
       <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.05 }}
-        className={clsx(
-          "relative w-full rounded-[30px] bg-surface/85 p-8 shadow-float backdrop-blur-2xl sm:p-10",
-          wide ? "max-w-2xl" : "max-w-[440px]",
-        )}
+        transition={{ type: "spring", bounce: 0, duration: 0.6, delay: 0.08 }}
+        className={clsx("relative mt-10 w-full", wide ? "max-w-[620px]" : "max-w-[380px]")}
       >
-        <h1 className="text-center text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">{title}</h1>
-        {subtitle && <p className="mt-2 text-center text-[15px] text-ink-2">{subtitle}</p>}
-        <div className="mt-8">{children}</div>
+        <h1 className="text-center text-[34px] leading-[1.1] font-bold tracking-[-0.035em]">{title}</h1>
+        {subtitle && <p className="mx-auto mt-3 max-w-sm text-center text-[15px] text-ink-2">{subtitle}</p>}
+        <div className="mt-9">{children}</div>
       </motion.div>
     </div>
   );

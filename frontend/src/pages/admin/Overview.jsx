@@ -37,7 +37,7 @@ export default function AdminOverview() {
 
   return (
     <div>
-      <PageHeader title="Platform overview" subtitle="Everything happening across SkillHire." />
+      <PageHeader title="Platform overview" />
       {pending > 0 && (
         <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-warning-soft to-transparent p-6">
           <div>

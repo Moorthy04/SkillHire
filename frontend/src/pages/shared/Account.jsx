@@ -192,7 +192,7 @@ export default function SharedAccount() {
   const user = useUser();
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Account" subtitle="Your personal details and sign-in." />
+      <PageHeader title="Account" />
       <div className="space-y-6">
         <ProfileCard user={user} />
         <PasswordCard />

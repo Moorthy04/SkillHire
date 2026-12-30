@@ -64,7 +64,7 @@ export default function PublicResetPassword() {
   };
 
   return (
-    <AuthCard title="Choose a new password" subtitle="Make it something you haven't used here before.">
+    <AuthCard title="New password">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div>
           <Input

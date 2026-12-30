@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
   ArrowRight,
@@ -27,7 +26,6 @@ import { useRef } from "react";
 import { useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
 import { Avatar, ButtonLink } from "@/components/ui";
-import { api } from "@/lib/api";
 
 /* ------------------------------------------------------------------ small parts */
 
@@ -204,22 +202,19 @@ function ProductPreview() {
   );
 }
 
-function Hero({ openJobs }) {
+function Hero() {
   return (
-    <section className="relative overflow-hidden pt-12 pb-24 sm:pt-20">
+    <section className="relative overflow-hidden pt-10 pb-24 sm:pt-16">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,rgb(94_92_230/0.12),transparent_70%)]"
       />
       <div className="relative mx-auto max-w-[1200px] px-5 text-center">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          <ButtonLinkPill openJobs={openJobs} />
-        </motion.div>
         <motion.h1
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", bounce: 0, duration: 0.9, delay: 0.05 }}
-          className="text-hero mx-auto mt-7 max-w-5xl text-balance"
+          className="text-hero mx-auto max-w-5xl text-balance"
         >
           Hire on skill.
           <br />
@@ -231,8 +226,8 @@ function Hero({ openJobs }) {
           transition={{ type: "spring", bounce: 0, duration: 0.9, delay: 0.12 }}
           className="mx-auto mt-7 max-w-2xl text-[19px] leading-[1.5] text-ink-2 sm:text-[21px]"
         >
-          Post the job, run proctored tests, coding rounds and live interviews, then send the offer. One platform for
-          the whole hire, for companies and candidates alike.
+          Post the job, run every round and send the offer.
+          <br className="max-sm:hidden" /> One place for the whole hire.
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -257,25 +252,6 @@ function Hero({ openJobs }) {
         <ProductPreview />
       </motion.div>
     </section>
-  );
-}
-
-function ButtonLinkPill({ openJobs }) {
-  const text = openJobs ? `${openJobs} open ${openJobs === 1 ? "role" : "roles"} right now` : "Jobs, tests, interviews, offers";
-  return (
-    <a
-      href="/jobs"
-      className="group inline-flex h-9 items-center gap-2 rounded-full bg-surface pr-2 pl-3.5 text-[13px] font-medium text-ink-2 shadow-card transition-colors hover:text-ink"
-    >
-      <span className="relative flex size-2">
-        <span className="absolute inset-0 animate-ping rounded-full bg-[#30d158] opacity-60" />
-        <span className="relative size-2 rounded-full bg-[#30d158]" />
-      </span>
-      {text}
-      <span className="grid size-6 place-items-center rounded-full bg-fill transition-transform duration-300 group-hover:translate-x-0.5">
-        <ArrowRight className="size-3.5" />
-      </span>
-    </a>
   );
 }
 
@@ -989,14 +965,9 @@ function FinalCta() {
 
 export default function PublicLanding() {
   useTitle("Hire on skill, end to end");
-  const { data } = useQuery({
-    queryKey: ["public-stats"],
-    queryFn: () => api.get("/stats/"),
-    staleTime: 60_000,
-  });
   return (
     <>
-      <Hero openJobs={data?.open_jobs ?? 0} />
+      <Hero />
       <RoundsShelf />
       <ForCompanies />
       <ForCandidates />

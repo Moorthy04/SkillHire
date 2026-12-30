@@ -62,7 +62,7 @@ export default function AdminJobs() {
   const rows = query.data?.results ?? [];
   return (
     <div>
-      <PageHeader title="Jobs" subtitle="Every job posted on SkillHire. Take down anything that breaks the rules." />
+      <PageHeader title="Jobs" />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented

@@ -52,7 +52,7 @@ export default function HrCandidates() {
 
   return (
     <>
-      <PageHeader title="Candidates" subtitle="Everyone who has applied to your jobs, across every stage." />
+      <PageHeader title="Candidates" />
 
       <div className="mb-6 grid gap-3 md:grid-cols-[1fr_260px_220px]">
         <Input

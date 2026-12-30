@@ -48,7 +48,6 @@ export default function HrJobs() {
     <>
       <PageHeader
         title="Jobs"
-        subtitle="Every role your team is hiring for, from first draft to final offer."
         actions={
           <ButtonLink to="/hr/jobs/new" icon={<Plus className="size-4" />}>
             New job

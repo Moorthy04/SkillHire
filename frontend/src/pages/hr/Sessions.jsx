@@ -60,7 +60,7 @@ export default function HrSessions() {
 
   return (
     <>
-      <PageHeader title="Live sessions" subtitle="Screen-share practicals and one-on-one interviews, on video." />
+      <PageHeader title="Live sessions" />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <Segmented
           value={view}

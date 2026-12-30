@@ -75,10 +75,7 @@ export default function PublicJobs() {
   return (
     <div>
       <Reveal y={12} className="mb-8">
-        <h1 className="text-title-1">Find your next role</h1>
-        <p className="mt-2 text-[17px] text-ink-2">
-          Every job here runs its whole process on SkillHire — you'll always know what's next.
-        </p>
+        <h1 className="text-title-1">Jobs</h1>
       </Reveal>
 
       <div className="grid gap-3 md:grid-cols-[1fr_280px_220px]">

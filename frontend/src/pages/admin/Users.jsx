@@ -63,7 +63,7 @@ export default function AdminUsers() {
   const rows = query.data?.results ?? [];
   return (
     <div>
-      <PageHeader title="Users" subtitle="Everyone with a SkillHire account." />
+      <PageHeader title="Users" />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented

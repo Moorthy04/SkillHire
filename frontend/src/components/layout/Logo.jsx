@@ -17,17 +17,19 @@ export function LogoMark({ size = 36, className }) {
   );
 }
 
-export function Wordmark({ className, tagline = false }) {
+/* The wordmark scales with the icon beside it, so the lockup keeps its proportions at every size. */
+export function Wordmark({ className, tagline = false, size = 36 }) {
+  const text = Math.max(19, Math.round(size * 0.4));
   return (
-    <span className={clsx("flex flex-col whitespace-nowrap", className)}>
-      <span className="text-[21px] leading-[1.05]">
+    <span className={clsx("flex flex-col whitespace-nowrap", className)} style={{ fontSize: text }}>
+      <span className="leading-[1.05]">
         <span className="font-bold tracking-[-0.04em]">Skill</span>
         <span className="font-display bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] bg-clip-text pr-[0.08em] text-[1.3em] italic tracking-[-0.01em] text-transparent">
           Hire
         </span>
       </span>
       {tagline && (
-        <span className="-mt-0.5 text-[10.5px] font-medium tracking-[0.01em] text-ink-3 [@media(hover:none)_and_(max-width:640px)]:hidden">
+        <span className="-mt-0.5 text-[max(10.5px,0.5em)] font-medium tracking-[0.01em] text-ink-3 [@media(hover:none)_and_(max-width:640px)]:hidden">
           Hiring, end to end
         </span>
       )}
@@ -64,8 +66,9 @@ export function Logo({ to = "/", className, size = 36, reveal = false, tagline =
           <span className="overflow-hidden">
             <Wordmark
               tagline={tagline}
+              size={size}
               className={clsx(
-                "pl-2.5 opacity-0 blur-[6px] -translate-x-4 transition-[opacity,filter,translate] duration-500 ease-[var(--ease-spring)]",
+                "pl-[0.45em] opacity-0 blur-[6px] -translate-x-4 transition-[opacity,filter,translate] duration-500 ease-[var(--ease-spring)]",
                 "group-hover/logo:translate-x-0 group-hover/logo:opacity-100 group-hover/logo:blur-none",
                 "group-focus-visible/logo:translate-x-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:blur-none",
                 "[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100 [@media(hover:none)]:blur-none",
@@ -74,7 +77,7 @@ export function Logo({ to = "/", className, size = 36, reveal = false, tagline =
           </span>
         </span>
       ) : (
-        <Wordmark tagline={tagline} className="pl-2.5" />
+        <Wordmark tagline={tagline} size={size} className="pl-[0.45em]" />
       )}
     </Link>
   );

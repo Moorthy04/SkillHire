@@ -1,4 +1,4 @@
-import { ArrowLeft, Mail, MailCheck } from "lucide-react";
+import { ArrowLeft, MailCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -51,13 +51,12 @@ export default function PublicForgotPassword() {
   }
 
   return (
-    <AuthCard title="Forgot your password?" subtitle="Enter your email and we'll send you a link to choose a new one.">
+    <AuthCard title="Reset password" subtitle="We'll email you a link.">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         <Input
           label="Email"
           type="email"
           autoComplete="email"
-          leading={<Mail className="size-[18px]" />}
           error={errors.email?.message}
           {...register("email", {
             required: "Enter your email.",

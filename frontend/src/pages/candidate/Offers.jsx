@@ -14,7 +14,7 @@ export default function CandidateOffers() {
   const offers = query.data ?? [];
   return (
     <div>
-      <PageHeader title="Offers" subtitle="Offer letters from companies that selected you." />
+      <PageHeader title="Offers" />
       {query.isPending ? (
         <div className="space-y-3">
           <Skeleton className="h-24 rounded-card" />

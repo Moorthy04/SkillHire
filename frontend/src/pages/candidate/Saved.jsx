@@ -14,7 +14,7 @@ export default function CandidateSaved() {
   const jobs = query.data?.results ?? [];
   return (
     <div>
-      <PageHeader title="Saved jobs" subtitle="Roles you're keeping an eye on. Closed roles drop off automatically." />
+      <PageHeader title="Saved jobs" />
       {query.isPending ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (

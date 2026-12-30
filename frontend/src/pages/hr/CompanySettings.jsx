@@ -153,7 +153,7 @@ export default function HrCompanySettings() {
 
   return (
     <>
-      <PageHeader title="Company" subtitle="How your company appears to candidates." />
+      <PageHeader title="Company" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-6 sm:p-8">
           <form onSubmit={handleSubmit((v) => save.mutate(v))}>

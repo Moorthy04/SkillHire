@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, Building2, Check, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -19,13 +19,13 @@ const ROLES = [
   {
     value: "candidate",
     title: "I'm looking for a job",
-    body: "Apply, take assessments and track every step.",
+    body: "Apply and take every round here.",
     icon: <UserRound />,
   },
   {
     value: "hr",
     title: "I'm hiring",
-    body: "Post roles, run rounds and send offers for your company.",
+    body: "Post jobs and run your hiring.",
     icon: <Building2 />,
   },
 ];
@@ -155,7 +155,7 @@ export default function PublicRegister() {
 
   if (step === "role" || !role) {
     return (
-      <AuthCard title="Create your account" subtitle="First, tell us how you'll use SkillHire.">
+      <AuthCard title="Create account">
         <div className="space-y-3">
           {ROLES.map((r) => (
             <RoleCard key={r.value} role={r} selected={role === r.value} onSelect={() => setRole(r.value)} />
@@ -170,30 +170,21 @@ export default function PublicRegister() {
         >
           Continue
         </Button>
-        <p className="mt-8 text-center text-[14px] text-ink-2">
-          Already have an account?{" "}
-          <Link to="/login" className="font-medium text-accent hover:underline">
-            Sign in
+        <p className="mt-8 text-center text-[14px]">
+          <Link to="/login" className="text-accent hover:underline">
+            Already have an account? Sign in
           </Link>
         </p>
       </AuthCard>
     );
   }
 
-  const current = ROLES.find((r) => r.value === role);
   const inviteError = inviteToken && invite.isError;
 
   return (
     <AuthCard
       wide={!inviteToken && role !== "candidate"}
-      title={inviteToken && invite.data ? `Join ${invite.data.company}` : current.title}
-      subtitle={
-        inviteToken && invite.data
-          ? "You've been invited to hire with your team on SkillHire."
-          : role === "hr"
-            ? "Create your company account. We'll verify it before your jobs go live."
-            : "Build one profile and apply to any job in minutes."
-      }
+      title={inviteToken && invite.data ? `Join ${invite.data.company}` : role === "hr" ? "Start hiring" : "Create account"}
     >
       {inviteError ? (
         <div className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] text-danger">
@@ -232,7 +223,6 @@ export default function PublicRegister() {
                 autoComplete="email"
                 required
                 readOnly={!!inviteToken}
-                leading={<Mail className="size-[18px]" />}
                 hint={
                   inviteToken
                     ? "Invitations are tied to this email."
@@ -250,7 +240,6 @@ export default function PublicRegister() {
                 label="Phone"
                 type="tel"
                 autoComplete="tel"
-                leading={<Phone className="size-[18px]" />}
                 error={errors.phone?.message}
                 {...register("phone")}
               />
@@ -318,8 +307,7 @@ export default function PublicRegister() {
           </AnimatePresence>
 
           <p className="mt-6 text-[12px] leading-5 text-ink-2">
-            By creating an account you agree to fair use of SkillHire, including webcam and microphone checks during
-            proctored assessments.
+            By continuing, you agree to webcam and microphone checks during proctored tests.
           </p>
           <div className="mt-6 flex items-center gap-3">
             {!inviteToken && (
@@ -338,10 +326,9 @@ export default function PublicRegister() {
           </div>
         </form>
       )}
-      <p className="mt-8 text-center text-[14px] text-ink-2">
-        Already have an account?{" "}
-        <Link to="/login" className="font-medium text-accent hover:underline">
-          Sign in
+      <p className="mt-8 text-center text-[14px]">
+        <Link to="/login" className="text-accent hover:underline">
+          Already have an account? Sign in
         </Link>
       </p>
     </AuthCard>
