@@ -29,7 +29,7 @@ import { OfferCard } from "@/components/hr/OfferCard";
 import { OfferComposer } from "@/components/hr/OfferComposer";
 import { Avatar, Badge, Button, Card, EmptyState, PageSpinner, ProgressBar, Tabs, useConfirm } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { APPLICATION_STATUS, ago, date, dateTime, ROUND_TYPE } from "@/lib/format";
+import { APPLICATION_STATUS, ago, date, dateTime, roundTypeIfNew } from "@/lib/format";
 
 const PROGRESS = {
   invited: { label: "Invited", tone: "neutral" },
@@ -430,7 +430,8 @@ export default function HrApplicationReview() {
                 <RoundIcon type={r.round_type} size={44} />
                 <div className="min-w-[180px] flex-1">
                   <div className="text-[12px] font-medium text-ink-3">
-                    Round {r.order} · {ROUND_TYPE[r.round_type]}
+                    Round {r.order}
+                    {roundTypeIfNew(r) && ` · ${roundTypeIfNew(r)}`}
                   </div>
                   <div className="text-[16px] font-semibold">{r.title}</div>
                 </div>

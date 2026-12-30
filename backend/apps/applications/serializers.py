@@ -13,7 +13,7 @@ CANDIDATE_PROGRESS_LABEL = {
     ProgressStatus.INVITED: "Upcoming",
     ProgressStatus.SCHEDULED: "Scheduled",
     ProgressStatus.IN_PROGRESS: "In progress",
-    ProgressStatus.COMPLETED: "Submitted — result pending",
+    ProgressStatus.COMPLETED: "Awaiting result",
     ProgressStatus.QUALIFIED: "Qualified",
     ProgressStatus.NOT_QUALIFIED: "Not qualified",
     ProgressStatus.ABSENT: "Not qualified",

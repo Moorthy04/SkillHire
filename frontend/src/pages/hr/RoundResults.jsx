@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { CalendarPlus, CheckCircle2, Eye, Flag, Settings2, ShieldCheck, Users, Workflow } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Eye, Flag, Settings2, Users, Workflow } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -21,12 +21,11 @@ import {
   PageSpinner,
   Segmented,
   Skeleton,
-  StatTile,
   Switch,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
-import { plural, ROUND_TYPE } from "@/lib/format";
+import { plural, roundTypeIfNew } from "@/lib/format";
 
 const PROGRESS = {
   invited: { label: "Not started", tone: "neutral" },
@@ -37,6 +36,21 @@ const PROGRESS = {
   not_qualified: { label: "Not qualified", tone: "danger" },
   absent: { label: "Absent", tone: "warning" },
 };
+
+function Stat({ label, value, hint, live }) {
+  return (
+    <div className="px-5 py-4">
+      <dt className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
+        {live && <span className="size-1.5 animate-pulse rounded-full bg-accent" />}
+        {label}
+      </dt>
+      <dd className="mt-1.5 flex items-baseline gap-2">
+        <span className="text-[32px] leading-none font-bold tracking-[-0.04em] tabular-nums">{value}</span>
+        {hint && <span className="text-[13px] text-ink-3 tabular-nums">{hint}</span>}
+      </dd>
+    </div>
+  );
+}
 
 export default function HrRoundResults() {
   const { id } = useParams();
@@ -167,7 +181,8 @@ export default function HrRoundResults() {
             <h1 className="text-title-1">{round.title}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[14px] text-ink-2">
               <span>
-                Round {round.order} · {ROUND_TYPE[round.round_type]}
+                Round {round.order}
+                {roundTypeIfNew(round) && ` · ${roundTypeIfNew(round)}`}
               </span>
               <RoundStatusBadge status={round.status} />
             </div>
@@ -183,23 +198,22 @@ export default function HrRoundResults() {
         </div>
       </header>
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile label="In this round" value={rows.length} icon={<Users className="size-4" />} />
-        <StatTile
-          label={live ? "Scored" : "Submitted"}
-          value={scored.length}
-          hint={rows.length ? `${Math.round((100 * scored.length) / rows.length)}% of candidates` : undefined}
-          tone="violet"
-          icon={<CheckCircle2 className="size-4" />}
-        />
-        <StatTile label="Average score" value={average === null ? "—" : `${average}%`} tone="warning" />
-        <StatTile
-          label={completed ? "Qualified" : "Would qualify"}
-          value={completed ? rows.filter((r) => r.status === "qualified").length : qualifying}
-          tone="success"
-          icon={<ShieldCheck className="size-4" />}
-        />
-      </div>
+      <Card className="mb-6 overflow-x-auto p-2 scrollbar-thin">
+        <dl className="grid min-w-[560px] grid-cols-4">
+          <Stat label="In this round" value={rows.length} />
+          <Stat
+            label={live ? "Scored" : "Submitted"}
+            value={scored.length}
+            hint={rows.length ? `${Math.round((100 * scored.length) / rows.length)}%` : undefined}
+          />
+          <Stat label="Average" value={average === null ? "–" : `${average}%`} />
+          <Stat
+            label={completed ? "Qualified" : "Taking it now"}
+            value={completed ? rows.filter((r) => r.status === "qualified").length : stillTaking}
+            live={!completed && stillTaking > 0}
+          />
+        </dl>
+      </Card>
 
       {live && round.status !== "draft" && (
         <SessionsPanel round={round} waiting={waitingForTime} target={schedule} setTarget={setSchedule} />
@@ -211,9 +225,7 @@ export default function HrRoundResults() {
             <div className="min-w-0 flex-1 space-y-4">
               <div>
                 <h2 className="text-title-3">Cutoff</h2>
-                <p className="mt-0.5 text-[14px] text-ink-2">
-                  Try different cutoffs — nothing changes for candidates until you finalise.
-                </p>
+                <p className="mt-0.5 text-[14px] text-ink-2">Nothing changes for candidates until you finalise.</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Segmented

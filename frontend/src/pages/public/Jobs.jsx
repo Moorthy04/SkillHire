@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import { MapPin, Search, SearchX, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, Search, SearchX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { JobCard, JobCardSkeleton, useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
-import { Button, EmptyState, Input, Select } from "@/components/ui";
+import { Button, EmptyState, Menu } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { EMPLOYMENT, plural, WORK_MODE } from "@/lib/format";
 
@@ -23,11 +23,24 @@ function Chip({ active, onClick, children }) {
       onClick={onClick}
       aria-pressed={active}
       className={clsx(
-        "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[14px] font-medium transition-colors focus-ring",
-        active ? "border-transparent bg-ink text-canvas" : "border-hairline bg-surface text-ink-2 hover:text-ink",
+        "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium transition-[background-color,color,scale] focus-ring active:scale-[0.96]",
+        active ? "bg-ink text-canvas" : "bg-fill text-ink hover:bg-fill-2",
       )}
     >
       {children}
+    </button>
+  );
+}
+
+function ClearButton({ onClick, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="grid size-6 shrink-0 place-items-center rounded-full bg-ink-3/50 text-surface transition-colors hover:bg-ink-3"
+      aria-label={label}
+    >
+      <X className="size-3.5" strokeWidth={3} />
     </button>
   );
 }
@@ -78,37 +91,31 @@ export default function PublicJobs() {
         <h1 className="text-title-1">Jobs</h1>
       </Reveal>
 
-      <div className="grid gap-3 md:grid-cols-[1fr_280px_220px]">
-        <Input
-          label="Search roles, companies or skills"
-          leading={<Search className="size-[18px]" />}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          trailing={
-            text && (
-              <button
-                type="button"
-                onClick={() => setText("")}
-                className="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-fill"
-                aria-label="Clear search"
-              >
-                <X className="size-4" />
-              </button>
-            )
-          }
-        />
-        <Input
-          label="Location"
-          leading={<MapPin className="size-[18px]" />}
-          value={place}
-          onChange={(e) => setPlace(e.target.value)}
-        />
-        <Select
-          label="Sort by"
-          value={ordering}
-          onChange={(v) => update({ ordering: v === "-published_at" ? null : v })}
-          options={ORDERING}
-        />
+      <div className="card flex flex-col gap-1 p-2 transition-shadow focus-within:shadow-lift sm:h-16 sm:flex-row sm:items-center sm:gap-0 sm:rounded-full">
+        <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-full px-4">
+          <Search className="size-5 shrink-0 text-ink-3" />
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Role, company or skill"
+            aria-label="Search roles, companies or skills"
+            className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-3"
+          />
+          {text && <ClearButton onClick={() => setText("")} label="Clear search" />}
+        </label>
+        <span className="mx-2 hidden h-7 w-px bg-hairline sm:block" />
+        <span className="mx-4 h-px bg-hairline sm:hidden" />
+        <label className="flex h-12 items-center gap-3 rounded-full px-4 sm:w-64">
+          <MapPin className="size-5 shrink-0 text-ink-3" />
+          <input
+            value={place}
+            onChange={(e) => setPlace(e.target.value)}
+            placeholder="Anywhere"
+            aria-label="Location"
+            className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-ink-3"
+          />
+          {place && <ClearButton onClick={() => setPlace("")} label="Clear location" />}
+        </label>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -137,13 +144,32 @@ export default function PublicJobs() {
             }}
             className="ml-1 text-[14px] font-medium text-accent hover:underline"
           >
-            Clear all
+            Clear
           </button>
         )}
       </div>
 
-      <div className="mb-4 mt-8 text-[14px] text-ink-2" aria-live="polite">
-        {query.isPending ? " " : plural(count, "role")}
+      <div className="mt-10 mb-4 flex items-center justify-between gap-3">
+        <span className="text-[15px] font-medium text-ink-2" aria-live="polite">
+          {query.isPending ? "\u00a0" : plural(count, "open role")}
+        </span>
+        <Menu
+          trigger={(p) => (
+            <button
+              type="button"
+              className="flex h-9 items-center gap-1 rounded-full px-3 text-[14px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
+              {...p}
+            >
+              {ORDERING.find((o) => o.value === ordering)?.label}
+              <ChevronDown className="size-4" />
+            </button>
+          )}
+          items={ORDERING.map((o) => ({
+            label: o.label,
+            icon: o.value === ordering ? <Check /> : <span className="block size-4" />,
+            onClick: () => update({ ordering: o.value === "-published_at" ? null : o.value }),
+          }))}
+        />
       </div>
 
       {query.isPending ? (

@@ -41,7 +41,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { fromLocalInput, plural, ROUND_TYPE, toLocalInput } from "@/lib/format";
+import { fromLocalInput, plural, toLocalInput, roundTypeIfNew } from "@/lib/format";
 
 const PROCTORING = [
   {
@@ -210,7 +210,8 @@ export default function HrRoundEditor() {
             <h1 className="text-title-1">{r.title}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[14px] text-ink-2">
               <span>
-                Round {r.order} · {ROUND_TYPE[r.round_type]}
+                Round {r.order}
+                {roundTypeIfNew(r) && ` · ${roundTypeIfNew(r)}`}
               </span>
               <RoundStatusBadge status={r.status} />
             </div>

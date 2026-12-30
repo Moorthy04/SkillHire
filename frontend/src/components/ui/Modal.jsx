@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { X } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -172,7 +172,7 @@ export function Menu({ trigger, items, align = "right" }) {
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.14 }}
             className={clsx(
-              "absolute z-50 mt-2 min-w-52 rounded-2xl border border-hairline bg-elevated/95 p-1.5 shadow-float backdrop-blur-xl",
+              "absolute z-50 mt-2 max-h-[min(420px,70vh)] min-w-52 overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-elevated/95 p-1.5 shadow-float backdrop-blur-xl",
               align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
           >
@@ -202,5 +202,38 @@ export function Menu({ trigger, items, align = "right" }) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/**
+ * A filter that reads as a pill ("All jobs ⌄") and opens a menu of choices with a tick on the current one.
+ * For narrowing a list; form fields that collect data stay outlined Selects.
+ */
+export function FilterSelect({ value, onChange, options, label, align = "left" }) {
+  const current = options.find((o) => o.value === value) ?? options[0];
+  const active = value !== options[0]?.value;
+  return (
+    <Menu
+      align={align}
+      trigger={(p) => (
+        <button
+          type="button"
+          aria-label={label}
+          className={clsx(
+            "flex h-9 max-w-64 items-center gap-1 rounded-full pr-2.5 pl-3.5 text-[14px] font-medium transition-colors focus-ring",
+            active ? "bg-ink text-canvas" : "bg-fill text-ink hover:bg-fill-2",
+          )}
+          {...p}
+        >
+          <span className="truncate">{current?.label}</span>
+          <ChevronDown className="size-4 shrink-0 opacity-70" />
+        </button>
+      )}
+      items={options.map((o) => ({
+        label: o.label,
+        icon: o.value === value ? <Check className="text-accent" /> : <span className="block size-4" />,
+        onClick: () => onChange(o.value),
+      }))}
+    />
   );
 }

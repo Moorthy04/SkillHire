@@ -1,12 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Search, Users as UsersIcon } from "lucide-react";
+import { BadgeCheck, Users as UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
 import { Table, TableSkeleton, Td } from "@/components/site/Table";
-import { Avatar, Badge, Button, Card, EmptyState, Input, PageHeader, Segmented, useConfirm } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, SearchField, PageHeader, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { ago, date } from "@/lib/format";
 
@@ -79,13 +79,7 @@ export default function AdminUsers() {
               { value: "super_admin", label: "Admins" },
             ]}
           />
-          <Input
-            containerClassName="w-full sm:w-80"
-            label="Search name or email"
-            leading={<Search className="size-[18px]" />}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
+          <SearchField value={text} onChange={setText} placeholder="Search name or email" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
           <TableSkeleton cols={5} />

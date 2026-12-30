@@ -217,10 +217,22 @@ function Banners({ user }) {
   );
 }
 
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return scrolled;
+}
+
 export function AppLayout({ children }) {
   const { user } = useAuth();
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
+  const scrolled = useScrolled();
   useEffect(() => setDrawer(false), [location.pathname]);
   if (!user) return <PageSpinner />;
 
@@ -265,7 +277,12 @@ export function AppLayout({ children }) {
         )}
       </AnimatePresence>
 
-      <header className="glass sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-hairline px-4 sm:px-8">
+      <header
+        className={clsx(
+          "sticky top-0 z-20 flex h-16 items-center gap-3 px-4 transition-[background-color,box-shadow,backdrop-filter] duration-300 sm:px-8",
+          scrolled ? "glass shadow-[0_1px_0_var(--hairline)]" : "bg-canvas/0",
+        )}
+      >
         <button
           type="button"
           onClick={() => setDrawer(true)}
@@ -281,7 +298,7 @@ export function AppLayout({ children }) {
         </div>
       </header>
       <Banners user={user} />
-      <main className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-8 sm:py-10">
+      <main className="mx-auto w-full max-w-[1240px] px-4 pt-3 pb-12 sm:px-8 sm:pt-5 sm:pb-16">
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 6 }}
@@ -325,13 +342,7 @@ function OpenRoles() {
  */
 function PublicNav() {
   const { user } = useAuth();
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const scrolled = useScrolled();
   const link = "whitespace-nowrap text-ink-2 transition-colors hover:text-ink";
   return (
     <>

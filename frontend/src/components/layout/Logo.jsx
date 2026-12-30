@@ -29,7 +29,7 @@ export function Wordmark({ className, tagline = false, size = 36 }) {
         </span>
       </span>
       {tagline && (
-        <span className="-mt-0.5 text-[max(10.5px,0.5em)] font-medium tracking-[0.01em] text-ink-3 [@media(hover:none)_and_(max-width:640px)]:hidden">
+        <span className="-mt-0.5 text-[max(10.5px,0.5em)] font-medium tracking-[0.01em] text-ink-3 max-sm:hidden">
           Hiring, end to end
         </span>
       )}
@@ -39,7 +39,7 @@ export function Wordmark({ className, tagline = false, size = 36 }) {
 
 /*
  * reveal: the icon stands alone and the wordmark slides out from behind it on hover or focus.
- * Touch screens can't hover, so there the wordmark always shows.
+ * Touch screens can't hover, and phones have room to spare, so there the wordmark always shows.
  */
 export function Logo({ to = "/", className, size = 36, reveal = false, tagline = reveal }) {
   return (
@@ -60,7 +60,7 @@ export function Logo({ to = "/", className, size = 36, reveal = false, tagline =
         <span
           className={clsx(
             "grid grid-cols-[0fr] transition-[grid-template-columns] duration-500 ease-[var(--ease-spring)]",
-            "group-hover/logo:grid-cols-[1fr] group-focus-visible/logo:grid-cols-[1fr] [@media(hover:none)]:grid-cols-[1fr]",
+            "group-hover/logo:grid-cols-[1fr] group-focus-visible/logo:grid-cols-[1fr] [@media(hover:none)]:grid-cols-[1fr] max-sm:grid-cols-[1fr]",
           )}
         >
           <span className="overflow-hidden">
@@ -72,6 +72,7 @@ export function Logo({ to = "/", className, size = 36, reveal = false, tagline =
                 "group-hover/logo:translate-x-0 group-hover/logo:opacity-100 group-hover/logo:blur-none",
                 "group-focus-visible/logo:translate-x-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:blur-none",
                 "[@media(hover:none)]:translate-x-0 [@media(hover:none)]:opacity-100 [@media(hover:none)]:blur-none",
+                "max-sm:translate-x-0 max-sm:opacity-100 max-sm:blur-none",
               )}
             />
           </span>

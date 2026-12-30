@@ -32,7 +32,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
-import { date, dateTime, money, ROUND_TYPE } from "@/lib/format";
+import { date, dateTime, money, roundTypeIfNew } from "@/lib/format";
 
 function windowText(round) {
   if (!round.opens_at) return null;
@@ -172,6 +172,13 @@ function Timeline({ application }) {
         const last = i === application.rounds.length - 1;
         const locked = round.status === "locked";
         const done = round.status === "qualified";
+        const now = Date.now();
+        const openNow =
+          isAssessment(round) &&
+          round.status === "invited" &&
+          round.round_status === "open" &&
+          (!round.opens_at || new Date(round.opens_at).getTime() <= now) &&
+          (!round.closes_at || new Date(round.closes_at).getTime() > now);
         return (
           <li key={round.id} className="relative flex gap-5 pb-8 last:pb-0">
             {!last && (
@@ -194,11 +201,18 @@ function Timeline({ application }) {
             <div className="min-w-0 flex-1 pt-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={clsx("text-headline", locked && "text-ink-2")}>{round.title}</span>
-                <Badge tone={PROGRESS_TONE[round.status]}>{round.label}</Badge>
+                {openNow ? (
+                  <Badge tone="accent" dot>
+                    Open now
+                  </Badge>
+                ) : (
+                  <Badge tone={PROGRESS_TONE[round.status]}>{round.label}</Badge>
+                )}
               </div>
               <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-ink-2">
                 <span>
-                  Round {round.order} · {ROUND_TYPE[round.round_type]}
+                  Round {round.order}
+                  {roundTypeIfNew(round) && ` · ${roundTypeIfNew(round)}`}
                 </span>
                 {isAssessment(round) && (
                   <span className="flex items-center gap-1">
@@ -352,13 +366,6 @@ export default function CandidateApplicationDetail() {
         </div>
 
         <aside className="space-y-6">
-          <Card className="p-6">
-            <h3 className="text-headline">How results work</h3>
-            <p className="mt-2 text-[14px] text-ink-2">
-              After each round closes, the team reviews everyone's results and applies its cutoff. You'll see
-              <b className="text-ink"> Qualified</b> or <b className="text-ink">Not qualified</b> here and by email.
-            </p>
-          </Card>
           {(answers.length > 0 || a.cover_note) && (
             <Card className="p-6">
               <h3 className="text-headline">Your application</h3>
@@ -373,7 +380,9 @@ export default function CandidateApplicationDetail() {
                           ? value
                             ? "Yes"
                             : "No"
-                          : String(value)}
+                          : /^\d{5,}(\.\d+)?$/.test(String(value))
+                            ? Number(value).toLocaleString("en-IN")
+                            : String(value)}
                     </dd>
                   </div>
                 ))}

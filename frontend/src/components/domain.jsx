@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Bookmark, Brain, Clock, Code2, ListChecks, MapPin, MonitorPlay, Users, Wallet } from "lucide-react";
+import { ArrowRight, Bookmark, Brain, Code2, ListChecks, MonitorPlay, Users } from "lucide-react";
 
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ export function StatusBadge({ status, className }) {
   );
 }
 
-const ROUND_ICON = {
+export const ROUND_ICON = {
   aptitude: <Brain />,
   mcq: <ListChecks />,
   coding: <Code2 />,
@@ -68,32 +68,17 @@ export function RoundIcon({ type, size = 36, className }) {
   );
 }
 
+/** "Chennai · Hybrid · Full-time": the location is dropped when it only repeats the work mode. */
+export function jobPlace(job) {
+  const place = job.location && job.location.toLowerCase() !== job.work_mode ? job.location : null;
+  return [place, WORK_MODE[job.work_mode], EMPLOYMENT[job.employment_type]].filter(Boolean).join(" · ");
+}
+
 export function JobFacts({ job, className }) {
-  const salary = job.show_salary ? salaryRange(job) : null;
   return (
-    <div
-      className={clsx(
-        "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-2 [&_svg]:size-3.5 [&_svg]:text-ink-3",
-        className,
-      )}
-    >
-      {job.location && (
-        <span className="flex items-center gap-1.5">
-          <MapPin />
-          {job.location}
-        </span>
-      )}
-      <span className="flex items-center gap-1.5">
-        <Clock />
-        {EMPLOYMENT[job.employment_type]} · {WORK_MODE[job.work_mode]}
-      </span>
-      {salary && (
-        <span className="flex items-center gap-1.5">
-          <Wallet />
-          {salary}
-        </span>
-      )}
-      <span>{experienceRange(job.experience_min, job.experience_max)}</span>
+    <div className={clsx("text-[14px] text-ink-2", className)}>
+      {jobPlace(job)}
+      <span className="text-ink-3"> · {experienceRange(job.experience_min, job.experience_max)}</span>
     </div>
   );
 }
@@ -114,30 +99,19 @@ export function JobCard({ job, className }) {
   const { user } = useAuth();
   const save = useSaveJob();
   const closingSoon = new Date(job.deadline).getTime() - Date.now() < 3 * 86_400_000;
+  const salary = job.show_salary ? salaryRange(job) : null;
   return (
-    <Card
-      className={clsx(
-        "group relative flex flex-col p-6 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-float",
-        className,
-      )}
-    >
-      <div className="flex items-start gap-4">
-        <OrgLogo name={job.company.name} src={job.company.logo} size={48} />
-        <div className="min-w-0 flex-1">
-          <Link
-            to={`/jobs/${job.slug}`}
-            className="block text-[17px] font-semibold leading-6 tracking-[-0.015em] after:absolute after:inset-0"
-          >
-            {job.title}
-          </Link>
-          <div className="mt-0.5 text-[14px] text-ink-2">{job.company.name}</div>
-        </div>
+    <Card className={clsx("card-lift group relative flex flex-col p-6", className)}>
+      <div className="flex items-center gap-3">
+        <OrgLogo name={job.company.name} src={job.company.logo} size={40} />
+        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink-2">{job.company.name}</span>
+        {job.has_applied && <Badge tone="success">Applied</Badge>}
         {user?.role === "candidate" && (
           <button
             type="button"
             onClick={() => save.mutate(job.slug)}
             className={clsx(
-              "relative z-10 grid size-9 place-items-center rounded-full transition-colors hover:bg-fill",
+              "relative z-10 -mr-2 grid size-9 place-items-center rounded-full transition-colors hover:bg-fill",
               job.is_saved ? "text-accent" : "text-ink-3",
             )}
             aria-label={job.is_saved ? "Remove from saved" : "Save job"}
@@ -146,22 +120,27 @@ export function JobCard({ job, className }) {
           </button>
         )}
       </div>
-      <JobFacts job={job} className="mt-4" />
+      <Link
+        to={`/jobs/${job.slug}`}
+        className="mt-4 block text-[20px] leading-[1.2] font-bold tracking-[-0.022em] text-balance after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none"
+      >
+        {job.title}
+      </Link>
+      <JobFacts job={job} className="mt-1.5" />
+      {salary && <div className="mt-3 text-[15px] font-semibold tabular-nums">{salary}</div>}
       {job.skills.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-1.5">
-          {job.skills.slice(0, 5).map((s) => (
-            <span key={s} className="rounded-full bg-fill px-2.5 py-1 text-[12px] text-ink-2">
+          {job.skills.slice(0, 3).map((s) => (
+            <span key={s} className="rounded-full bg-fill px-2.5 py-1 text-[12.5px] text-ink-2">
               {s}
             </span>
           ))}
-          {job.skills.length > 5 && <span className="px-1 py-1 text-[12px] text-ink-3">+{job.skills.length - 5}</span>}
+          {job.skills.length > 3 && <span className="py-1 pl-0.5 text-[12.5px] text-ink-3">+{job.skills.length - 3}</span>}
         </div>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-5 text-[13px]">
-        <span className={clsx(closingSoon ? "font-medium text-warning" : "text-ink-3")}>
-          {untilDeadline(job.deadline)}
-        </span>
-        <span className="flex items-center gap-2">{job.has_applied && <Badge tone="success">Applied</Badge>}</span>
+      <div className="mt-auto flex items-center gap-2 pt-6 text-[13px]">
+        <span className={clsx(closingSoon ? "font-medium text-warning" : "text-ink-2")}>{untilDeadline(job.deadline)}</span>
+        <ArrowRight className="ml-auto size-4 -translate-x-1 text-accent opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
       </div>
     </Card>
   );

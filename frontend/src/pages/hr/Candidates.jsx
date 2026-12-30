@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { StatusBadge, useTitle } from "@/components/domain";
-import { Avatar, Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, FilterSelect, PageHeader, SearchField, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { ago, APPLICATION_STATUS } from "@/lib/format";
 
@@ -54,14 +54,9 @@ export default function HrCandidates() {
     <>
       <PageHeader title="Candidates" />
 
-      <div className="mb-6 grid gap-3 md:grid-cols-[1fr_260px_220px]">
-        <Input
-          label="Search by name or email"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          leading={<Search className="size-[18px]" />}
-        />
-        <Select
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <SearchField value={search} onChange={setSearch} placeholder="Search name or email" className="w-full sm:w-72" />
+        <FilterSelect
           label="Job"
           value={job}
           onChange={(v) => set("job", String(v))}
@@ -70,7 +65,7 @@ export default function HrCandidates() {
             ...(jobs.data?.results ?? []).map((j) => ({ value: String(j.id), label: j.title })),
           ]}
         />
-        <Select
+        <FilterSelect
           label="Status"
           value={status}
           onChange={(v) => set("status", v)}
@@ -79,6 +74,9 @@ export default function HrCandidates() {
             ...Object.keys(APPLICATION_STATUS).map((s) => ({ value: s, label: APPLICATION_STATUS[s].label })),
           ]}
         />
+        {list.data && (
+          <span className="ml-auto text-[14px] text-ink-2 tabular-nums max-sm:hidden">{list.data.count} people</span>
+        )}
       </div>
 
       <Card className="overflow-hidden">
@@ -113,7 +111,7 @@ export default function HrCandidates() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left">
               <thead>
-                <tr className="border-b border-hairline text-[12px] font-medium uppercase tracking-wide text-ink-3">
+                <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
                   <th className="px-6 py-3 font-medium">Candidate</th>
                   <th className="px-3 py-3 font-medium">Stage</th>
                   <th className="px-3 py-3 font-medium">Latest score</th>

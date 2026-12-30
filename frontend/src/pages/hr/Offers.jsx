@@ -80,7 +80,7 @@ export default function HrOffers() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left">
               <thead>
-                <tr className="border-b border-hairline text-[12px] uppercase tracking-wide text-ink-3">
+                <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
                   <th className="px-6 py-3 font-medium">Candidate</th>
                   <th className="px-3 py-3 font-medium">CTC</th>
                   <th className="px-3 py-3 font-medium">Joining</th>

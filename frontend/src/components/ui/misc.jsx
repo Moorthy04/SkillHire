@@ -367,7 +367,7 @@ export function FileDrop({ label, hint, accept, file, existing, onFile, error, c
   const [over, setOver] = useState(false);
   const name = file?.name ?? (existing ? decodeURIComponent(existing.split("/").pop() ?? "") : "");
   return (
-    <div className={className}>
+    <div className={clsx("@container", className)}>
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -381,7 +381,7 @@ export function FileDrop({ label, hint, accept, file, existing, onFile, error, c
           if (f) onFile(f);
         }}
         className={clsx(
-          "flex items-center gap-4 rounded-field border border-dashed px-4 py-4 transition-colors",
+          "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-field border border-dashed px-4 py-4 transition-colors",
           error ? "border-danger" : over ? "border-accent bg-accent-soft" : "border-field/60",
         )}
       >
@@ -403,33 +403,35 @@ export function FileDrop({ label, hint, accept, file, existing, onFile, error, c
               : (hint ?? "Drag a file here or browse")}
           </div>
         </div>
-        {existing && !file && (
-          <a
-            href={existing}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[14px] font-medium text-accent hover:underline"
-          >
-            View
-          </a>
-        )}
-        {file && (
+        <div className="ml-auto flex items-center gap-3 @max-sm:basis-full @max-sm:justify-end">
+          {existing && !file && (
+            <a
+              href={existing}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[14px] font-medium text-accent hover:underline"
+            >
+              View
+            </a>
+          )}
+          {file && (
+            <button
+              type="button"
+              onClick={() => onFile(null)}
+              className="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-fill"
+              aria-label="Remove file"
+            >
+              <X className="size-4" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => onFile(null)}
-            className="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-fill"
-            aria-label="Remove file"
+            onClick={() => input.current?.click()}
+            className="rounded-full bg-fill px-4 py-1.5 text-[14px] font-medium hover:bg-fill-2"
           >
-            <X className="size-4" />
+            {name ? "Replace" : "Browse"}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="rounded-full bg-fill px-4 py-1.5 text-[14px] font-medium hover:bg-fill-2"
-        >
-          {name ? "Replace" : "Browse"}
-        </button>
+        </div>
         <input
           ref={input}
           type="file"

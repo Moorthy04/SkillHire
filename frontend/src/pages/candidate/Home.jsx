@@ -1,9 +1,11 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Briefcase, CalendarClock, PlayCircle, Sparkles } from "lucide-react";
+import clsx from "clsx";
+import { Briefcase, ChevronRight, PlayCircle, Sparkles, Video } from "lucide-react";
+import { motion } from "motion/react";
 import { Link } from "react-router";
 
 import { ACTIVE, isAssessment, StageStepper } from "@/components/candidate/shared";
-import { JobCard, JobCardSkeleton, RoundIcon, StatusBadge, useTitle } from "@/components/domain";
+import { JobCard, JobCardSkeleton, ROUND_ICON, RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import { ButtonLink, Card, EmptyState, OrgLogo, ProgressRing, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
@@ -36,38 +38,122 @@ function sortTime(round) {
   return new Date(round.session?.scheduled_at ?? round.closes_at ?? round.opens_at ?? Date.now()).getTime();
 }
 
-function NextStepCard({ step }) {
+/* Apple Store-style colour cards, one tint per kind of round. */
+const TINT = {
+  aptitude: "from-[#f1e9ff] to-[#e3dcff] text-[#3b1f66] dark:from-[#2b2140] dark:to-[#211b38] dark:text-[#eadcff]",
+  mcq: "from-[#e4f0ff] to-[#d6e6ff] text-[#0b3a75] dark:from-[#16263d] dark:to-[#121e33] dark:text-[#d7e8ff]",
+  coding: "from-[#e2f7e9] to-[#d2f0dd] text-[#0d4a25] dark:from-[#14301f] dark:to-[#10261a] dark:text-[#d2f5df]",
+  live_practical: "from-[#fff0dc] to-[#ffe4c4] text-[#6b3500] dark:from-[#3a2914] dark:to-[#2e2010] dark:text-[#ffe6c7]",
+  interview: "from-[#ffe6ee] to-[#ffd6e2] text-[#6e1233] dark:from-[#3a1824] dark:to-[#2e131d] dark:text-[#ffd9e5]",
+};
+
+const GLYPH = {
+  aptitude: "from-[#c77dff] to-[#7b3fe4]",
+  mcq: "from-[#5ac8fa] to-[#0a6cff]",
+  coding: "from-[#4cd964] to-[#16a34a]",
+  live_practical: "from-[#ffb340] to-[#ff7a00]",
+  interview: "from-[#ff7aa2] to-[#e8335f]",
+};
+
+function stepLink(step) {
   const { application, round } = step;
   const test = isAssessment(round);
   const resume = round.attempt?.status === "in_progress";
-  const href = test
-    ? `/test/${application.id}/${round.id}`
-    : round.session
-      ? `/session/${round.session.id}`
-      : `/applications/${application.id}`;
-  const ready = test ? resume || !round.start_blocker : !!round.session?.can_join;
+  return {
+    test,
+    resume,
+    href: test
+      ? `/test/${application.id}/${round.id}`
+      : round.session
+        ? `/session/${round.session.id}`
+        : `/applications/${application.id}`,
+    ready: test ? resume || !round.start_blocker : !!round.session?.can_join,
+  };
+}
+
+function when(round) {
+  const test = isAssessment(round);
+  if (test) {
+    if (round.attempt?.status === "in_progress") return "In progress. Pick up where you left off.";
+    return round.start_blocker ?? `${round.duration_minutes} minutes · closes ${dateTime(round.closes_at)}`;
+  }
+  return `${dateTime(round.session?.scheduled_at)} · ${round.session?.duration_minutes} min${
+    round.session?.interviewer ? ` with ${round.session.interviewer}` : ""
+  }`;
+}
+
+/** The one thing to do next, as a big colour card. */
+function NextHero({ step }) {
+  const { application, round } = step;
+  const { test, resume, href, ready } = stepLink(step);
   return (
-    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-      <RoundIcon type={round.round_type} size={48} />
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", bounce: 0, duration: 0.7 }}
+      className={clsx(
+        "relative isolate overflow-hidden rounded-sheet bg-gradient-to-br p-7 sm:p-10",
+        TINT[round.round_type],
+      )}
+    >
+      <span
+        aria-hidden
+        className={clsx(
+          "pointer-events-none absolute top-1/2 right-[7%] grid size-40 -translate-y-1/2 rotate-[-8deg] place-items-center rounded-[44px] bg-gradient-to-br text-white max-md:hidden [&>svg]:size-[72px] [&>svg]:stroke-[1.75]",
+          "shadow-[inset_0_1.5px_0_rgb(255_255_255/0.45),inset_0_-8px_18px_rgb(0_0_0/0.12),0_30px_60px_-20px_rgb(0_0_0/0.35)]",
+          GLYPH[round.round_type],
+        )}
+      >
+        <span className="absolute inset-x-5 top-2 h-12 rounded-[30px] bg-gradient-to-b from-white/45 to-transparent" />
+        {ROUND_ICON[round.round_type]}
+      </span>
+      <div className="text-[13px] font-semibold tracking-[0.02em] opacity-70">
+        Up next · Round {round.order}
+      </div>
+      <h2 className="mt-2 text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em]">{round.title}</h2>
+      <p className="mt-2 text-[17px] font-medium opacity-80">
+        {application.job.company.name} · {application.job.title}
+      </p>
+      <p className="mt-1 max-w-lg text-[15px] opacity-70">{when(round)}</p>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        {ready ? (
+          <ButtonLink
+            to={href}
+            size="lg"
+            icon={test ? <PlayCircle className="size-[18px]" /> : <Video className="size-[18px]" />}
+          >
+            {test ? (resume ? "Resume test" : "Start test") : "Join"}
+          </ButtonLink>
+        ) : null}
+        <Link
+          to={`/applications/${application.id}`}
+          className="flex h-11 items-center gap-1 rounded-full px-4 text-[15px] font-medium opacity-80 transition-[opacity,background-color] hover:bg-white/40 hover:opacity-100 dark:hover:bg-white/10"
+        >
+          Details <ChevronRight className="size-4" />
+        </Link>
+      </div>
+    </motion.div>
+  );
+}
+
+function NextStepCard({ step }) {
+  const { application, round } = step;
+  const { test, resume, href, ready } = stepLink(step);
+  return (
+    <Card className="flex items-center gap-4 p-4 pr-5">
+      <RoundIcon type={round.round_type} size={44} />
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] text-ink-2">
-          {application.job.company.name} · {application.job.title}
-        </div>
-        <div className="text-headline mt-0.5">{round.title}</div>
-        <div className="mt-1 text-[13px] text-ink-2">
-          {test
-            ? resume
-              ? "In progress — pick up where you left off"
-              : (round.start_blocker ?? `${round.duration_minutes} min · closes ${dateTime(round.closes_at)}`)
-            : `${dateTime(round.session?.scheduled_at)} · ${round.session?.duration_minutes} min${round.session?.interviewer ? ` with ${round.session.interviewer}` : ""}`}
+        <div className="truncate text-headline">{round.title}</div>
+        <div className="truncate text-[13px] text-ink-2">
+          {application.job.title} · {when(round)}
         </div>
       </div>
       {ready ? (
-        <ButtonLink to={href} icon={test ? <PlayCircle className="size-4" /> : <CalendarClock className="size-4" />}>
-          {test ? (resume ? "Resume" : "Start test") : "Join"}
+        <ButtonLink to={href} size="sm">
+          {test ? (resume ? "Resume" : "Start") : "Join"}
         </ButtonLink>
       ) : (
-        <ButtonLink to={`/applications/${application.id}`} variant="secondary">
+        <ButtonLink to={`/applications/${application.id}`} size="sm" variant="secondary">
           Details
         </ButtonLink>
       )}
@@ -104,40 +190,38 @@ export default function CandidateHome() {
     <div className="space-y-12">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-[15px] text-ink-2">{greeting()},</p>
-          <h1 className="text-title-1 mt-1">{user.first_name}.</h1>
+          <h1 className="text-title-1">
+            {greeting()}, {user.first_name}.
+          </h1>
           <p className="mt-2 text-[17px] text-ink-2">
             {steps.length
-              ? `You have ${steps.length === 1 ? "one thing" : `${steps.length} things`} waiting for you.`
+              ? `${steps.length === 1 ? "One thing" : `${steps.length} things`} waiting for you.`
               : active.length
-                ? "Your applications are moving. We'll let you know the moment anything changes."
+                ? "Your applications are moving. We'll tell you the moment anything changes."
                 : "Let's find your next role."}
           </p>
         </div>
         {completion < 100 && (
-          <Link
-            to="/profile"
-            className="card group flex items-center gap-4 p-4 pr-5 transition-shadow hover:shadow-float"
-          >
-            <ProgressRing value={completion}>{completion}%</ProgressRing>
+          <Link to="/profile" className="card card-lift group flex items-center gap-4 p-3 pr-5">
+            <ProgressRing value={completion} size={48}>
+              <span className="text-[12px]">{completion}%</span>
+            </ProgressRing>
             <div>
-              <div className="text-headline">Complete your profile</div>
-              <div className="text-[13px] text-ink-2">Recruiters see this first</div>
+              <div className="text-headline">Finish your profile</div>
+              <div className="text-[13px] text-ink-2">Recruiters see it first</div>
             </div>
-            <ArrowRight className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="size-4 text-ink-3 transition-transform group-hover:translate-x-0.5" />
           </Link>
         )}
       </header>
 
       <section>
-        <h2 className="text-title-3 mb-4">Up next</h2>
         {loadingSteps ? (
-          <div className="space-y-3">
-            <Skeleton className="h-24 rounded-card" />
-          </div>
+          <Skeleton className="h-[300px] !rounded-sheet" />
         ) : steps.length ? (
           <div className="space-y-3">
-            {steps.map((s) => (
+            <NextHero step={steps[0]} />
+            {steps.slice(1).map((s) => (
               <NextStepCard key={`${s.application.id}-${s.round.id}`} step={s} />
             ))}
           </div>
@@ -146,7 +230,7 @@ export default function CandidateHome() {
             <span className="grid size-11 place-items-center rounded-xl bg-fill text-ink-3">
               <Sparkles className="size-5" />
             </span>
-            Nothing to do right now. Tests and interviews will show up here when they open.
+            Nothing to do right now. Tests and interviews show up here when they open.
           </Card>
         )}
       </section>
@@ -171,7 +255,7 @@ export default function CandidateHome() {
               <Link
                 key={a.id}
                 to={`/applications/${a.id}`}
-                className="card block p-5 transition-shadow hover:shadow-float"
+                className="card card-lift block p-5"
               >
                 <div className="flex items-start gap-3">
                   <OrgLogo name={a.job.company.name} src={a.job.company.logo} size={40} />

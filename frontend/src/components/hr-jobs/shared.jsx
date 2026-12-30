@@ -84,7 +84,7 @@ export function Stepper({ steps, current, onSelect, reachable }) {
               disabled={!can}
               onClick={() => onSelect(i)}
               className={clsx(
-                "relative flex h-11 w-full items-center gap-2.5 rounded-xl px-3.5 text-[14px] font-medium transition-colors disabled:opacity-40",
+                "relative flex h-11 w-full items-center justify-center gap-2.5 rounded-xl px-3.5 text-[14px] font-medium transition-colors disabled:opacity-40",
                 active ? "text-ink" : "text-ink-2 hover:text-ink",
               )}
             >

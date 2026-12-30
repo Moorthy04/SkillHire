@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, ExternalLink, Search } from "lucide-react";
+import { Briefcase, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
 import { Table, TableSkeleton, Td } from "@/components/site/Table";
-import { Badge, Button, Card, EmptyState, Input, PageHeader, Segmented, useConfirm } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, SearchField, PageHeader, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { date } from "@/lib/format";
 
@@ -78,13 +78,7 @@ export default function AdminJobs() {
               { value: "all", label: "All" },
             ]}
           />
-          <Input
-            containerClassName="w-full sm:w-80"
-            label="Search title or company"
-            leading={<Search className="size-[18px]" />}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
+          <SearchField value={text} onChange={setText} placeholder="Search title or company" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
           <TableSkeleton cols={5} />

@@ -6,7 +6,7 @@ export function Table({ head, children, className }) {
     <div className={clsx("overflow-x-auto scrollbar-thin", className)}>
       <table className="w-full min-w-[720px] border-collapse text-left text-[14px]">
         <thead>
-          <tr className="border-b border-hairline text-[12px] font-medium uppercase tracking-[0.04em] text-ink-3">
+          <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
             {head.map((h, i) => (
               <th key={i} className="px-6 py-3 font-medium first:pl-6 last:pr-6 last:text-right">
                 {h}

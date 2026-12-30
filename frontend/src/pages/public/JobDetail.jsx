@@ -1,25 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Bookmark,
-  Building2,
-  CalendarClock,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Info,
-  Lock,
-  MapPin,
-  ShieldAlert,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CheckCircle2, Info, Lock, ShieldAlert } from "lucide-react";
 
 import { Link, useParams } from "react-router";
 
-import { RoundIcon, useSaveJob, useTitle } from "@/components/domain";
+import { jobPlace, RoundIcon, useSaveJob, useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
 import { Button, ButtonLink, Card, EmptyState, OrgLogo } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -29,29 +14,17 @@ import {
   EMPLOYMENT,
   experienceRange,
   plural,
-  ROUND_TYPE,
   salaryRange,
   untilDeadline,
   WORK_MODE,
+  roundTypeIfNew,
 } from "@/lib/format";
 
-function Fact({ icon, label, value }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-fill text-ink-2 [&>svg]:size-4">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <div className="text-[12px] text-ink-2">{label}</div>
-        <div className="text-[15px] font-medium">{value}</div>
-      </div>
-    </div>
-  );
-}
+const ASSESSMENT = new Set(["aptitude", "mcq", "coding"]);
 
 function Section({ title, children }) {
   return (
-    <section className="border-t border-hairline px-6 py-7 sm:px-8">
+    <section className="px-6 py-8 sm:px-9 [&+&]:border-t [&+&]:border-hairline">
       <h2 className="text-title-3">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
@@ -59,33 +32,55 @@ function Section({ title, children }) {
 }
 
 function Prose({ text }) {
-  return <div className="whitespace-pre-line text-[16px] leading-[1.65] text-ink-2">{text}</div>;
+  return <div className="text-[17px] leading-[1.6] whitespace-pre-line text-ink-2">{text}</div>;
+}
+
+/** Responsibilities come in one per line; show them as a list when they do. */
+function Bullets({ text }) {
+  const lines = text
+    .split("\n")
+    .map((l) => l.replace(/^[-•*]\s*/, "").trim())
+    .filter(Boolean);
+  if (lines.length < 2) return <Prose text={text} />;
+  return (
+    <ul className="space-y-2.5 text-[17px] leading-[1.5] text-ink-2">
+      {lines.map((l) => (
+        <li key={l} className="flex gap-3">
+          <span className="mt-[0.6em] size-1.5 shrink-0 rounded-full bg-ink-3" />
+          {l}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Spec({ label, children }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-3 text-[14px]">
+      <dt className="text-ink-2">{label}</dt>
+      <dd className="text-right font-medium">{children}</dd>
+    </div>
+  );
 }
 
 function ApplyPanel({ job }) {
   const { user } = useAuth();
   const save = useSaveJob();
   const closed = new Date(job.deadline).getTime() < Date.now();
+  const salary = job.show_salary ? salaryRange(job) : null;
+  const next = encodeURIComponent(`/jobs/${job.slug}/apply`);
   let body;
 
   if (!user) {
     body = (
       <>
-        <ButtonLink
-          to={`/login?next=${encodeURIComponent(`/jobs/${job.slug}/apply`)}`}
-          size="lg"
-          className="w-full"
-          iconRight={<ArrowRight className="size-[18px]" />}
-        >
-          Sign in to apply
+        <ButtonLink to={`/login?next=${next}`} size="lg" className="w-full" iconRight={<ArrowRight className="size-[18px]" />}>
+          Apply
         </ButtonLink>
         <p className="mt-3 text-center text-[13px] text-ink-2">
           New here?{" "}
-          <Link
-            to={`/register?role=candidate&next=${encodeURIComponent(`/jobs/${job.slug}/apply`)}`}
-            className="font-medium text-accent hover:underline"
-          >
-            Create a free account
+          <Link to={`/register?role=candidate&next=${next}`} className="font-medium text-accent hover:underline">
+            Create an account
           </Link>
         </p>
       </>
@@ -94,13 +89,13 @@ function ApplyPanel({ job }) {
     body = (
       <div className="flex gap-3 rounded-2xl bg-fill px-4 py-3 text-[14px] text-ink-2">
         <Info className="mt-0.5 size-4 shrink-0" />
-        You're signed in as a {user.role === "hr" ? "recruiter" : "admin"}. Only candidate accounts can apply.
+        Only candidate accounts can apply.
       </div>
     );
   } else if (job.has_applied && job.application_id) {
     body = (
       <>
-        <div className="mb-4 flex items-center gap-2 text-[15px] font-medium text-success">
+        <div className="mb-3 flex items-center justify-center gap-2 text-[15px] font-medium text-success">
           <CheckCircle2 className="size-5" /> You've applied
         </div>
         <ButtonLink to={`/applications/${job.application_id}`} size="lg" variant="secondary" className="w-full">
@@ -131,29 +126,28 @@ function ApplyPanel({ job }) {
     );
   } else {
     body = (
-      <>
-        <ButtonLink
-          to={`/jobs/${job.slug}/apply`}
-          size="lg"
-          className="w-full"
-          iconRight={<ArrowRight className="size-[18px]" />}
-        >
-          Apply now
-        </ButtonLink>
-      </>
+      <ButtonLink to={`/jobs/${job.slug}/apply`} size="lg" className="w-full" iconRight={<ArrowRight className="size-[18px]" />}>
+        Apply
+      </ButtonLink>
     );
   }
 
   return (
     <Card className="p-6">
-      <div className="flex items-center justify-between">
-        <span className={clsx("text-[13px] font-medium", closed ? "text-danger" : "text-ink-2")}>
-          {untilDeadline(job.deadline)}
-        </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[22px] leading-tight font-bold tracking-[-0.02em] tabular-nums">
+            {salary ?? "Salary not shown"}
+          </div>
+          <div className={clsx("mt-1 text-[13px] font-medium", closed ? "text-danger" : "text-ink-2")}>
+            {untilDeadline(job.deadline)}
+          </div>
+        </div>
         {user?.role === "candidate" && (
           <Button
             size="sm"
-            variant={job.is_saved ? "secondary" : "ghost"}
+            variant="ghost"
+            className="-mr-2"
             icon={<Bookmark className={clsx("size-4", job.is_saved && "fill-current text-accent")} />}
             onClick={() => save.mutate(job.slug)}
             loading={save.isPending}
@@ -162,38 +156,36 @@ function ApplyPanel({ job }) {
           </Button>
         )}
       </div>
-      <div className="mt-4">{body}</div>
-      <div className="mt-6 space-y-4 border-t border-hairline pt-5">
-        <Fact icon={<CalendarClock />} label="Apply by" value={date(job.deadline, "d MMMM yyyy, h:mm a")} />
-        <Fact icon={<Users />} label="Openings" value={plural(job.openings, "position")} />
-        {job.rounds.length > 0 && (
-          <Fact icon={<Clock />} label="Selection process" value={plural(job.rounds.length, "round")} />
-        )}
-      </div>
+      <div className="mt-5">{body}</div>
+      <dl className="mt-6 divide-y divide-hairline border-t border-hairline">
+        <Spec label="Location">{job.location || "Flexible"}</Spec>
+        <Spec label="Work">{WORK_MODE[job.work_mode]}</Spec>
+        <Spec label="Type">{EMPLOYMENT[job.employment_type]}</Spec>
+        <Spec label="Experience">{experienceRange(job.experience_min, job.experience_max)}</Spec>
+        <Spec label="Openings">{job.openings}</Spec>
+        <Spec label="Closes">{date(job.deadline, "d MMM yyyy")}</Spec>
+      </dl>
     </Card>
   );
 }
 
 function DetailSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <Card className="p-8">
-        <div className="flex gap-5">
-          <div className="skeleton size-16 rounded-2xl" />
-          <div className="flex-1 space-y-3">
-            <div className="skeleton h-6 w-2/3" />
-            <div className="skeleton h-4 w-1/3" />
-          </div>
-        </div>
-        <div className="mt-10 space-y-3">
+    <div>
+      <div className="flex items-center gap-4">
+        <div className="skeleton size-14 rounded-2xl" />
+        <div className="skeleton h-4 w-32" />
+      </div>
+      <div className="skeleton mt-6 h-12 w-2/3 max-w-xl" />
+      <div className="skeleton mt-4 h-4 w-72" />
+      <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_360px]">
+        <Card className="space-y-3 p-9">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton h-3" style={{ width: `${90 - i * 7}%` }} />
           ))}
-        </div>
-      </Card>
-      <Card className="h-64 p-6">
-        <div className="skeleton h-12 w-full rounded-full" />
-      </Card>
+        </Card>
+        <Card className="h-80 p-6" />
+      </div>
     </div>
   );
 }
@@ -226,123 +218,105 @@ export default function PublicJobDetail() {
     );
   }
 
-  const salary = job.show_salary ? salaryRange(job) : null;
-
   return (
     <div>
       <Link
         to="/jobs"
-        className="mb-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2 hover:text-ink"
+        className="mb-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
       >
-        <ArrowLeft className="size-4" /> All jobs
+        <ArrowLeft className="size-4" /> Jobs
       </Link>
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <Reveal y={12}>
-          <Card className="overflow-hidden">
-            <div className="relative px-6 pb-8 pt-8 sm:px-8">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_0%_0%,var(--accent-soft),transparent)]"
-              />
-              <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-                <OrgLogo name={job.company.name} src={job.company.logo} size={64} />
-                <div className="min-w-0">
-                  <div className="text-[15px] font-medium text-ink-2">{job.company.name}</div>
-                  <h1 className="mt-1 text-title-1">{job.title}</h1>
-                  {job.department && <div className="mt-1 text-[15px] text-ink-2">{job.department}</div>}
-                </div>
-              </div>
-              <div className="relative mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                <Fact icon={<MapPin />} label="Location" value={job.location || "Flexible"} />
-                <Fact
-                  icon={<Clock />}
-                  label="Type"
-                  value={`${EMPLOYMENT[job.employment_type]} · ${WORK_MODE[job.work_mode]}`}
-                />
-                <Fact icon={<Wallet />} label="Compensation" value={salary ?? "Not disclosed"} />
-                <Fact
-                  icon={<Building2 />}
-                  label="Experience"
-                  value={experienceRange(job.experience_min, job.experience_max)}
-                />
-              </div>
-            </div>
 
-            <Section title="About the role">
+      <Reveal y={10}>
+        <header className="mb-10">
+          <div className="flex items-center gap-3">
+            <OrgLogo name={job.company.name} src={job.company.logo} size={44} />
+            <span className="text-[17px] font-medium text-ink-2">
+              {job.company.name}
+              {job.department && <span className="text-ink-3"> · {job.department}</span>}
+            </span>
+          </div>
+          <h1 className="text-display mt-5 max-w-4xl text-balance">{job.title}</h1>
+          <p className="mt-4 text-[19px] text-ink-2">{jobPlace(job)}</p>
+          {job.skills.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {job.skills.map((s) => (
+                <span key={s} className="rounded-full bg-surface px-3.5 py-1.5 text-[14px] shadow-card dark:bg-elevated">
+                  {s}
+                </span>
+              ))}
+            </div>
+          )}
+        </header>
+      </Reveal>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <Reveal y={12} delay={0.05}>
+          <Card className="overflow-hidden">
+            <Section title="The role">
               <Prose text={job.description} />
             </Section>
             {job.responsibilities && (
               <Section title="What you'll do">
-                <Prose text={job.responsibilities} />
-              </Section>
-            )}
-            {job.skills.length > 0 && (
-              <Section title="Skills">
-                <div className="flex flex-wrap gap-2">
-                  {job.skills.map((s) => (
-                    <span key={s} className="rounded-full bg-fill px-3.5 py-1.5 text-[14px]">
-                      {s}
-                    </span>
-                  ))}
-                </div>
+                <Bullets text={job.responsibilities} />
               </Section>
             )}
             {job.rounds.length > 0 && (
-              <Section title="How you'll be assessed">
-                <ol className="relative space-y-0">
-                  {job.rounds.map((r, i) => (
-                    <li key={r.id} className="relative flex gap-4 pb-6 last:pb-0">
-                      {i < job.rounds.length - 1 && (
-                        <span
-                          aria-hidden
-                          className="absolute left-[19px] top-11 h-[calc(100%-36px)] w-px bg-hairline"
-                        />
-                      )}
-                      <RoundIcon type={r.round_type} size={40} />
-                      <div className="min-w-0 pt-0.5">
-                        <div className="text-[13px] text-ink-3">Round {r.order}</div>
-                        <div className="text-[16px] font-semibold">{r.title}</div>
-                        <div className="text-[14px] text-ink-2">
-                          {ROUND_TYPE[r.round_type]}
-                          {["aptitude", "mcq", "coding"].includes(r.round_type)
-                            ? ` · ${r.duration_minutes} min, proctored`
-                            : " · on a video call"}
+              <Section title={`How you're assessed · ${plural(job.rounds.length, "round")}`}>
+                <ol>
+                  {job.rounds.map((r, i) => {
+                    const type = roundTypeIfNew(r);
+                    return (
+                      <li key={r.id} className="relative flex gap-4 pb-6 last:pb-0">
+                        {i < job.rounds.length - 1 && (
+                          <span aria-hidden className="absolute top-12 left-[19px] h-[calc(100%-52px)] w-[2px] rounded-full bg-fill-2" />
+                        )}
+                        <RoundIcon type={r.round_type} size={40} />
+                        <div className="min-w-0 flex-1 pt-0.5">
+                          <div className="text-[16px] font-semibold">
+                            <span className="mr-1.5 text-ink-3 tabular-nums">{r.order}</span>
+                            {r.title}
+                          </div>
+                          <div className="mt-0.5 text-[14px] text-ink-2">
+                            {type && `${type} · `}
+                            {ASSESSMENT.has(r.round_type) ? `${r.duration_minutes} min, proctored` : "Video call"}
+                          </div>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ol>
-                <p className="mt-6 flex items-start gap-2 rounded-2xl bg-fill px-4 py-3 text-[13px] text-ink-2">
+                <p className="mt-6 flex items-start gap-2.5 rounded-2xl bg-fill/70 px-4 py-3 text-[14px] text-ink-2">
                   <Info className="mt-0.5 size-4 shrink-0" />
-                  Each round has a cutoff. You'll hear whether you qualified before the next one opens.
+                  Each round has a cutoff. You'll know if you're through before the next one opens.
                 </p>
               </Section>
             )}
-            <Section title={`About ${job.company.name}`}>
+            <Section title={job.company.name}>
               {job.company.about ? (
                 <Prose text={job.company.about} />
               ) : (
-                <p className="text-[15px] text-ink-3">The company hasn't added a description yet.</p>
+                <p className="text-[15px] text-ink-3">No description yet.</p>
               )}
-              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-2">
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-ink-2">
                 {job.company.industry && <span>{job.company.industry}</span>}
-                {job.company.size && <span>{job.company.size} employees</span>}
+                {job.company.size && <span>{job.company.size} people</span>}
                 {job.company.city && <span>{job.company.city}</span>}
                 {job.company.website && (
                   <a
                     href={job.company.website}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                    className="inline-flex items-center gap-0.5 font-medium text-accent hover:underline"
                   >
-                    Website <ExternalLink className="size-3.5" />
+                    Website <ArrowUpRight className="size-3.5" />
                   </a>
                 )}
               </div>
             </Section>
           </Card>
         </Reveal>
-        <div className="lg:sticky lg:top-24">
+        <div className="lg:sticky lg:top-28">
           <ApplyPanel job={job} />
         </div>
       </div>

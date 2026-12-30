@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, Check, ChevronRight, ExternalLink, Search, X } from "lucide-react";
+import { Building2, Check, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,7 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
-  Input,
+  SearchField,
   KeyValue,
   Modal,
   OrgLogo,
@@ -123,13 +123,7 @@ export function CompanyReview() {
               { value: "all", label: "All" },
             ]}
           />
-          <Input
-            containerClassName="w-full sm:w-80"
-            label="Search name, domain or city"
-            leading={<Search className="size-[18px]" />}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
+          <SearchField value={text} onChange={setText} placeholder="Search name, domain or city" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
           <TableSkeleton cols={4} />

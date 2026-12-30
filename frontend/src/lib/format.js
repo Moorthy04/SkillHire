@@ -124,3 +124,9 @@ export const APPLICATION_STATUS = {
   offer_declined: { label: "Offer declined", tone: "neutral" },
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 };
+
+/** The round's type, or null when its title already says it ("Aptitude test" is an aptitude round). */
+export function roundTypeIfNew(round) {
+  const type = ROUND_TYPE[round.round_type];
+  return round.title.toLowerCase().includes(type.toLowerCase().split(" ")[0]) ? null : type;
+}

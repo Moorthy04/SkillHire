@@ -7,7 +7,7 @@
  * The notch is a real <legend> gap in a <fieldset>, so it works on any background, including glass.
  */
 import clsx from "clsx";
-import { AlertCircle, ChevronDown, Eye, EyeOff, X } from "lucide-react";
+import { AlertCircle, ChevronDown, Eye, EyeOff, Search, X } from "lucide-react";
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -28,7 +28,7 @@ export function FieldShell({
 }) {
   const tone = error ? "error" : focused ? "focus" : "rest";
   return (
-    <div className={clsx("w-full", className)}>
+    <div className={clsx(!/(^|\s)w-/.test(className ?? "") && "w-full", className)}>
       <div
         className={clsx(
           "group relative flex rounded-field transition-opacity",
@@ -123,7 +123,9 @@ function hasValue(v) {
   return v !== undefined && v !== null && String(v) !== "";
 }
 
-const ALWAYS_FLOAT = new Set(["date", "datetime-local", "time", "month", "file"]);
+const ALWAYS_FLOAT = new Set(["file"]);
+/* Empty date pickers would show the browser's "dd/mm/yyyy" mask under the label; hide it until focus. */
+const DATE_LIKE = new Set(["date", "datetime-local", "time", "month", "week"]);
 
 export const Input = forwardRef(function Input(
   {
@@ -199,7 +201,13 @@ export const Input = forwardRef(function Input(
         aria-invalid={!!error}
         required={required}
         disabled={disabled}
-        className={clsx(inputBase, leading && "pl-3", (trailing || isPassword) && "pr-1", className)}
+        className={clsx(
+          inputBase,
+          leading && "pl-3",
+          (trailing || isPassword) && "pr-1",
+          DATE_LIKE.has(type) && !floated && "text-transparent",
+          className,
+        )}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -528,5 +536,47 @@ export function TagInput({
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * A toolbar search pill, like the one in Finder or the App Store: filled, no outline, the magnifier
+ * leading and a clear button once there's text. Form fields stay outlined; this is for filtering lists.
+ */
+export function SearchField({ value, onChange, placeholder = "Search", className, autoFocus }) {
+  const ref = useRef(null);
+  return (
+    <label
+      className={clsx(
+        "group/search relative flex h-9 items-center rounded-full bg-fill transition-[background-color,box-shadow] duration-200 focus-within:bg-surface focus-within:shadow-[0_0_0_1px_var(--accent),var(--shadow-focus)] dark:focus-within:bg-elevated",
+        className,
+      )}
+    >
+      <Search className="pointer-events-none absolute left-3 size-4 text-ink-3" strokeWidth={2.25} />
+      <input
+        ref={ref}
+        type="search"
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && value && (e.preventDefault(), onChange(""))}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="h-full w-full min-w-0 bg-transparent pr-8 pl-9 text-[14px] text-ink outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange("");
+            ref.current?.focus();
+          }}
+          className="absolute right-2 grid size-5 place-items-center rounded-full bg-ink-3/60 text-surface transition-colors hover:bg-ink-2"
+          aria-label="Clear search"
+        >
+          <X className="size-3" strokeWidth={3} />
+        </button>
+      )}
+    </label>
   );
 }
