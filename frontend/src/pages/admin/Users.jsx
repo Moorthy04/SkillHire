@@ -118,7 +118,8 @@ export default function AdminUsers() {
                     {u.role !== "super_admin" && (
                       <Button
                         size="sm"
-                        variant={u.is_active ? "danger-soft" : "secondary"}
+                        variant="ghost"
+                        className={u.is_active ? "text-ink-2 hover:!bg-danger-soft hover:text-danger" : undefined}
                         onClick={() => onToggle(u)}
                         loading={toggle.isPending && toggle.variables === u.id}
                       >

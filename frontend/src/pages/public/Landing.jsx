@@ -57,6 +57,7 @@ const BOARD = [
     title: "Applied",
     count: 48,
     tone: "bg-[#8e8e93]",
+    tint: "bg-[#767680]/[0.08]",
     cards: [
       { name: "Aisha Khan", note: "Résumé · 3 yrs Python" },
       { name: "Rahul Verma", note: "Résumé · Fresher" },
@@ -65,7 +66,8 @@ const BOARD = [
   {
     title: "Aptitude",
     count: 31,
-    tone: "bg-[#0a84ff]",
+    tone: "bg-[#bf5af2]",
+    tint: "bg-[#bf5af2]/[0.1]",
     cards: [
       { name: "Meera Iyer", score: 92, note: "Submitted · 0 flags" },
       { name: "Joel Thomas", score: 81, note: "Submitted · 1 flag", flag: true },
@@ -74,7 +76,8 @@ const BOARD = [
   {
     title: "Coding",
     count: 12,
-    tone: "bg-[#5e5ce6]",
+    tone: "bg-[#30d158]",
+    tint: "bg-[#30d158]/[0.1]",
     cards: [
       { name: "Sana Mirza", score: 100, note: "10 of 10 tests passed" },
       { name: "Kiran Rao", score: 70, note: "7 of 10 tests passed" },
@@ -83,13 +86,15 @@ const BOARD = [
   {
     title: "Live practical",
     count: 5,
-    tone: "bg-[#bf5af2]",
+    tone: "bg-[#ff9f0a]",
+    tint: "bg-[#ff9f0a]/[0.12]",
     cards: [{ name: "Neha Gupta", note: "Today · 3:30 PM", live: true }],
   },
   {
     title: "Offer",
     count: 2,
-    tone: "bg-[#30d158]",
+    tone: "bg-[#0a84ff]",
+    tint: "bg-[#0a84ff]/[0.09]",
     cards: [{ name: "Arjun Mehta", note: "Accepted", offer: true }],
   },
 ];
@@ -166,17 +171,27 @@ function ProductPreview() {
           </div>
           <div className="grid grid-cols-2 gap-3 overflow-hidden px-5 pt-5 pb-7 [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:grid-cols-3 sm:px-7 lg:grid-cols-5">
             {BOARD.map((col, ci) => (
-              <div key={col.title} className={clsx("min-w-0", ci > 1 && "hidden sm:block", ci > 2 && "sm:hidden lg:block")}>
-                <div className="mb-2.5 flex items-center gap-2 px-1 text-[12px] font-semibold text-[#1d1d1f]">
+              <div
+                key={col.title}
+                className={clsx(
+                  "min-w-0 rounded-[18px] p-1.5",
+                  col.tint,
+                  ci > 1 && "hidden sm:block",
+                  ci > 2 && "sm:hidden lg:block",
+                )}
+              >
+                <div className="mb-1.5 flex h-7 items-center gap-2 px-1.5 text-[12px] font-semibold text-[#1d1d1f]">
                   <span className={clsx("size-2 rounded-full", col.tone)} />
                   {col.title}
-                  <span className="ml-auto font-medium text-[#86868b] tabular-nums">{col.count}</span>
+                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-[11px] font-semibold text-[#6e6e73] tabular-nums shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
+                    {col.count}
+                  </span>
                 </div>
-                <div className="space-y-2.5">
+                <div className="space-y-1.5">
                   {col.cards.map((c, i) => (
                     <BoardCard key={c.name} card={c} delay={0.35 + ci * 0.08 + i * 0.05} />
                   ))}
-                  <div className="h-14 rounded-2xl border border-dashed border-black/10" />
+                  <div className="h-12 rounded-[14px] border border-dashed border-black/10" />
                 </div>
               </div>
             ))}

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Award, Briefcase, Building2, FileText, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { useTitle } from "@/components/domain";
-import { ButtonLink, Card, CardHeader, PageHeader, ProgressBar, Skeleton, StatTile } from "@/components/ui";
+import { ButtonLink, Card, CardHeader, PageHeader, ProgressBar, Skeleton, StatStrip } from "@/components/ui";
 import { api } from "@/lib/api";
 
 const sum = (o = {}) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -39,58 +39,31 @@ export default function AdminOverview() {
     <div>
       <PageHeader title="Platform overview" />
       {pending > 0 && (
-        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-warning-soft to-transparent p-6">
-          <div>
-            <div className="text-title-3">
-              {pending} {pending === 1 ? "company is" : "companies are"} waiting for verification
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5 pl-6">
+          <div className="flex items-center gap-3">
+            <span className="size-2 rounded-full bg-warning" />
+            <div className="text-headline">
+              {pending} {pending === 1 ? "company is" : "companies are"} waiting for review
             </div>
-            <p className="mt-1 text-[14px] text-ink-2">They can't publish jobs until you review them.</p>
           </div>
           <ButtonLink to="/admin/companies" size="sm" iconRight={<ArrowRight className="size-4" />}>
-            Review companies
+            Review
           </ButtonLink>
         </Card>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {s ? (
-          <>
-            <StatTile
-              label="Users"
-              value={s.users}
-              hint={`+${s.new_users_this_week} this week`}
-              icon={<Users className="size-4" />}
-            />
-            <StatTile
-              label="Companies"
-              value={sum(s.companies)}
-              hint={`${s.companies.verified ?? 0} verified`}
-              icon={<Building2 className="size-4" />}
-              tone="violet"
-            />
-            <StatTile
-              label="Live jobs"
-              value={s.jobs.published ?? 0}
-              hint={`${sum(s.jobs)} in total`}
-              icon={<Briefcase className="size-4" />}
-            />
-            <StatTile
-              label="Applications"
-              value={s.applications}
-              icon={<FileText className="size-4" />}
-              tone="warning"
-            />
-            <StatTile
-              label="Hired"
-              value={s.hired}
-              icon={<Award className="size-4" />}
-              tone="success"
-              hint={s.applications ? `${((100 * s.hired) / s.applications).toFixed(1)}% of applications` : undefined}
-            />
-          </>
-        ) : (
-          Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[132px] rounded-card" />)
-        )}
-      </div>
+      {s ? (
+        <StatStrip
+          items={[
+            { label: "Users", value: s.users, hint: `+${s.new_users_this_week} this week`, to: "/admin/users" },
+            { label: "Companies", value: sum(s.companies), hint: `${s.companies.verified ?? 0} verified`, to: "/admin/companies" },
+            { label: "Live jobs", value: s.jobs.published ?? 0, hint: `of ${sum(s.jobs)}`, to: "/admin/jobs" },
+            { label: "Applications", value: s.applications },
+            { label: "Hired", value: s.hired, tone: s.hired ? "success" : undefined },
+          ]}
+        />
+      ) : (
+        <Skeleton className="h-[108px] !rounded-card" />
+      )}
       {s && (
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <Breakdown

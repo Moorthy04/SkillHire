@@ -312,7 +312,8 @@ export default function CandidateApply() {
       <div className="mb-8 flex items-center gap-4">
         <OrgLogo name={j.company.name} src={j.company.logo} size={56} />
         <div>
-          <h1 className="text-title-2">Apply to {j.company.name}</h1>
+          <div className="text-[15px] font-medium text-ink-2">Apply to {j.company.name}</div>
+          <h1 className="text-title-1">{j.title}</h1>
           <JobFacts job={j} className="mt-1" />
         </div>
       </div>

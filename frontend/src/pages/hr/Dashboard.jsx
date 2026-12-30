@@ -127,11 +127,11 @@ function Funnel({ data }) {
     { label: "Hired", value: data.hired, to: "/hr/offers", success: true },
   ];
   return (
-    <Card className="overflow-x-auto p-2 scrollbar-thin">
-      <ol className="grid min-w-[640px] grid-cols-5">
+    <Card className="p-2">
+      <ol className="grid grid-cols-2 sm:grid-cols-5">
         {steps.map((s, i) => (
           <li key={s.label} className="relative">
-            <Link to={s.to} className="group block rounded-[16px] px-5 py-4 transition-colors hover:bg-fill/60">
+            <Link to={s.to} className="group block rounded-[16px] px-4 py-3.5 transition-colors hover:bg-fill/60 sm:px-5 sm:py-4">
               <div className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
                 {s.attention && <span className="size-1.5 rounded-full bg-violet" />}
                 {s.label}
@@ -147,10 +147,10 @@ function Funnel({ data }) {
               >
                 {s.value}
               </motion.div>
-              <div className="mt-2 h-4 text-[12.5px] text-ink-3">{s.hint}</div>
+              <div className="mt-2 h-4 text-[12.5px] text-ink-3 max-sm:hidden">{s.hint}</div>
             </Link>
             {i < steps.length - 1 && (
-              <ChevronRight className="pointer-events-none absolute top-1/2 -right-2 size-4 -translate-y-1/2 text-ink-3/70" />
+              <ChevronRight className="pointer-events-none absolute top-1/2 -right-2 size-4 -translate-y-1/2 text-ink-3/70 max-sm:hidden" />
             )}
           </li>
         ))}

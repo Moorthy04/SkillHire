@@ -164,11 +164,11 @@ function JobRow({ job }) {
             : "No rounds";
 
   return (
-    <div className="group relative flex items-center gap-5 px-5 py-4 transition-colors hover:bg-fill/40 sm:px-6">
+    <div className="group relative flex items-center gap-3 py-4 pr-3 pl-5 transition-colors hover:bg-fill/40 sm:gap-5 sm:px-6">
       <div className="min-w-0 flex-1">
         <Link
           to={to}
-          className="block truncate text-[17px] font-semibold tracking-[-0.015em] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          className="block text-[17px] leading-snug font-semibold tracking-[-0.015em] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none max-sm:line-clamp-2 sm:truncate"
         >
           {job.title}
         </Link>
@@ -196,7 +196,7 @@ function JobRow({ job }) {
         </div>
       </div>
 
-      <div className="w-20 shrink-0 text-right">
+      <div className="w-16 shrink-0 text-right sm:w-20">
         <div className="text-[20px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
           {job.applicant_count}
         </div>
@@ -261,7 +261,7 @@ function JobRow({ job }) {
             },
           ]}
         />
-        <ChevronRight className="ml-1 size-4 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight className="ml-1 size-4 text-ink-3 transition-transform group-hover:translate-x-0.5 max-sm:hidden" />
       </div>
     </div>
   );

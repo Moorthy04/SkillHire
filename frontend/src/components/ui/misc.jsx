@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Check, FileText, Inbox, Loader2, UploadCloud, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useId, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { initials } from "@/lib/format";
 
@@ -455,5 +456,49 @@ export function KeyValue({ label, children, className }) {
       <dt className="text-[13px] text-ink-2">{label}</dt>
       <dd className="mt-0.5 text-[15px] font-medium">{children || <span className="text-ink-3">—</span>}</dd>
     </div>
+  );
+}
+
+/**
+ * A row of headline numbers on one card, divided by space rather than boxes. Give an item `to` to make it a
+ * link, `live` for a pulsing dot beside its label.
+ */
+export function StatStrip({ items, className }) {
+  return (
+    <Card className={clsx("overflow-x-auto p-2 scrollbar-thin", className)}>
+      <dl className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(128px, 1fr))` }}>
+        {items.map((s) => {
+          const body = (
+            <>
+              <dt className="flex items-center gap-1.5 text-[13px] font-medium whitespace-nowrap text-ink-2">
+                {s.live && <span className="size-1.5 animate-pulse rounded-full bg-accent" />}
+                {s.label}
+              </dt>
+              <dd className="mt-1.5 flex items-baseline gap-2">
+                <span
+                  className={clsx(
+                    "text-[32px] leading-none font-bold tracking-[-0.04em] tabular-nums",
+                    s.tone === "success" && "text-success",
+                    s.tone === "warning" && "text-warning",
+                  )}
+                >
+                  {s.value}
+                </span>
+                {s.hint && <span className="truncate text-[13px] text-ink-3">{s.hint}</span>}
+              </dd>
+            </>
+          );
+          return s.to ? (
+            <Link key={s.label} to={s.to} className="rounded-[16px] px-5 py-4 transition-colors hover:bg-fill/60">
+              {body}
+            </Link>
+          ) : (
+            <div key={s.label} className="px-5 py-4">
+              {body}
+            </div>
+          );
+        })}
+      </dl>
+    </Card>
   );
 }

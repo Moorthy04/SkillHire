@@ -21,6 +21,7 @@ import {
   PageSpinner,
   Segmented,
   Skeleton,
+  StatStrip,
   Switch,
   useConfirm,
 } from "@/components/ui";
@@ -36,21 +37,6 @@ const PROGRESS = {
   not_qualified: { label: "Not qualified", tone: "danger" },
   absent: { label: "Absent", tone: "warning" },
 };
-
-function Stat({ label, value, hint, live }) {
-  return (
-    <div className="px-5 py-4">
-      <dt className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2">
-        {live && <span className="size-1.5 animate-pulse rounded-full bg-accent" />}
-        {label}
-      </dt>
-      <dd className="mt-1.5 flex items-baseline gap-2">
-        <span className="text-[32px] leading-none font-bold tracking-[-0.04em] tabular-nums">{value}</span>
-        {hint && <span className="text-[13px] text-ink-3 tabular-nums">{hint}</span>}
-      </dd>
-    </div>
-  );
-}
 
 export default function HrRoundResults() {
   const { id } = useParams();
@@ -198,22 +184,21 @@ export default function HrRoundResults() {
         </div>
       </header>
 
-      <Card className="mb-6 overflow-x-auto p-2 scrollbar-thin">
-        <dl className="grid min-w-[560px] grid-cols-4">
-          <Stat label="In this round" value={rows.length} />
-          <Stat
-            label={live ? "Scored" : "Submitted"}
-            value={scored.length}
-            hint={rows.length ? `${Math.round((100 * scored.length) / rows.length)}%` : undefined}
-          />
-          <Stat label="Average" value={average === null ? "–" : `${average}%`} />
-          <Stat
-            label={completed ? "Qualified" : "Taking it now"}
-            value={completed ? rows.filter((r) => r.status === "qualified").length : stillTaking}
-            live={!completed && stillTaking > 0}
-          />
-        </dl>
-      </Card>
+      <StatStrip
+        className="mb-6"
+        items={[
+          { label: "In this round", value: rows.length },
+          {
+            label: live ? "Scored" : "Submitted",
+            value: scored.length,
+            hint: rows.length ? `${Math.round((100 * scored.length) / rows.length)}%` : undefined,
+          },
+          { label: "Average", value: average === null ? "–" : `${average}%` },
+          completed
+            ? { label: "Qualified", value: rows.filter((r) => r.status === "qualified").length, tone: "success" }
+            : { label: "Taking it now", value: stillTaking, live: stillTaking > 0 },
+        ]}
+      />
 
       {live && round.status !== "draft" && (
         <SessionsPanel round={round} waiting={waitingForTime} target={schedule} setTarget={setSchedule} />
