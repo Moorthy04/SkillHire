@@ -23,7 +23,6 @@ import { QuestionBuilder } from "@/components/hr-jobs/QuestionBuilder";
 import { DEFAULT_RUBRIC, FormatGlyph, FORMATS } from "@/components/hr-jobs/rounds";
 import { Breadcrumbs, describeCutoff, RoundStatusBadge } from "@/components/hr-jobs/shared";
 import { useTitle } from "@/components/domain";
-import { DeadlineChips } from "@/components/hr/DeadlineChips";
 import {
   ButtonLink,
   Card,
@@ -537,13 +536,6 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
               error={errors.closes_at}
               hint={locked ? "You can extend this while the round runs. Candidates are told." : undefined}
             />
-            {settings.schedule_mode === "window" && !locked && (
-              <DeadlineChips
-                opens={settings.opens_at}
-                closes={settings.closes_at}
-                onPick={(v) => set("closes_at", v)}
-              />
-            )}
             {settings.schedule_mode === "fixed" && (
               <Input
                 label="Late entry (minutes)"

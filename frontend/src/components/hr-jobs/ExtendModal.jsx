@@ -3,12 +3,11 @@ import { Hourglass } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { DeadlineChips } from "@/components/hr/DeadlineChips";
 import { Avatar, Button, Input, Modal } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { dateTime, fromLocalInput, toLocalInput } from "@/lib/format";
 
-/** Counting starts from whichever is later: now, or the round's own deadline. */
+/** The suggested deadline starts from whichever is later: now, or the round's own deadline. */
 function baseFor(round) {
   const closes = round?.closes_at ? new Date(round.closes_at).getTime() : 0;
   return toLocalInput(new Date(Math.max(Date.now(), closes)).toISOString());
@@ -26,7 +25,6 @@ export function ExtendModal({ round, row, onClose }) {
   const qc = useQueryClient();
   const [until, setUntil] = useState("");
   const [error, setError] = useState("");
-  const base = baseFor(round);
 
   useEffect(() => {
     if (!row) return;
@@ -106,7 +104,6 @@ export function ExtendModal({ round, row, onClose }) {
             }}
             error={error || undefined}
           />
-          <DeadlineChips opens={base} closes={until} onPick={setUntil} />
           <p className="rounded-2xl bg-fill/60 p-4 text-[14px] leading-[1.5] text-ink-2">
             {running
               ? "They're taking the test now. Their timer stretches to the full time, up to the new deadline."

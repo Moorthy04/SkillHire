@@ -24,7 +24,6 @@ import { toast } from "sonner";
 
 import { Breadcrumbs, JobStatusBadge, ProblemList, publishProblems } from "@/components/hr-jobs/shared";
 import { StatusBadge, useTitle } from "@/components/domain";
-import { DeadlineChips } from "@/components/hr/DeadlineChips";
 import { COLUMN_TONES, DOT, INK, SOFT } from "@/components/hr/tones";
 import {
   Avatar,
@@ -932,11 +931,6 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
                 onChange={(e) => setCloses(e.target.value)}
                 error={errors.closes_at || undefined}
               />
-              {!fixed && (
-                <div className="sm:col-span-2">
-                  <DeadlineChips opens={opens} closes={closes} onPick={setCloses} />
-                </div>
-              )}
               {fixed && (
                 <Input
                   label="Late entry (minutes)"
