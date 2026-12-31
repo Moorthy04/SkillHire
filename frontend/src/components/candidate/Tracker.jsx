@@ -22,6 +22,7 @@ function roundStep(round) {
       if (!isAssessment(round)) return { state: "current", note: "Being scheduled" };
       const opens = round.opens_at && new Date(round.opens_at).getTime() > Date.now();
       if (opens) return { state: "current", note: `Opens ${midSentence(shortDateTime(round.opens_at))}` };
+      if (round.entry_closes_at) return { state: "current", note: `Join by ${midSentence(shortDateTime(round.entry_closes_at))}` };
       return { state: "current", note: round.closes_at ? `Closes ${midSentence(shortDateTime(round.closes_at))}` : "Open now" };
     }
     default:

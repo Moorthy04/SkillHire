@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import models
 
 from apps.core.models import TimeStampedModel
@@ -60,6 +62,8 @@ class Round(TimeStampedModel):
     schedule_mode = models.CharField(max_length=8, choices=ScheduleMode.choices, default=ScheduleMode.WINDOW)
     opens_at = models.DateTimeField(null=True, blank=True)
     closes_at = models.DateTimeField(null=True, blank=True)
+    entry_grace_minutes = models.PositiveIntegerField(
+        default=15, help_text="Fixed start only: how long after the start candidates can still begin")
 
     proctoring = models.JSONField(default=default_proctoring, blank=True)
     shuffle_questions = models.BooleanField(default=True)
@@ -86,6 +90,14 @@ class Round(TimeStampedModel):
         if self.is_live:
             return sum(c.get("max", 0) for c in self.rubric or [])
         return sum(q.marks for q in self.questions.all())
+
+    @property
+    def entry_closes_at(self):
+        """The last moment a candidate can begin a fixed-start test; None for a flexible window."""
+        if self.schedule_mode != ScheduleMode.FIXED or not self.opens_at:
+            return None
+        cutoff = self.opens_at + timedelta(minutes=self.entry_grace_minutes)
+        return min(cutoff, self.closes_at) if self.closes_at else cutoff
 
     def next_round(self):
         return self.job.rounds.filter(order__gt=self.order).order_by("order").first()

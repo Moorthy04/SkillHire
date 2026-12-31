@@ -4,7 +4,8 @@ from rest_framework import serializers
 from apps.organizations.views import company_of
 
 from .models import (
-    LIVE_TYPES, Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, RoundType, TestCase,
+    LIVE_TYPES, Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, RoundType, ScheduleMode,
+    TestCase,
 )
 
 DEFAULT_RUBRIC = {
@@ -109,8 +110,8 @@ class RoundSerializer(serializers.ModelSerializer):
         model = Round
         fields = [
             "id", "job", "order", "title", "round_type", "instructions", "interviewer_guide", "duration_minutes",
-            "cutoff_type", "cutoff_value", "schedule_mode", "opens_at", "closes_at", "proctoring",
-            "shuffle_questions", "rubric", "status", "question_count", "question_mix", "max_score", "counts",
+            "cutoff_type", "cutoff_value", "schedule_mode", "opens_at", "closes_at", "entry_grace_minutes",
+            "proctoring", "shuffle_questions", "rubric", "status", "question_count", "question_mix", "max_score", "counts",
         ]
         read_only_fields = ["status"]
         validators = []  # Order is assigned here, so the (job, order) uniqueness check would only get in the way.
@@ -147,6 +148,11 @@ class RoundSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Choose between 5 and 600 minutes.")
         return minutes
 
+    def validate_entry_grace_minutes(self, minutes):
+        if not 1 <= minutes <= 240:
+            raise serializers.ValidationError("Choose between 1 and 240 minutes.")
+        return minutes
+
     def validate_rubric(self, rubric):
         for item in rubric or []:
             if not str(item.get("name", "")).strip() or float(item.get("max", 0)) <= 0:
@@ -158,7 +164,7 @@ class RoundSerializer(serializers.ModelSerializer):
         if instance and instance.status != RoundStatus.DRAFT:
             changed = {k for k, v in data.items() if k in self.LOCKED_AFTER_START and getattr(instance, k) != v}
             if changed:
-                raise serializers.ValidationError({"detail": "This round has started. Only its closing time can change."})
+                raise serializers.ValidationError({"detail": "This round has started. Only its closing time and late entry can change."})
         round_type = data.get("round_type", getattr(instance, "round_type", RoundType.TEST))
         if instance and round_type != instance.round_type and instance.questions.exists():
             raise serializers.ValidationError({"round_type": "Remove this round's questions before changing its format."})
@@ -172,6 +178,12 @@ class RoundSerializer(serializers.ModelSerializer):
             "closes_at", getattr(instance, "closes_at", None))
         if opens and closes and closes <= opens:
             raise serializers.ValidationError({"closes_at": "Must be after the opening time."})
+        mode = data.get("schedule_mode", getattr(instance, "schedule_mode", ScheduleMode.WINDOW))
+        grace = data.get("entry_grace_minutes", getattr(instance, "entry_grace_minutes", 15))
+        duration = data.get("duration_minutes", getattr(instance, "duration_minutes", 60))
+        if mode == ScheduleMode.FIXED and grace >= duration:
+            raise serializers.ValidationError(
+                {"entry_grace_minutes": f"Keep late entry shorter than the test ({duration} minutes)."})
         rubric = data.get("rubric", getattr(instance, "rubric", None))
         if round_type in LIVE_TYPES and not rubric:
             if "rubric" in data:

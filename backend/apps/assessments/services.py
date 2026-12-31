@@ -119,7 +119,8 @@ def _invite(application, rnd):
 def _window_text(rnd):
     local = timezone.localtime
     if rnd.schedule_mode == ScheduleMode.FIXED:
-        return f"It starts at {local(rnd.opens_at):%d %b %Y, %I:%M %p}."
+        return (f"It starts at {local(rnd.opens_at):%d %b %Y, %I:%M %p}, and you can join until "
+                f"{local(rnd.entry_closes_at):%I:%M %p}. Everyone finishes at the same time, so join early.")
     return f"Take it any time between {local(rnd.opens_at):%d %b, %I:%M %p} and {local(rnd.closes_at):%d %b, %I:%M %p}."
 
 
@@ -137,8 +138,9 @@ def can_start(rnd, application):
         return f"Opens at {timezone.localtime(rnd.opens_at):%d %b, %I:%M %p}."
     if rnd.closes_at and now >= rnd.closes_at:
         return "This round has closed."
-    if rnd.schedule_mode == ScheduleMode.FIXED and rnd.opens_at and (now - rnd.opens_at).total_seconds() > 15 * 60:
-        return "Entry closed 15 minutes after the start time."
+    entry_closes = rnd.entry_closes_at
+    if entry_closes and now >= entry_closes:
+        return f"Entry closed at {timezone.localtime(entry_closes):%I:%M %p}, {rnd.entry_grace_minutes} minutes after the start."
     return None
 
 

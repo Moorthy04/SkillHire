@@ -36,7 +36,7 @@ import {
   FieldShell,
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import { fromLocalInput, ROUND_TYPE, toLocalInput } from "@/lib/format";
+import { fromLocalInput, ROUND_TYPE, timeOfDay, toLocalInput } from "@/lib/format";
 
 const PROCTORING = [
   { key: "fullscreen", label: "Full screen", description: "Leaving full screen is flagged.", icon: <Maximize /> },
@@ -67,6 +67,7 @@ const FIELDS = [
   "duration_minutes",
   "opens_at",
   "closes_at",
+  "entry_grace_minutes",
   "cutoff_value",
   "rubric",
   "instructions",
@@ -83,6 +84,7 @@ function toSettings(r) {
     schedule_mode: r.schedule_mode,
     opens_at: toLocalInput(r.opens_at),
     closes_at: toLocalInput(r.closes_at),
+    entry_grace_minutes: String(r.entry_grace_minutes),
     cutoff_type: r.cutoff_type,
     cutoff_value: String(Number(r.cutoff_value)),
     proctoring: r.proctoring,
@@ -91,8 +93,21 @@ function toSettings(r) {
   };
 }
 
+/** "Doors close at 9:30 AM." once a start time is set. */
+function entryHint({ opens_at, entry_grace_minutes }) {
+  const minutes = Number(entry_grace_minutes);
+  if (!opens_at || !minutes) return "How long after the start candidates can still begin.";
+  return `Doors close at ${timeOfDay(new Date(opens_at).getTime() + minutes * 60_000)}.`;
+}
+
 function toPayload(s, locked) {
-  if (locked) return { closes_at: fromLocalInput(s.closes_at), interviewer_guide: s.interviewer_guide };
+  if (locked) {
+    return {
+      closes_at: fromLocalInput(s.closes_at),
+      interviewer_guide: s.interviewer_guide,
+      ...(s.schedule_mode === "fixed" && { entry_grace_minutes: Number(s.entry_grace_minutes) || 0 }),
+    };
+  }
   return {
     title: s.title.trim(),
     round_type: s.round_type,
@@ -102,6 +117,7 @@ function toPayload(s, locked) {
     schedule_mode: s.schedule_mode,
     opens_at: fromLocalInput(s.opens_at),
     closes_at: fromLocalInput(s.closes_at),
+    entry_grace_minutes: Number(s.entry_grace_minutes) || 0,
     cutoff_type: s.cutoff_type,
     cutoff_value: s.cutoff_value || "0",
     proctoring: s.proctoring,
@@ -474,7 +490,14 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
                 size="sm"
                 className="w-full [&>button]:flex-1 [&>button]:justify-center"
                 value={settings.schedule_mode}
-                onChange={(v) => set("schedule_mode", v)}
+                onChange={(v) => {
+                  set("schedule_mode", v);
+                  // A short test can't keep the default 15 minutes of late entry.
+                  const duration = Number(settings.duration_minutes) || 0;
+                  if (v === "fixed" && Number(settings.entry_grace_minutes) >= duration) {
+                    set("entry_grace_minutes", String(Math.max(1, Math.floor(duration / 3))));
+                  }
+                }}
                 options={[
                   { value: "window", label: "Flexible window" },
                   { value: "fixed", label: "Fixed start" },
@@ -497,10 +520,22 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
               error={errors.closes_at}
               hint={locked ? "You can extend this while the round runs." : undefined}
             />
+            {settings.schedule_mode === "fixed" && (
+              <Input
+                label="Late entry (minutes)"
+                type="number"
+                min={1}
+                max={240}
+                value={settings.entry_grace_minutes}
+                onChange={(e) => set("entry_grace_minutes", e.target.value)}
+                error={errors.entry_grace_minutes}
+                hint={entryHint(settings)}
+              />
+            )}
             <p className="text-[13px] leading-5 text-ink-2">
               {settings.schedule_mode === "window"
                 ? "Candidates start whenever they like inside the window and get the full time."
-                : "Everyone starts together. Entry closes 15 minutes after the start."}
+                : "Everyone starts together and finishes together, so a late joiner gets less time."}
               {!locked && round.status === "draft" && " You can also set this when you start the round."}
             </p>
           </div>

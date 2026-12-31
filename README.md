@@ -58,6 +58,8 @@ Everyone is notified at every step, in the app and by email.
 | **Live practical** | A video call where the candidate shares their screen and solves a task live. The interviewer reveals the task when ready and scores it on a rubric. |
 | **Interview** | A one-on-one video interview, scored on the company's own rubric. |
 
+A test runs in a flexible window, or starts at a fixed time for everyone. For a fixed start, HR sets a grace period for late entry: if the test starts at 9:00 with 30 minutes of grace, candidates can join until 9:30, and everyone finishes at the same time.
+
 Tests show one question at a time, with a question palette that marks every question as answered, not answered, not visited or marked for review. Answers and review marks save as the candidate goes, so a dropped connection loses nothing.
 
 Cutoffs can be a **minimum score**, the **top N** candidates or the **top percentile**. Candidates who tie at the boundary all move on, and HR can override any single result before the round is finalised. Candidates are told whether they qualified, never other people's scores.

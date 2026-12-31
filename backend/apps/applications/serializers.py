@@ -55,6 +55,7 @@ class CandidateRoundSerializer(serializers.Serializer):
             "id": rnd.id, "order": rnd.order, "title": rnd.title, "round_type": rnd.round_type,
             "duration_minutes": rnd.duration_minutes, "instructions": rnd.instructions,
             "schedule_mode": rnd.schedule_mode, "opens_at": rnd.opens_at, "closes_at": rnd.closes_at,
+            "entry_closes_at": rnd.entry_closes_at, "entry_grace_minutes": rnd.entry_grace_minutes,
             "proctoring": rnd.proctoring, "round_status": rnd.status,
             "status": progress.status if progress else "locked",
             "label": CANDIDATE_PROGRESS_LABEL.get(progress.status, "") if progress else "Locked",

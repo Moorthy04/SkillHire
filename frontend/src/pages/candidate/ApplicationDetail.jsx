@@ -37,11 +37,11 @@ import {
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { downloadEvent, sessionEvent } from "@/lib/calendar";
-import { date, dateTime, experienceRange, money, roundTypeIfNew, salaryRange } from "@/lib/format";
+import { date, dateTime, experienceRange, money, roundTypeIfNew, salaryRange, timeOfDay } from "@/lib/format";
 
 function windowText(round) {
   if (!round.opens_at) return null;
-  if (round.schedule_mode === "fixed") return `Starts ${dateTime(round.opens_at)} · entry closes 15 min after`;
+  if (round.entry_closes_at) return `Starts ${dateTime(round.opens_at)} · join by ${timeOfDay(round.entry_closes_at)}`;
   return `Open ${dateTime(round.opens_at)} – ${dateTime(round.closes_at)}`;
 }
 
@@ -192,7 +192,8 @@ function Timeline({ application }) {
           round.status === "invited" &&
           round.round_status === "open" &&
           (!round.opens_at || new Date(round.opens_at).getTime() <= now) &&
-          (!round.closes_at || new Date(round.closes_at).getTime() > now);
+          (!(round.entry_closes_at ?? round.closes_at) ||
+            new Date(round.entry_closes_at ?? round.closes_at).getTime() > now);
         return (
           <li key={round.id} className="relative flex gap-5 pb-8 last:pb-0">
             {!last && (

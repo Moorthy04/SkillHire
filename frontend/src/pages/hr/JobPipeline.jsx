@@ -47,6 +47,7 @@ import {
   dateTime,
   fromLocalInput,
   plural,
+  timeOfDay,
   toLocalInput,
   untilDeadline,
   WORK_MODE,
@@ -827,10 +828,23 @@ function ListView({ jobId, rounds, statuses, total, search }) {
 
 /* ------------------------------------------------------------------ start a round */
 
+/** " Doors close at 9:30 AM, and late joiners finish with everyone else." */
+function doorsClose(opens, grace) {
+  const minutes = Number(grace);
+  if (!opens || !minutes) return null;
+  const at = timeOfDay(new Date(opens).getTime() + minutes * 60_000);
+  return (
+    <>
+      {" "}Doors close at <b className="text-ink">{at}</b>, and late joiners finish with everyone else.
+    </>
+  );
+}
+
 function StartRoundModal({ round, onClose, onStarted, onSetup }) {
   const assessment = round ? ASSESSMENT.has(round.round_type) : false;
   const [opens, setOpens] = useState("");
   const [closes, setCloses] = useState("");
+  const [grace, setGrace] = useState("15");
   const [errors, setErrors] = useState({});
   const detail = useQuery({
     queryKey: ["hr", "round", round?.id],
@@ -844,15 +858,18 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
     const end = detail.data.closes_at ? new Date(detail.data.closes_at) : new Date(start.getTime() + 2 * 86_400_000);
     setOpens(toLocalInput(start.toISOString()));
     setCloses(toLocalInput(end.toISOString()));
+    setGrace(String(detail.data.entry_grace_minutes));
     setErrors({});
   }, [detail.data]);
 
+  const fixed = detail.data?.schedule_mode === "fixed";
   const start = useMutation({
     mutationFn: async () => {
       if (assessment && round) {
         await api.patch(`/hr/rounds/${round.id}/`, {
           opens_at: fromLocalInput(opens),
           closes_at: fromLocalInput(closes),
+          ...(fixed && { entry_grace_minutes: Number(grace) || 0 }),
         });
       }
       return api.post(`/hr/rounds/${round.id}/start/`);
@@ -860,13 +877,16 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
     onSuccess: (res) => onStarted(res.invited),
     onError: (e) => {
       if (e instanceof ApiError) {
-        setErrors({ opens_at: e.fieldError("opens_at") ?? "", closes_at: e.fieldError("closes_at") ?? "" });
+        setErrors({
+          opens_at: e.fieldError("opens_at") ?? "",
+          closes_at: e.fieldError("closes_at") ?? "",
+          entry_grace_minutes: e.fieldError("entry_grace_minutes") ?? "",
+        });
         toast.error(e.message);
       } else toast.error(errorMessage(e));
     },
   });
 
-  const fixed = detail.data?.schedule_mode === "fixed";
   const empty = detail.data && detail.data.question_count === 0 && assessment;
   return (
     <Modal
@@ -911,6 +931,17 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
                 onChange={(e) => setCloses(e.target.value)}
                 error={errors.closes_at || undefined}
               />
+              {fixed && (
+                <Input
+                  label="Late entry (minutes)"
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={grace}
+                  onChange={(e) => setGrace(e.target.value)}
+                  error={errors.entry_grace_minutes || undefined}
+                />
+              )}
             </div>
           )}
           <div className="rounded-2xl bg-fill/60 p-4 text-[14px] leading-[1.5] text-ink-2">
@@ -918,7 +949,7 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
               fixed ? (
                 <>
                   Everyone starts together and gets <b className="text-ink">{detail.data?.duration_minutes} minutes</b>.
-                  Late entry is allowed for 15 minutes.
+                  {doorsClose(opens, grace)}
                 </>
               ) : (
                 <>
