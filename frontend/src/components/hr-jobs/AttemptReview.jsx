@@ -36,6 +36,19 @@ const EVENT = {
   snapshot: { label: "Webcam snapshot", icon: <Camera />, flag: false },
 };
 
+/** The violation limit ended this test. Says so plainly, so the score is read in that light. */
+function AutoSubmitted({ violations, limit }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-[14px] text-danger">
+      <Flag className="mt-0.5 size-4 shrink-0" />
+      <span>
+        <b>Submitted automatically</b> after {violations} violation{violations === 1 ? "" : "s"}
+        {limit ? `, the round's limit of ${limit}` : ""}. The score covers only what was answered before then.
+      </span>
+    </div>
+  );
+}
+
 function offset(start, at) {
   const s = Math.max(0, Math.round((new Date(at).getTime() - new Date(start).getTime()) / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -70,6 +83,7 @@ export function AttemptReview({ attemptId, onClose }) {
         </div>
       ) : (
         <div className="space-y-8 pb-6">
+          {a.auto_submitted && <AutoSubmitted violations={a.violations} limit={a.violation_limit} />}
           <div className="grid grid-cols-3 gap-3">
             <Summary label="Score" value={`${Number(a.score)} / ${Number(a.max_score)}`} />
             <Summary label="Percentage" value={`${pct}%`} />
@@ -168,7 +182,10 @@ export function AttemptReview({ attemptId, onClose }) {
           <section>
             <h3 className="mb-1 text-title-3">Proctoring</h3>
             <p className="mb-3 text-[13px] text-ink-2">
-              Times are from the start of the test. Flags are for your judgement; nothing was auto-submitted.
+              Times are from the start of the test.{" "}
+              {a.auto_submitted
+                ? "Leaving the test, copying, pasting and screenshots counted toward the violation limit; camera and microphone flags are for your judgement."
+                : "Flags are for your judgement; nothing was auto-submitted."}
             </p>
             {flags.length === 0 ? (
               <div className="flex items-center gap-2 rounded-2xl bg-success-soft p-4 text-[14px] text-success">

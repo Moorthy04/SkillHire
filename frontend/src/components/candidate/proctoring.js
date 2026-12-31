@@ -31,6 +31,16 @@ const WARNINGS = {
 
 const CAPTURE_HOLD_MS = 2_500;
 
+/** What the candidate does, as opposed to what the camera or microphone guesses. Only these count toward a
+ *  round's violation limit; the server holds the same list and has the final say. */
+const VIOLATIONS = new Set(["tab_hidden", "window_blur", "fullscreen_exit", "copy", "paste", "screenshot"]);
+
+/** These already have a full-screen notice of their own; a toast speaks up only to give the count. */
+const COUNTED_ONLY = {
+  fullscreen_exit: "You left full screen. This has been recorded.",
+  screenshot: "Screenshots aren't allowed during this test. This has been recorded.",
+};
+
 /** Which screenshot shortcut a key event is, if any. The OS takes the shot before a page can veto it,
  *  so the page blanks itself, wipes the clipboard and records the attempt. */
 function captureShortcut(e) {
@@ -103,27 +113,51 @@ export function useMicLevel(stream) {
   return level;
 }
 
-export function useProctoring({ attemptId, rules, active, stream, video }) {
+export function useProctoring({
+  attemptId,
+  rules,
+  active,
+  stream,
+  video,
+  limit = null,
+  initialViolations = 0,
+  beforeFinal,
+  onLimit,
+}) {
   const [flags, setFlags] = useState(0);
+  const [violations, setViolations] = useState(initialViolations);
   const [fullscreenLost, setFullscreenLost] = useState(false);
   const [faceStatus, setFaceStatus] = useState("off");
   const [shield, setShield] = useState(null);
   const lastSent = useRef({});
-  const live = useRef({ attemptId, active });
-  live.current = { attemptId, active };
+  const live = useRef({});
+  live.current = { attemptId, active, limit, violations, beforeFinal, onLimit };
 
-  const report = useCallback((kind, detail = "") => {
-    const { attemptId: id, active: on } = live.current;
+  const report = useCallback(async (kind, detail = "") => {
+    const { attemptId: id, active: on, limit: max, violations: count, beforeFinal: flush, onLimit: end } = live.current;
     if (!id || !on) return;
     const now = Date.now();
     if (kind !== "snapshot" && now - (lastSent.current[kind] ?? 0) < THROTTLE_MS) return;
     lastSent.current[kind] = now;
+    const counted = !!max && VIOLATIONS.has(kind);
     if (kind !== "snapshot") {
       setFlags((f) => f + 1);
       const warning = WARNINGS[kind];
-      if (warning) toast.warning(warning, { id: `proctor-${kind}` });
+      if (warning && !counted) toast.warning(warning, { id: `proctor-${kind}` });
     }
-    api.post(`/attempts/${id}/events/`, { kind, detail: detail.slice(0, 200) }).catch(() => undefined);
+    // This one could end the test: get the last answers in before the server submits it.
+    if (counted && count + 1 >= max) await flush?.();
+    const res = await api.post(`/attempts/${id}/events/`, { kind, detail: detail.slice(0, 200) }).catch(() => null);
+    if (!counted || !res?.limit) return;
+    setViolations(res.violations);
+    if (res.ended) return end?.();
+    const left = res.limit - res.violations;
+    toast.warning(WARNINGS[kind] ?? COUNTED_ONLY[kind], {
+      id: "proctor-violation",
+      description: `Warning ${res.violations} of ${res.limit}. ${
+        left === 1 ? "One more and your test is submitted automatically." : `${left} more and your test is submitted.`
+      }`,
+    });
   }, []);
 
   const sendSnapshot = useCallback(() => {
@@ -336,5 +370,5 @@ export function useProctoring({ attemptId, rules, active, stream, video }) {
     };
   }, [active, rules.screenshots, report]);
 
-  return { flags, setFlags, fullscreenLost, faceStatus, shield, report };
+  return { flags, setFlags, violations, fullscreenLost, faceStatus, shield, report };
 }

@@ -23,6 +23,7 @@ DEFAULT_RUBRIC = {
     ],
 }
 from .runner import available_languages
+from .services import violation_count
 
 
 class TestCaseSerializer(serializers.ModelSerializer):
@@ -112,7 +113,7 @@ class RoundSerializer(serializers.ModelSerializer):
         fields = [
             "id", "job", "order", "title", "round_type", "instructions", "interviewer_guide", "duration_minutes",
             "cutoff_type", "cutoff_value", "schedule_mode", "opens_at", "closes_at", "entry_grace_minutes",
-            "proctoring", "shuffle_questions", "rubric", "status", "question_count", "question_mix", "max_score", "counts",
+            "proctoring", "violation_limit", "shuffle_questions", "rubric", "status", "question_count", "question_mix", "max_score", "counts",
         ]
         read_only_fields = ["status"]
         validators = []  # Order is assigned here, so the (job, order) uniqueness check would only get in the way.
@@ -120,7 +121,8 @@ class RoundSerializer(serializers.ModelSerializer):
     order = serializers.IntegerField(required=False, min_value=1)
 
     # Once a round is running, only its window can move.
-    LOCKED_AFTER_START = {"round_type", "cutoff_type", "cutoff_value", "duration_minutes", "proctoring", "rubric",
+    LOCKED_AFTER_START = {"round_type", "cutoff_type", "cutoff_value", "duration_minutes", "proctoring",
+                          "violation_limit", "rubric",
                           "shuffle_questions", "schedule_mode", "opens_at", "job"}
 
     def get_question_mix(self, rnd):
@@ -148,6 +150,11 @@ class RoundSerializer(serializers.ModelSerializer):
         if not 5 <= minutes <= 600:
             raise serializers.ValidationError("Choose between 5 and 600 minutes.")
         return minutes
+
+    def validate_violation_limit(self, limit):
+        if limit is not None and not 1 <= limit <= 50:
+            raise serializers.ValidationError("Choose between 1 and 50, or leave it off.")
+        return limit
 
     def validate_entry_grace_minutes(self, minutes):
         if not 1 <= minutes <= 240:
@@ -250,11 +257,12 @@ class CandidateAttemptSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="round.job.company.name", read_only=True)
     server_time = serializers.SerializerMethodField()
     language_labels = serializers.SerializerMethodField()
+    violations = serializers.SerializerMethodField()
 
     class Meta:
         model = Attempt
         fields = ["id", "status", "started_at", "deadline_at", "submitted_at", "server_time", "round", "job_title",
-                  "company_name", "questions", "answers", "language_labels"]
+                  "company_name", "questions", "answers", "language_labels", "violations", "auto_submitted"]
 
     def get_questions(self, attempt):
         if not attempt.is_open:
@@ -265,7 +273,11 @@ class CandidateAttemptSerializer(serializers.ModelSerializer):
     def get_round(self, attempt):
         r = attempt.round
         return {"id": r.id, "title": r.title, "round_type": r.round_type, "instructions": r.instructions,
-                "duration_minutes": r.duration_minutes, "proctoring": r.proctoring}
+                "duration_minutes": r.duration_minutes, "proctoring": r.proctoring,
+                "violation_limit": r.violation_limit}
+
+    def get_violations(self, attempt):
+        return violation_count(attempt)
 
     def get_server_time(self, attempt):
         from django.utils import timezone
@@ -301,4 +313,10 @@ class HRAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = Attempt
         fields = ["id", "candidate", "status", "started_at", "deadline_at", "submitted_at", "score", "max_score",
-                  "flag_count", "answers", "events"]
+                  "flag_count", "auto_submitted", "violations", "violation_limit", "answers", "events"]
+
+    violations = serializers.SerializerMethodField()
+    violation_limit = serializers.IntegerField(source="round.violation_limit", read_only=True)
+
+    def get_violations(self, attempt):
+        return violation_count(attempt)

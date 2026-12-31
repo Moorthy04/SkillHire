@@ -59,6 +59,12 @@ const PROCTORING = [
   { key: "microphone", label: "Microphone", description: "Background voices are flagged.", icon: <Mic /> },
 ];
 
+const VIOLATION_LIMITS = [
+  { value: "off", label: "Never, just log violations" },
+  { value: "1", label: "On the first violation" },
+  ...[2, 3, 5, 10].map((n) => ({ value: String(n), label: `After ${n} violations` })),
+];
+
 const CRITERIA = [
   "Problem solving",
   "Communication",
@@ -76,6 +82,7 @@ const FIELDS = [
   "opens_at",
   "closes_at",
   "entry_grace_minutes",
+  "violation_limit",
   "cutoff_value",
   "rubric",
   "instructions",
@@ -96,6 +103,7 @@ function toSettings(r) {
     cutoff_type: r.cutoff_type,
     cutoff_value: String(Number(r.cutoff_value)),
     proctoring: r.proctoring,
+    violation_limit: r.violation_limit === null ? "off" : String(r.violation_limit),
     shuffle_questions: r.shuffle_questions,
     rubric: r.rubric.map((c, i) => ({ ...c, key: i })),
   };
@@ -129,6 +137,7 @@ function toPayload(s, locked) {
     cutoff_type: s.cutoff_type,
     cutoff_value: s.cutoff_value || "0",
     proctoring: s.proctoring,
+    violation_limit: s.violation_limit === "off" ? null : Number(s.violation_limit),
     shuffle_questions: s.shuffle_questions,
     rubric: s.rubric.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), max: Number(c.max) || 0 })),
   };
@@ -589,9 +598,21 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
               />
             </div>
           </div>
-          <p className="mt-4 text-[12px] leading-4 text-ink-3">
-            Nothing is auto-submitted for a violation. Each one is logged for you to review next to the score.
-          </p>
+          <div className="mt-4 border-t border-hairline pt-4">
+            <Select
+              label="Auto-submit"
+              value={settings.violation_limit}
+              disabled={locked}
+              onChange={(v) => set("violation_limit", v)}
+              error={errors.violation_limit}
+              options={VIOLATION_LIMITS}
+            />
+            <p className="mt-2 text-[12px] leading-4 text-ink-3">
+              {settings.violation_limit === "off"
+                ? "Nothing is submitted for a violation. Each one is logged for you to review next to the score."
+                : "Leaving the test, copying, pasting and screenshots count. Camera and microphone flags never do: they're logged for you to judge."}
+            </p>
+          </div>
         </Section>
       )}
     </Card>

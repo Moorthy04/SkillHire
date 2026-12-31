@@ -72,7 +72,7 @@ function CheckRow({ icon, title, body, state }) {
   );
 }
 
-function rulesFor(p) {
+function rulesFor(p, limit) {
   const rules = [];
   if (p.fullscreen)
     rules.push({ icon: <Expand />, text: "The test runs in full screen. Leaving full screen is recorded." });
@@ -89,6 +89,11 @@ function rulesFor(p) {
       text: "Your webcam stays on. Snapshots are taken and shared with the hiring team.",
     });
   if (p.microphone) rules.push({ icon: <Mic />, text: "Your microphone listens for voices and background noise." });
+  if (limit)
+    rules.push({
+      icon: <Flag />,
+      text: `Leaving the test, copying, pasting and screenshots each count as a violation. After ${limit}, your test is submitted automatically.`,
+    });
   rules.push({
     icon: <Timer />,
     text: "The timer can't be paused. Your answers are submitted automatically when time is up.",
@@ -215,7 +220,7 @@ function PreCheck({ application, round, onStarted }) {
               Test rules
             </h2>
             <ul className="mt-4 space-y-3.5">
-              {rulesFor(rules).map((r) => (
+              {rulesFor(rules, round.violation_limit).map((r) => (
                 <li key={r.text} className="flex items-start gap-3.5 text-[14.5px] text-ink-2">
                   <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-ink-2 [&_svg]:size-4">
                     {r.icon}
@@ -623,7 +628,7 @@ const FACE = {
   off: { label: "Camera starting", dot: "bg-white/60" },
 };
 
-function ProctorCard({ stream, faceStatus, flags, rules }) {
+function ProctorCard({ stream, faceStatus, flags, rules, violations, limit }) {
   const face = FACE[faceStatus] ?? FACE.off;
   return (
     <div className="rounded-[20px] bg-surface p-2 shadow-card">
@@ -643,15 +648,32 @@ function ProctorCard({ stream, faceStatus, flags, rules }) {
       <div className="flex items-center gap-2.5 px-2.5 py-2.5 text-[13px]">
         <ShieldCheck className="size-4 text-success" />
         <span className="text-ink-2">Proctored test</span>
-        <span
-          className={clsx(
-            "ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold",
-            flags ? "bg-warning-soft text-warning" : "bg-fill text-ink-2",
-          )}
-        >
-          <Flag className="size-3" />
-          {flags} {flags === 1 ? "flag" : "flags"}
-        </span>
+        {limit ? (
+          <span
+            title={`Your test is submitted automatically after ${limit} violations.`}
+            className={clsx(
+              "ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+              violations === 0
+                ? "bg-fill text-ink-2"
+                : violations >= limit - 1
+                  ? "bg-danger-soft text-danger"
+                  : "bg-warning-soft text-warning",
+            )}
+          >
+            <Flag className="size-3" />
+            {violations} of {limit} warnings
+          </span>
+        ) : (
+          <span
+            className={clsx(
+              "ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold",
+              flags ? "bg-warning-soft text-warning" : "bg-fill text-ink-2",
+            )}
+          >
+            <Flag className="size-3" />
+            {flags} {flags === 1 ? "flag" : "flags"}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -766,29 +788,42 @@ function Exam({ attempt, stream, onDone }) {
   const finishing = useRef(false);
   const video = useRef(null);
 
-  const { flags, fullscreenLost, faceStatus, shield } = useProctoring({
+  const limit = attempt.round.violation_limit;
+  // Proctoring reports from event handlers; these refs always point at this render's flush and exit.
+  const flushRef = useRef(null);
+  const endRef = useRef(null);
+  const { flags, violations, fullscreenLost, faceStatus, shield } = useProctoring({
     attemptId: attempt.id,
     rules,
     active: !submitting,
     stream,
     video,
+    limit,
+    initialViolations: attempt.violations ?? 0,
+    beforeFinal: () => flushRef.current?.(),
+    onLimit: () => endRef.current?.(),
   });
 
   useEffect(() => {
     if (video.current && stream) video.current.srcObject = stream;
   }, [stream]);
 
+  /** Send every answer still waiting on its debounce. */
+  const flush = useCallback(async () => {
+    const queued = [...pending.current.values()];
+    pending.current.clear();
+    for (const p of queued) {
+      window.clearTimeout(p.timer);
+      await api.post(`/attempts/${attempt.id}/answer/`, p.body).catch(() => undefined);
+    }
+  }, [attempt.id]);
+
   const finish = useCallback(
     async (timedOut) => {
       if (finishing.current) return;
       finishing.current = true;
       setSubmitting(true);
-      const queued = [...pending.current.values()];
-      pending.current.clear();
-      for (const p of queued) {
-        window.clearTimeout(p.timer);
-        await api.post(`/attempts/${attempt.id}/answer/`, p.body).catch(() => undefined);
-      }
+      await flush();
       try {
         await api.post(`/attempts/${attempt.id}/submit/`);
       } catch {
@@ -796,8 +831,20 @@ function Exam({ attempt, stream, onDone }) {
       }
       onDone(timedOut);
     },
-    [attempt.id, onDone],
+    [attempt.id, flush, onDone],
   );
+
+  // The server submitted the test at the violation limit: nothing left to send, just leave the room.
+  const endByLimit = useCallback(() => {
+    if (finishing.current) return;
+    finishing.current = true;
+    setSubmitting(true);
+    onDone(false, true);
+  }, [onDone]);
+  useEffect(() => {
+    flushRef.current = flush;
+    endRef.current = endByLimit;
+  });
 
   const save = useCallback(
     async (body) => {
@@ -1116,7 +1163,14 @@ function Exam({ attempt, stream, onDone }) {
         {docked && (
           <aside className="flex w-[340px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-hairline bg-surface-2 p-5 scrollbar-thin [overscroll-behavior:contain]">
             <div className="rounded-[22px] bg-surface p-5 shadow-card">{palette(true)}</div>
-            <ProctorCard stream={stream} faceStatus={faceStatus} flags={flags} rules={rules} />
+            <ProctorCard
+              stream={stream}
+              faceStatus={faceStatus}
+              flags={flags}
+              rules={rules}
+              violations={violations}
+              limit={limit}
+            />
           </aside>
         )}
       </div>
@@ -1150,7 +1204,14 @@ function Exam({ attempt, stream, onDone }) {
         <div className="mx-auto max-w-sm py-2">
           {palette(false)}
           <div className="mt-6">
-            <ProctorCard stream={null} faceStatus={faceStatus} flags={flags} rules={{ ...rules, webcam: false }} />
+            <ProctorCard
+              stream={null}
+              faceStatus={faceStatus}
+              flags={flags}
+              rules={{ ...rules, webcam: false }}
+              violations={violations}
+              limit={limit}
+            />
           </div>
         </div>
       </Modal>
@@ -1251,7 +1312,7 @@ function Shield({ reason }) {
 
 /* ------------------------------------------------------------------ done */
 
-function Done({ applicationId, timedOut, already }) {
+function Done({ applicationId, timedOut, already, autoSubmitted }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-6">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="max-w-md text-center">
@@ -1259,13 +1320,18 @@ function Done({ applicationId, timedOut, already }) {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.1 }}
-          className="mx-auto grid size-20 place-items-center rounded-full bg-success text-white"
+          className={clsx(
+            "mx-auto grid size-20 place-items-center rounded-full",
+            autoSubmitted ? "bg-warning-soft text-warning" : "bg-success text-white",
+          )}
         >
-          <CheckCircle2 className="size-10" />
+          {autoSubmitted ? <Flag className="size-9" /> : <CheckCircle2 className="size-10" />}
         </motion.span>
         <h1 className="text-title-1 mt-8">
           {already ? (
             "Already submitted"
+          ) : autoSubmitted ? (
+            "Submitted automatically"
           ) : timedOut ? (
             "Time's up — you're done"
           ) : (
@@ -1275,7 +1341,11 @@ function Done({ applicationId, timedOut, already }) {
           )}
         </h1>
         <p className="mt-3 text-[17px] text-ink-2">
-          {timedOut ? "We saved and submitted everything you answered. " : "Your responses have been submitted. "}
+          {autoSubmitted
+            ? "You reached this test's limit for rule violations, so it was submitted with the answers you'd given. "
+            : timedOut
+              ? "We saved and submitted everything you answered. "
+              : "Your responses have been submitted. "}
           Results are shared once the round closes and the team has reviewed everyone's work.
         </p>
         <ButtonLink to={`/applications/${applicationId}`} size="lg" className="mt-8">
@@ -1308,11 +1378,11 @@ export default function CandidateTakeTest() {
   useEffect(() => () => stopMedia(stream), [stream]);
 
   const onDone = useCallback(
-    (timedOut) => {
+    (timedOut, autoSubmitted = false) => {
       stopMedia(stream);
       void exitFullscreen();
       qc.invalidateQueries({ queryKey: ["candidate"] });
-      setDone({ timedOut });
+      setDone({ timedOut, autoSubmitted });
     },
     [stream, qc],
   );
@@ -1329,13 +1399,13 @@ export default function CandidateTakeTest() {
       </div>
     );
   }
-  if (done) return <Done applicationId={query.data.id} timedOut={done.timedOut} />;
+  if (done) return <Done applicationId={query.data.id} timedOut={done.timedOut} autoSubmitted={done.autoSubmitted} />;
   if (!attempt && round.attempt && round.attempt.status !== "in_progress")
     return <Done applicationId={query.data.id} already />;
 
   if (attempt) {
     if (attempt.status !== "in_progress" || attempt.questions.length === 0)
-      return <Done applicationId={query.data.id} timedOut />;
+      return <Done applicationId={query.data.id} timedOut autoSubmitted={attempt.auto_submitted} />;
     return <Exam attempt={attempt} stream={stream} onDone={onDone} />;
   }
   return (

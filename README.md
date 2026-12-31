@@ -63,6 +63,8 @@ A test runs one of two ways:
 - **Submit by a deadline.** HR assigns the test today and gives candidates, say, three days. Each candidate starts whenever they like before the deadline, and the timer runs once they begin. They're told when to start by to get the full time, and anyone who hasn't started is reminded a day before it closes. If HR moves the deadline, candidates are told and running timers stretch to match.
 - **Fixed start.** Everyone starts at the same time. HR sets a grace period for late entry: with a 9:00 start and 30 minutes of grace, candidates can join up to 9:30 and are turned away from 9:31. Everyone finishes at the same time.
 
+If one candidate needs longer (a power cut, an exam, a bad connection), HR gives them their own deadline from the round's results. They can start any time before it and get the full timer, and a timer already running stretches to match. The round can't be finalised until that extra time runs out or HR takes it back.
+
 Tests show one question at a time, with a question palette that marks every question as answered, not answered, not visited or marked for review. Answers and review marks save as the candidate goes, so a dropped connection loses nothing.
 
 Cutoffs can be a **minimum score**, the **top N** candidates or the **top percentile**. Candidates who tie at the boundary all move on, and HR can override any single result before the round is finalised. Candidates are told whether they qualified, never other people's scores.
@@ -81,6 +83,8 @@ Tests are taken in a focused, full-screen test room. During the test, SkillHire:
 - notices sustained background noise.
 
 Candidates see these rules and agree to them before they start. Each event is recorded as a flag for the hiring team to review. **No one is failed automatically.** A flag is evidence for a person to judge, not a verdict.
+
+HR can also set a violation limit, such as "auto-submit after 3 violations". Only what the candidate does counts: leaving the test, copying, pasting and screenshots. Camera and microphone flags never do, since they misfire too easily. Candidates see "warning 2 of 3" as they go, and an auto-submitted test is still scored and marked as such for the team.
 
 ## Built for each side
 

@@ -51,12 +51,17 @@ class CandidateRoundSerializer(serializers.Serializer):
 
     def to_representation(self, item):
         rnd, progress, attempt, session, application = item
+        # An extension turns the round into this candidate's own deadline window, whatever its mode.
+        extended = progress.extended_until if progress else None
+        closes = rnd.closes_for(extended)
         data = {
             "id": rnd.id, "order": rnd.order, "title": rnd.title, "round_type": rnd.round_type,
             "duration_minutes": rnd.duration_minutes, "instructions": rnd.instructions,
-            "schedule_mode": rnd.schedule_mode, "opens_at": rnd.opens_at, "closes_at": rnd.closes_at,
-            "last_entry_at": rnd.last_entry_at, "start_by_at": rnd.start_by_at,
-            "proctoring": rnd.proctoring, "round_status": rnd.status,
+            "schedule_mode": "window" if extended else rnd.schedule_mode, "opens_at": rnd.opens_at,
+            "closes_at": closes, "extended": bool(extended),
+            "last_entry_at": None if extended else rnd.last_entry_at,
+            "start_by_at": closes - timedelta(minutes=rnd.duration_minutes) if extended and closes else rnd.start_by_at,
+            "proctoring": rnd.proctoring, "violation_limit": rnd.violation_limit, "round_status": rnd.status,
             "status": progress.status if progress else "locked",
             "label": CANDIDATE_PROGRESS_LABEL.get(progress.status, "") if progress else "Locked",
             "attempt": {"id": attempt.id, "status": attempt.status} if attempt else None,

@@ -52,6 +52,7 @@ function closesAt(round) {
 function windowText(round) {
   if (!round.opens_at) return null;
   if (round.last_entry_at) return `Starts ${dateTime(round.opens_at)} · join by ${timeOfDay(round.last_entry_at)}`;
+  if (round.extended) return `Extended for you · submit by ${dateTime(round.closes_at)}`;
   const opened = new Date(round.opens_at).getTime() <= Date.now();
   return `${opened ? "Opened" : "Opens"} ${dateTime(round.opens_at)} · submit by ${dateTime(round.closes_at)}`;
 }

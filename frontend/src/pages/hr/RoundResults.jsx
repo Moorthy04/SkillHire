@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { CalendarPlus, CheckCircle2, Eye, Flag, Settings2, Users, Workflow } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Eye, Flag, Hourglass, Settings2, Users, Workflow } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { AttemptReview } from "@/components/hr-jobs/AttemptReview";
+import { ExtendModal } from "@/components/hr-jobs/ExtendModal";
 import { SessionsPanel } from "@/components/hr-jobs/SessionsPanel";
 import { Breadcrumbs, CUTOFF_LABEL, describeCutoff, RoundStatusBadge } from "@/components/hr-jobs/shared";
 import { RoundIcon, useTitle } from "@/components/domain";
@@ -28,7 +29,7 @@ import {
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
-import { plural, roundTypeIfNew } from "@/lib/format";
+import { dateTime, plural, roundTypeIfNew, shortDateTime } from "@/lib/format";
 
 const PROGRESS = {
   invited: { label: "Not started", tone: "neutral" },
@@ -51,6 +52,7 @@ export default function HrRoundResults() {
   const [overrides, setOverrides] = useState({});
   const [reviewing, setReviewing] = useState(null);
   const [schedule, setSchedule] = useState(null);
+  const [extending, setExtending] = useState(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedValue(cutoffValue), 300);
@@ -134,7 +136,8 @@ export default function HrRoundResults() {
       </Card>
     );
 
-  const finalizeBlocked = live ? pendingLive.length > 0 : stillTaking > 0;
+  const extensions = data.extensions_running ?? 0;
+  const finalizeBlocked = live ? pendingLive.length > 0 : stillTaking > 0 || extensions > 0;
   const onFinalize = async () => {
     const ok = await confirm({
       title: `Finalise ${round.title}?`,
@@ -274,7 +277,9 @@ export default function HrRoundResults() {
                 <p className="mt-2 text-[12px] text-ink-2">
                   {live
                     ? `${plural(pendingLive.length, "candidate")} still need a scorecard or a no-show.`
-                    : `${plural(stillTaking, "candidate")} are still taking the test.`}
+                    : stillTaking > 0
+                      ? `${plural(stillTaking, "candidate")} are still taking the test.`
+                      : `${plural(extensions, "candidate")} ${extensions === 1 ? "has" : "have"} extra time until ${dateTime(data.extensions_until)}.`}
                 </p>
               )}
             </div>
@@ -361,6 +366,12 @@ export default function HrRoundResults() {
                       </td>
                       <td className="px-3 py-3">
                         <Badge tone={PROGRESS[row.status].tone}>{PROGRESS[row.status].label}</Badge>
+                        {row.extended_until && ["invited", "in_progress"].includes(row.status) && (
+                          <div className="mt-1 flex items-center gap-1 text-[12px] text-accent">
+                            <Hourglass className="size-3" />
+                            Until {shortDateTime(row.extended_until)}
+                          </div>
+                        )}
                       </td>
                       {!live && (
                         <td className="px-3 py-3">
@@ -371,6 +382,9 @@ export default function HrRoundResults() {
                             </span>
                           ) : (
                             <span className="text-ink-3">0</span>
+                          )}
+                          {row.auto_submitted && (
+                            <div className="mt-1 text-[12px] font-medium text-danger">Auto-submitted</div>
                           )}
                         </td>
                       )}
@@ -406,6 +420,16 @@ export default function HrRoundResults() {
                             Review
                           </Button>
                         )}
+                        {!live && open && ["invited", "in_progress"].includes(row.status) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={<Hourglass className="size-3.5" />}
+                            onClick={() => setExtending(row)}
+                          >
+                            More time
+                          </Button>
+                        )}
                         {live && open && row.status === "invited" && (
                           <Button
                             size="sm"
@@ -428,6 +452,7 @@ export default function HrRoundResults() {
       </Card>
 
       <AttemptReview attemptId={reviewing} onClose={() => setReviewing(null)} />
+      <ExtendModal round={round} row={extending} onClose={() => setExtending(null)} />
     </>
   );
 }

@@ -2,6 +2,7 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -10,12 +11,12 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
-from apps.applications.models import Application
+from apps.applications.models import Application, RoundProgress
 from apps.core.permissions import IsCandidate, IsHR
 from apps.organizations.views import company_of
 
 from . import services
-from .models import FLAGGED_KINDS, Attempt, Question, QuestionKind, Round, RoundStatus
+from .models import Attempt, Question, QuestionKind, Round, RoundStatus
 from .runner import available_languages, run_against, run_code
 from .serializers import (
     CandidateAttemptSerializer, HRAttemptSerializer, HRRoundDetailSerializer, ProctorEventSerializer,
@@ -117,12 +118,31 @@ class HRRoundViewSet(viewsets.ModelViewSet):
                 "percentage": p.percentage, "hr_override": p.hr_override,
                 "candidate": {"id": candidate.id, "name": candidate.full_name, "email": candidate.email},
                 "attempt_id": attempt.id if attempt else None, "flags": attempt.flag_count if attempt else 0,
+                "auto_submitted": bool(attempt and attempt.auto_submitted), "extended_until": p.extended_until,
             })
+        extended = services.extensions_running(rnd)
         return Response({
+            "extensions_running": extended.count(),
+            "extensions_until": max(extended.values_list("extended_until", flat=True), default=None),
             "round": RoundSerializer(rnd, context={"request": request}).data, "threshold": threshold,
             "cutoff_type": cutoff_type, "cutoff_value": cutoff_value, "rows": rows,
             "qualifying": sum(1 for r in rows if r["qualifies"]),
         })
+
+    @action(detail=True, methods=["post"])
+    def extend(self, request, pk=None):
+        """Give one candidate more time: {"progress": id, "until": iso or null}."""
+        rnd = self.get_object()
+        progress = get_object_or_404(RoundProgress, pk=request.data.get("progress"), round=rnd)
+        until = request.data.get("until")
+        if until:
+            until = parse_datetime(str(until))
+            if until is None:
+                raise ValidationError({"until": "Enter a valid date and time."})
+            if timezone.is_naive(until):
+                until = timezone.make_aware(until)
+        progress = services.extend_deadline(progress, until or None)
+        return Response({"progress_id": progress.id, "extended_until": progress.extended_until})
 
     @action(detail=True, methods=["post"])
     def finalize(self, request, pk=None):
@@ -297,8 +317,6 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         serializer = ProctorEventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         event = serializer.save(attempt=attempt)
-        if event.kind in FLAGGED_KINDS:
-            Attempt.objects.filter(pk=attempt.pk).update(flag_count=F("flag_count") + 1)
-        return Response({"ok": True})
+        return Response({"ok": True, **services.record_event(attempt, event)})
 
 

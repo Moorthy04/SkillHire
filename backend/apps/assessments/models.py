@@ -67,6 +67,8 @@ class Round(TimeStampedModel):
         default=15, help_text="Fixed start only: how long after the start candidates can still begin")
 
     proctoring = models.JSONField(default=default_proctoring, blank=True)
+    violation_limit = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Submit the test automatically after this many violations; empty means never")
     shuffle_questions = models.BooleanField(default=True)
     rubric = models.JSONField(default=default_rubric, blank=True, help_text="Scorecard criteria for live rounds")
     status = models.CharField(max_length=10, choices=RoundStatus.choices, default=RoundStatus.DRAFT)
@@ -117,13 +119,21 @@ class Round(TimeStampedModel):
             return None
         return self.closes_at - timedelta(minutes=self.duration_minutes)
 
-    def attempt_deadline(self, started_at):
-        """When an attempt begun at `started_at` must be submitted."""
-        if self.schedule_mode == ScheduleMode.FIXED and self.opens_at:
+    def closes_for(self, extended_until=None):
+        """The deadline one candidate works to: the round's own, or their extension if it runs later."""
+        if extended_until and (not self.closes_at or extended_until > self.closes_at):
+            return extended_until
+        return self.closes_at
+
+    def attempt_deadline(self, started_at, extended_until=None):
+        """When an attempt begun at `started_at` must be submitted. A candidate with an extension gets the
+        full time from whenever they start, even in a fixed-start round."""
+        if self.schedule_mode == ScheduleMode.FIXED and self.opens_at and not extended_until:
             deadline = self.opens_at + timedelta(minutes=self.duration_minutes)
         else:
             deadline = started_at + timedelta(minutes=self.duration_minutes)
-        return min(deadline, self.closes_at) if self.closes_at else deadline
+        closes = self.closes_for(extended_until)
+        return min(deadline, closes) if closes else deadline
 
     def next_round(self):
         return self.job.rounds.filter(order__gt=self.order).order_by("order").first()
@@ -188,6 +198,7 @@ class Attempt(TimeStampedModel):
     max_score = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     flag_count = models.PositiveIntegerField(default=0)
     consent_given = models.BooleanField(default=False)
+    auto_submitted = models.BooleanField(default=False, help_text="Submitted by the violation limit")
 
     class Meta:
         unique_together = [("application", "round")]
@@ -227,6 +238,13 @@ class ProctorEventKind(models.TextChoices):
 
 
 FLAGGED_KINDS = {k for k in ProctorEventKind.values if k != ProctorEventKind.SNAPSHOT}
+
+# What the candidate does, as opposed to what a camera or microphone guesses. Only these count toward a
+# round's violation limit: face and noise detection misfire too easily to end anyone's test.
+VIOLATION_KINDS = {
+    ProctorEventKind.TAB_HIDDEN, ProctorEventKind.WINDOW_BLUR, ProctorEventKind.FULLSCREEN_EXIT,
+    ProctorEventKind.COPY, ProctorEventKind.PASTE, ProctorEventKind.SCREENSHOT,
+}
 
 
 class ProctorEvent(models.Model):

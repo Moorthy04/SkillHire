@@ -6,6 +6,7 @@ import random
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import F, Q
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -14,8 +15,8 @@ from apps.applications.services import change_status
 from apps.notifications.services import notify
 
 from .models import (
-    ASSESSMENT_TYPES, Answer, Attempt, AttemptStatus, CutoffType, Question, QuestionKind, Round, RoundStatus,
-    ScheduleMode, TestCase,
+    ASSESSMENT_TYPES, FLAGGED_KINDS, VIOLATION_KINDS, Answer, Attempt, AttemptStatus, CutoffType, Question,
+    QuestionKind, Round, RoundStatus, ScheduleMode, TestCase,
 )
 from .runner import run_against
 
@@ -148,10 +149,11 @@ def can_start(rnd, application):
         return "You've already completed this round."
     if rnd.opens_at and now < rnd.opens_at:
         return f"Opens at {timezone.localtime(rnd.opens_at):%d %b, %I:%M %p}."
-    if rnd.closes_at and now >= rnd.closes_at:
+    closes = rnd.closes_for(progress.extended_until)
+    if closes and now >= closes:
         return "This round has closed."
     last_entry = rnd.last_entry_at
-    if last_entry and now >= rnd.entry_ends_at:
+    if last_entry and not progress.extended_until and now >= rnd.entry_ends_at:
         return f"Entry closed. Late entry ended at {clock(last_entry)}."
     return None
 
@@ -169,7 +171,8 @@ def start_attempt(rnd, application, consent):
     if not consent:
         raise ValidationError({"detail": "Please agree to the proctoring rules to begin."})
     now = timezone.now()
-    deadline = rnd.attempt_deadline(now)
+    progress = RoundProgress.objects.get(application=application, round=rnd)
+    deadline = rnd.attempt_deadline(now, progress.extended_until)
     ids = list(rnd.questions.values_list("id", flat=True))
     if rnd.shuffle_questions:
         random.shuffle(ids)
@@ -204,13 +207,14 @@ def save_answer(attempt, question_id, selected_options=None, code=None, language
 
 
 @transaction.atomic
-def submit_attempt(attempt, timed_out=False):
+def submit_attempt(attempt, timed_out=False, violations=False):
     attempt = Attempt.objects.select_for_update().get(pk=attempt.pk)
     if not attempt.is_open:
         return attempt
     attempt.status = AttemptStatus.TIMED_OUT if timed_out else AttemptStatus.SUBMITTED
     attempt.submitted_at = min(timezone.now(), attempt.deadline_at) if timed_out else timezone.now()
-    attempt.save(update_fields=["status", "submitted_at"])
+    attempt.auto_submitted = violations
+    attempt.save(update_fields=["status", "submitted_at", "auto_submitted"])
     grade_attempt(attempt)
     _tell_recruiter(attempt)
     return attempt
@@ -227,8 +231,14 @@ def _tell_recruiter(attempt):
     notes = [f"Scored {pct}%"]
     if flags:
         notes.append(f"{flags} proctoring flag{'s' if flags != 1 else ''}")
-    verb = "ran out of time on" if attempt.status == AttemptStatus.TIMED_OUT else "finished"
-    notify(owner, "attempt_submitted", f"{application.candidate.full_name} {verb} the {attempt.round.title}",
+    name, title = application.candidate.full_name, attempt.round.title
+    if attempt.auto_submitted:
+        headline = f"{name}'s {title} was submitted at the violation limit"
+    elif attempt.status == AttemptStatus.TIMED_OUT:
+        headline = f"{name} ran out of time on the {title}"
+    else:
+        headline = f"{name} finished the {title}"
+    notify(owner, "attempt_submitted", headline,
            " · ".join(notes), f"/hr/applications/{application.id}", email=False)
 
 
@@ -285,21 +295,24 @@ REMIND_NOT_BEFORE = timedelta(hours=12)  # don't remind someone who was only jus
 def send_deadline_reminders():
     """Nudge invited candidates who haven't started a test that closes within a day. Runs every few minutes."""
     now = timezone.now()
-    due = (RoundProgress.objects.filter(
+    waiting = (RoundProgress.objects.filter(
         status=ProgressStatus.INVITED, reminded_at__isnull=True, created_at__lte=now - REMIND_NOT_BEFORE,
         round__status=RoundStatus.OPEN, round__round_type__in=ASSESSMENT_TYPES,
-        round__schedule_mode=ScheduleMode.WINDOW,
-        round__closes_at__gt=now, round__closes_at__lte=now + REMIND_BEFORE,
-    ).select_related("application__candidate", "application__job", "round"))
+    ).filter(Q(round__schedule_mode=ScheduleMode.WINDOW) | Q(extended_until__isnull=False))
+        .select_related("application__candidate", "application__job", "round"))
     sent = 0
-    for progress in due:
+    for progress in waiting:
         rnd, application = progress.round, progress.application
+        closes = rnd.closes_for(progress.extended_until)
+        if not closes or not now < closes <= now + REMIND_BEFORE:
+            continue
         if can_start(rnd, application):
             continue  # they can't start anyway, so a reminder would only mislead
-        advice = (f"so start by {day_and_time(rnd.start_by_at)} to get the full time" if rnd.start_by_at > now
+        start_by = closes - timedelta(minutes=rnd.duration_minutes)
+        advice = (f"so start by {day_and_time(start_by)} to get the full time" if start_by > now
                   else "so start soon to use as much of it as you can")
-        notify(application.candidate, "round_reminder", f"{rnd.title}: due {day_and_time(rnd.closes_at)}",
-               f"Your {rnd.title} for {application.job.title} closes {day_and_time(rnd.closes_at)}. "
+        notify(application.candidate, "round_reminder", f"{rnd.title}: due {day_and_time(closes)}",
+               f"Your {rnd.title} for {application.job.title} closes {day_and_time(closes)}. "
                f"It takes {rnd.duration_minutes} minutes, {advice}.",
                f"/applications/{application.id}", action="Start the test")
         progress.reminded_at = now
@@ -312,14 +325,17 @@ def deadline_moved(rnd, previous_closes_at):
     """HR moved a running test's deadline: stretch open timers and tell everyone who hasn't submitted."""
     if not rnd.closes_at or rnd.closes_at == previous_closes_at:
         return
+    extensions = dict(rnd.progress.values_list("application_id", "extended_until"))
     for attempt in rnd.attempts.filter(status=AttemptStatus.IN_PROGRESS):
-        attempt.deadline_at = rnd.attempt_deadline(attempt.started_at)
+        attempt.deadline_at = rnd.attempt_deadline(attempt.started_at, extensions.get(attempt.application_id))
         attempt.save(update_fields=["deadline_at"])
     waiting = rnd.progress.filter(status__in=[ProgressStatus.INVITED, ProgressStatus.IN_PROGRESS]).select_related(
         "application__candidate", "application__job")
     later = not previous_closes_at or rnd.closes_at > previous_closes_at
     for progress in waiting:
         application = progress.application
+        if progress.extended_until and progress.extended_until >= rnd.closes_at:
+            continue  # their own, later deadline still stands
         if progress.status == ProgressStatus.INVITED and progress.reminded_at and later:
             progress.reminded_at = None  # a new deadline earns a new reminder
             progress.save(update_fields=["reminded_at"])
@@ -329,10 +345,81 @@ def deadline_moved(rnd, previous_closes_at):
                f"/applications/{application.id}", action="View details")
 
 
+@transaction.atomic
+def extend_deadline(progress, until):
+    """Give one candidate their own deadline (or take it back with `until=None`). They can start any time
+    before it and get the full timer; a timer already running stretches to match."""
+    rnd, application = progress.round, progress.application
+    if rnd.status != RoundStatus.OPEN or not rnd.is_assessment:
+        raise ValidationError({"detail": "Extensions are for tests that are running."})
+    if progress.status not in (ProgressStatus.INVITED, ProgressStatus.IN_PROGRESS):
+        raise ValidationError({"detail": "This candidate has already finished the test."})
+    now = timezone.now()
+    if until is not None:
+        if until <= now:
+            raise ValidationError({"until": "Pick a time that hasn't passed yet."})
+        if rnd.opens_at and until <= rnd.opens_at:
+            raise ValidationError({"until": "Pick a time after the test opens."})
+        if rnd.schedule_mode == ScheduleMode.WINDOW and rnd.closes_at and until <= rnd.closes_at:
+            raise ValidationError({"until": f"Pick a time after the test's own deadline, {day_and_time(rnd.closes_at)}."})
+    progress.extended_until = until
+    progress.reminded_at = None
+    progress.save(update_fields=["extended_until", "reminded_at"])
+    attempt = rnd.attempts.filter(application=application, status=AttemptStatus.IN_PROGRESS).first()
+    if attempt:
+        attempt.deadline_at = rnd.attempt_deadline(attempt.started_at, until)
+        attempt.save(update_fields=["deadline_at"])
+    link = f"/applications/{application.id}"
+    if until is not None:
+        notify(application.candidate, "round_deadline", f"{rnd.title}: more time",
+               f"You now have until {day_and_time(until)} for the {rnd.title} for {application.job.title}. "
+               f"It takes {rnd.duration_minutes} minutes once you start.", link, action="View details")
+    else:
+        closes = rnd.closes_at
+        notify(application.candidate, "round_deadline", f"{rnd.title}: deadline update",
+               f"Your extra time for the {rnd.title} has been withdrawn"
+               + (f". It closes {day_and_time(closes)}." if closes else "."), link, action="View details")
+    return progress
+
+
+def extensions_running(rnd):
+    """Candidates still within their own, later deadline: the round can't be finalised under them."""
+    now = timezone.now()
+    return rnd.progress.filter(
+        status__in=[ProgressStatus.INVITED, ProgressStatus.IN_PROGRESS], extended_until__gt=now,
+    ).filter(Q(extended_until__gt=rnd.closes_at) if rnd.closes_at else Q())
+
+
+# ---------- Violations ----------
+
+SAME_VIOLATION = timedelta(seconds=5)  # leaving the tab fires "hidden" and "blur" together: one act, one count
+
+
+def violation_count(attempt):
+    count, current = 0, None
+    for at in attempt.events.filter(kind__in=VIOLATION_KINDS).order_by("created_at").values_list("created_at", flat=True):
+        if current is None or at - current > SAME_VIOLATION:
+            count += 1
+            current = at
+    return count
+
+
+def record_event(attempt, event):
+    """Count a proctoring event and, at the round's violation limit, submit the test."""
+    if event.kind in FLAGGED_KINDS:
+        Attempt.objects.filter(pk=attempt.pk).update(flag_count=F("flag_count") + 1)
+    limit = attempt.round.violation_limit
+    violations = violation_count(attempt)
+    ended = False
+    if limit and event.kind in VIOLATION_KINDS and violations >= limit:
+        ended = not submit_attempt(attempt, violations=True).is_open
+    return {"violations": violations, "limit": limit, "ended": ended}
+
+
 def close_expired_attempts(rnd):
     now = timezone.now()
     for attempt in rnd.attempts.filter(status=AttemptStatus.IN_PROGRESS):
-        if now >= attempt.deadline_at or rnd.closes_at and now >= rnd.closes_at:
+        if now >= attempt.deadline_at:
             submit_attempt(attempt, timed_out=True)
 
 
@@ -375,6 +462,10 @@ def finalize_round(rnd, by, cutoff_type=None, cutoff_value=None, overrides=None)
         close_expired_attempts(rnd)
         if rnd.attempts.filter(status=AttemptStatus.IN_PROGRESS).exists():
             raise ValidationError({"detail": "Some candidates are still taking the test. Wait until the window closes."})
+        extended = extensions_running(rnd).count()
+        if extended:
+            raise ValidationError({"detail": f"{extended} candidate{'s have' if extended != 1 else ' has'} extra time "
+                                             f"that hasn't run out. Wait, or take the extension back."})
     elif rnd.progress.filter(status__in=[ProgressStatus.SCHEDULED, ProgressStatus.INVITED]).exists() and not overrides:
         pending = rnd.progress.filter(status__in=[ProgressStatus.SCHEDULED, ProgressStatus.INVITED]).count()
         raise ValidationError({"detail": f"{pending} candidates have no scorecard yet. Complete or mark them absent first."})

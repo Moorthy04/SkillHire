@@ -9,6 +9,7 @@ import {
   ClipboardPaste,
   Clock,
   EyeOff,
+  Flag,
   Maximize,
   MicVocal,
   MinusCircle,
@@ -36,6 +37,19 @@ const EVENT = {
   camera_off: { label: "Camera stopped", icon: <VideoOff /> },
   snapshot: { label: "Webcam snapshot", icon: <Camera /> },
 };
+
+/** The violation limit ended this test. Says so plainly, so the score is read in that light. */
+function AutoSubmitted({ violations, limit }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-[14px] text-danger">
+      <Flag className="mt-0.5 size-4 shrink-0" />
+      <span>
+        <b>Submitted automatically</b> after {violations} violation{violations === 1 ? "" : "s"}
+        {limit ? `, the round's limit of ${limit}` : ""}. The score covers only what was answered before then.
+      </span>
+    </div>
+  );
+}
 
 function elapsed(start, at) {
   const s = Math.max(0, Math.round((new Date(at).getTime() - new Date(start).getTime()) / 1000));
@@ -66,6 +80,7 @@ export function AttemptReview({ attemptId, onClose }) {
         <AttemptSkeleton view={view} onView={setView} />
       ) : (
         <div className="space-y-6 pb-4">
+          {data.auto_submitted && <AutoSubmitted violations={data.violations} limit={data.violation_limit} />}
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-2xl bg-fill/70 p-4">
               <div className="text-[12px] text-ink-2">Score</div>
