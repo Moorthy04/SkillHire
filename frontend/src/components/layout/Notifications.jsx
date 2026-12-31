@@ -80,12 +80,16 @@ export function NoticeIcon({ kind, size = 36 }) {
   );
 }
 
-export function NotificationItem({ n, onOpen }) {
+/** One notification. `platter` sets it on its own glass slab, as in the bell's panel. */
+export function NotificationItem({ n, onOpen, platter }) {
   return (
     <button
       type="button"
       onClick={() => onOpen(n)}
-      className="flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-fill focus-ring"
+      className={clsx(
+        "flex w-full items-start gap-3 text-left focus-ring",
+        platter ? "platter rounded-[18px] p-3" : "rounded-2xl px-3 py-3 transition-colors hover:bg-fill",
+      )}
     >
       <NoticeIcon kind={n.kind} />
       <span className="min-w-0 flex-1">
@@ -163,10 +167,10 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-            className="material absolute right-0 z-50 mt-2 w-[400px] max-w-[calc(100vw-2rem)] origin-top-right rounded-[26px]"
+            className="material-thin absolute right-0 z-50 mt-2 w-[400px] max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-[28px]"
           >
-            <div className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h3 className="text-headline">Notifications</h3>
+            <div className="flex items-center justify-between px-5 pt-4 pb-2.5">
+              <h3 className="text-[17px] font-semibold tracking-[-0.02em]">Notifications</h3>
               {unread > 0 && (
                 <button
                   type="button"
@@ -177,25 +181,25 @@ export function NotificationBell() {
                 </button>
               )}
             </div>
-            <div className="max-h-[440px] overflow-y-auto overscroll-contain px-2 pb-2 scrollbar-thin">
+            <div className="max-h-[440px] space-y-1.5 overflow-y-auto overscroll-contain px-2 pb-2 scrollbar-thin">
               {list.isPending ? (
                 <div className="grid h-32 place-items-center">
                   <Spinner />
                 </div>
               ) : list.data?.results.length ? (
-                list.data.results.map((n) => <NotificationItem key={n.id} n={n} onOpen={openItem} />)
+                list.data.results.map((n) => <NotificationItem key={n.id} n={n} onOpen={openItem} platter />)
               ) : (
                 <EmptyState icon={<Bell className="size-6" />} title="You're all caught up" className="!py-10" />
               )}
             </div>
-            <div className="border-t border-hairline p-2">
+            <div className="px-2 pt-0.5 pb-2">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   navigate("/notifications");
                 }}
-                className="w-full rounded-xl py-2 text-[14px] font-medium text-accent hover:bg-fill"
+                className="platter w-full rounded-[18px] py-2.5 text-[14px] font-semibold text-accent focus-ring"
               >
                 See all
               </button>
@@ -286,7 +290,7 @@ function Notice({ n, onOpen, onDismiss }) {
       transition={{ type: "spring", bounce: 0.22, duration: 0.6 }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="material group pointer-events-auto relative w-full rounded-[20px] sm:w-[360px]"
+      className="material-thin group pointer-events-auto relative w-full rounded-[22px] sm:w-[360px]"
     >
       <button type="button" onClick={onOpen} className="flex w-full items-start gap-3 p-3.5 pr-10 text-left focus-ring rounded-[20px]">
         <NoticeIcon kind={n.kind} />

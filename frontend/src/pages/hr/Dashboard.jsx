@@ -1,15 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  FileSignature,
-  Layers,
-  PartyPopper,
-  Scale,
-  Sparkles,
-  UserPlus,
-  Users,
-} from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowRight, Sparkles, UserPlus } from "lucide-react";
 import { Link } from "react-router";
 
 import { useTitle } from "@/components/domain";
@@ -18,13 +8,12 @@ import { Agenda } from "@/components/hr/Agenda";
 import { BarChart } from "@/components/hr/BarChart";
 import { JobBoardCard } from "@/components/hr/JobBoardCard";
 import { NeedsYou } from "@/components/hr/NeedsShelf";
-import { Masthead, SectionHeading, TextLink } from "@/components/layout/Masthead";
+import { TodayHero } from "@/components/hr/TodayHero";
+import { SectionHeading, TextLink } from "@/components/layout/Masthead";
 import { ButtonLink, Card, IconTile, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { spell } from "@/lib/format";
-
-const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.6, delay });
 
 /* Things that are moving on their own: shown on the shelf, but they don't count as waiting on you. */
 const QUIET = new Set(["test_running", "draft"]);
@@ -41,17 +30,7 @@ export default function HrDashboard() {
 
   return (
     <div className="space-y-16 pt-2 sm:space-y-20">
-      <div className="space-y-10 sm:space-y-12">
-        <Masthead
-          name={user.first_name}
-          {...(data && !fresh ? summary(data) : {})}
-          links={[
-            { to: "/hr/jobs/new", label: "New job" },
-            { to: "/hr/team", label: "Invite your team" },
-          ]}
-        />
-        {data && !fresh && <Glance data={data} />}
-      </div>
+      <TodayHero name={user.first_name} {...(data && !fresh ? summary(data) : {})} data={data && !fresh ? data : null} />
       {isPending ? (
         <DashboardSkeleton />
       ) : fresh ? (
@@ -104,65 +83,6 @@ function summary(data) {
         ? "A test is running."
         : "No sessions booked.",
   };
-}
-
-/* ------------------------------------------------------------------ at a glance */
-
-const GLANCE = [
-  {
-    key: "applicants",
-    label: "Applicants",
-    to: "/hr/candidates",
-    icon: <Users />,
-    gradient: "from-[#5ac8fa] to-[#0a6cff]",
-  },
-  {
-    key: "in_rounds",
-    label: "In rounds",
-    to: "/hr/candidates?status=in_progress",
-    icon: <Layers />,
-    gradient: "from-[#7d7aff] to-[#4b44d6]",
-  },
-  {
-    key: "final_review",
-    label: "Final review",
-    to: "/hr/candidates?status=final_review",
-    icon: <Scale />,
-    gradient: "from-[#da8fff] to-[#8944ab]",
-  },
-  { key: "offers_sent", label: "Offers", to: "/hr/offers", icon: <FileSignature />, gradient: "from-[#ffb340] to-[#ff7a00]" },
-  { key: "hired", label: "Hired", to: "/hr/offers", icon: <PartyPopper />, gradient: "from-[#5de38a] to-[#1fae5b]" },
-];
-
-/** The whole company's hiring as the Apple Store's category row: an icon, a number, a name. */
-function Glance({ data }) {
-  return (
-    <nav
-      aria-label="Hiring at a glance"
-      className="-mx-4 flex snap-x gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden"
-    >
-      {GLANCE.map((g, i) => (
-        <Link
-          key={g.key}
-          to={g.to}
-          className="group flex w-[104px] shrink-0 snap-start flex-col items-center rounded-[22px] px-2 pt-4 pb-3.5 text-center transition-colors hover:bg-surface sm:w-auto dark:hover:bg-surface/70"
-        >
-          <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring(i * 0.04)}>
-            <IconTile
-              icon={g.icon}
-              gradient={g.gradient}
-              size={56}
-              className="transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5"
-            />
-          </motion.span>
-          <span className="mt-3.5 text-[30px] leading-none font-bold tracking-[-0.035em] tabular-nums">
-            {data[g.key]}
-          </span>
-          <span className="mt-1.5 text-[14px] font-medium whitespace-nowrap text-ink-2">{g.label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 /* ------------------------------------------------------------------ needs you */
