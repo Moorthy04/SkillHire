@@ -29,6 +29,28 @@ const WARNINGS = {
   camera_off: "Your camera stopped. Turn it back on to continue fairly.",
 };
 
+const CAPTURE_HOLD_MS = 2_500;
+
+/** Which screenshot shortcut a key event is, if any. The OS takes the shot before a page can veto it,
+ *  so the page blanks itself, wipes the clipboard and records the attempt. */
+function captureShortcut(e) {
+  if (e.key === "PrintScreen") return "Print Screen";
+  const meta = e.metaKey || e.getModifierState?.("OS") || e.getModifierState?.("Meta");
+  if (meta && e.shiftKey && ["3", "4", "5", "6"].includes(e.key)) return `Cmd+Shift+${e.key}`;
+  if (meta && e.shiftKey && e.key.toLowerCase() === "s") return "Win+Shift+S";
+  return null;
+}
+
+/** Print, save page and developer tools: blocked quietly, they aren't evidence of anything. */
+function blockedShortcut(e) {
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (mod && !e.shiftKey && (key === "p" || key === "s")) return true;
+  if (e.key === "F12") return true;
+  if (mod && (e.shiftKey || e.altKey) && ["i", "j", "c"].includes(key)) return true;
+  return mod && key === "u";
+}
+
 /** Request the camera and/or microphone the round's rules need. */
 export async function requestMedia(rules) {
   if (!rules.webcam && !rules.microphone) return null;
@@ -85,6 +107,7 @@ export function useProctoring({ attemptId, rules, active, stream, video }) {
   const [flags, setFlags] = useState(0);
   const [fullscreenLost, setFullscreenLost] = useState(false);
   const [faceStatus, setFaceStatus] = useState("off");
+  const [shield, setShield] = useState(null);
   const lastSent = useRef({});
   const live = useRef({ attemptId, active });
   live.current = { attemptId, active };
@@ -265,5 +288,53 @@ export function useProctoring({ attemptId, rules, active, stream, video }) {
     };
   }, [active, rules.microphone, stream, report]);
 
-  return { flags, setFlags, fullscreenLost, faceStatus, report };
+  // Screenshots: blank the test on capture shortcuts and whenever another window has focus (snipping tools,
+  // screen recorders), and keep it out of print. A determined candidate can still photograph the screen,
+  // which is what the watermark is for.
+  useEffect(() => {
+    if (!active || !rules.screenshots) return;
+    let captureTimer = 0;
+    const onCapture = (detail) => {
+      setShield("capture");
+      window.clearTimeout(captureTimer);
+      captureTimer = window.setTimeout(() => setShield((s) => (s === "capture" ? null : s)), CAPTURE_HOLD_MS);
+      navigator.clipboard?.writeText("").catch(() => undefined);
+      report("screenshot", detail);
+    };
+    const onKey = (e) => {
+      const capture = captureShortcut(e);
+      if (capture) {
+        e.preventDefault();
+        // Print Screen only fires keyup on Windows; the other shortcuts count on keydown. Once each.
+        if ((capture === "Print Screen") === (e.type === "keyup")) onCapture(capture);
+        return;
+      }
+      if (e.type === "keydown" && blockedShortcut(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    const onBlur = () => setShield((s) => s ?? "focus");
+    const onFocus = () => setShield((s) => (s === "focus" ? null : s));
+    const onVisibility = () => (document.hidden ? onBlur() : document.hasFocus() && onFocus());
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKey, true);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    document.documentElement.classList.add("exam-shield");
+    if (!document.hasFocus()) onBlur();
+    return () => {
+      window.clearTimeout(captureTimer);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.documentElement.classList.remove("exam-shield");
+      setShield(null);
+    };
+  }, [active, rules.screenshots, report]);
+
+  return { flags, setFlags, fullscreenLost, faceStatus, shield, report };
 }

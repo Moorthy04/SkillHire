@@ -132,6 +132,10 @@ CELERY_TASK_ALWAYS_EAGER = env("CELERY_TASK_ALWAYS_EAGER")
 CELERY_BROKER_URL = "memory://" if CELERY_TASK_ALWAYS_EAGER else env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TIMEZONE = TIME_ZONE
+# Run by `celery -A config beat`. Without a worker, `python manage.py send_reminders` on a cron does the same.
+CELERY_BEAT_SCHEDULE = {
+    "deadline-reminders": {"task": "apps.assessments.tasks.send_deadline_reminders", "schedule": 300},
+}
 
 # Code execution for coding rounds: "judge0" in production, "local" only for development.
 CODE_RUNNER = env("CODE_RUNNER")

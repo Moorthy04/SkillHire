@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.organizations.views import company_of
@@ -176,6 +177,9 @@ class RoundSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"cutoff_value": "Enter at least 1."})
         opens, closes = data.get("opens_at", getattr(instance, "opens_at", None)), data.get(
             "closes_at", getattr(instance, "closes_at", None))
+        if (instance and instance.status == RoundStatus.OPEN and "closes_at" in data and closes
+                and closes != instance.closes_at and closes <= timezone.now()):
+            raise serializers.ValidationError({"closes_at": "Pick a time that hasn't passed yet."})
         if opens and closes and closes <= opens:
             raise serializers.ValidationError({"closes_at": "Must be after the opening time."})
         mode = data.get("schedule_mode", getattr(instance, "schedule_mode", ScheduleMode.WINDOW))

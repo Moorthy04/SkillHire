@@ -28,6 +28,7 @@ const EVENT = {
   fullscreen_exit: { label: "Exited full screen", icon: <Maximize />, flag: true },
   copy: { label: "Tried to copy", icon: <Copy />, flag: true },
   paste: { label: "Tried to paste", icon: <ClipboardPaste />, flag: true },
+  screenshot: { label: "Tried to take a screenshot", icon: <CameraOff />, flag: true },
   no_face: { label: "No face visible", icon: <ScanFace />, flag: true },
   multiple_faces: { label: "More than one face", icon: <Users />, flag: true },
   noise: { label: "Background voices or noise", icon: <Mic />, flag: true },

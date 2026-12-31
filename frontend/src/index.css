@@ -459,3 +459,10 @@ html.tinting::view-transition-new(root) {
   .skeleton::after, .btn-pending::after { display: none; }
   .text-shimmer { animation: none; color: var(--ink-2); background: none; }
 }
+
+/* A test in progress never reaches paper or a PDF. */
+@media print {
+  html.exam-shield body {
+    display: none !important;
+  }
+}

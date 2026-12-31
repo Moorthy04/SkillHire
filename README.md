@@ -58,7 +58,10 @@ Everyone is notified at every step, in the app and by email.
 | **Live practical** | A video call where the candidate shares their screen and solves a task live. The interviewer reveals the task when ready and scores it on a rubric. |
 | **Interview** | A one-on-one video interview, scored on the company's own rubric. |
 
-A test runs in a flexible window, or starts at a fixed time for everyone. For a fixed start, HR sets a grace period for late entry: if the test starts at 9:00 with 30 minutes of grace, candidates can join until 9:30, and everyone finishes at the same time.
+A test runs one of two ways:
+
+- **Submit by a deadline.** HR assigns the test today and gives candidates, say, three days. Each candidate starts whenever they like before the deadline, and the timer runs once they begin. They're told when to start by to get the full time, and anyone who hasn't started is reminded a day before it closes. If HR moves the deadline, candidates are told and running timers stretch to match.
+- **Fixed start.** Everyone starts at the same time. HR sets a grace period for late entry: with a 9:00 start and 30 minutes of grace, candidates can join up to 9:30 and are turned away from 9:31. Everyone finishes at the same time.
 
 Tests show one question at a time, with a question palette that marks every question as answered, not answered, not visited or marked for review. Answers and review marks save as the candidate goes, so a dropped connection loses nothing.
 
@@ -72,6 +75,7 @@ Tests are taken in a focused, full-screen test room. During the test, SkillHire:
 
 - notices when the candidate leaves full screen or switches tabs;
 - blocks copy and paste;
+- watermarks the test with the candidate's name and email, blanks it on screenshot shortcuts and whenever another window has focus, and blocks printing;
 - takes a periodic webcam snapshot;
 - checks for no face or more than one face, with detection running on the candidate's own device;
 - notices sustained background noise.

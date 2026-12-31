@@ -81,7 +81,10 @@ Set `DATABASE_URL` and `CELERY_BROKER_URL` in `.env` to match, set `CELERY_TASK_
 
 ```bash
 cd backend && ../.venv/bin/celery -A config worker -l info
+cd backend && ../.venv/bin/celery -A config beat -l info    # deadline reminders, every 5 minutes
 ```
+
+Without Celery, run `python manage.py send_reminders` from cron every few minutes instead. It emails anyone who hasn't started a test that closes within a day, once.
 
 ## Configuration
 
@@ -101,7 +104,7 @@ All settings are read from `.env` in the project root. See [`.env.example`](../.
 
 ## Deploying
 
-- Use PostgreSQL, Redis and a Celery worker. Set `DEBUG=False` and a strong `SECRET_KEY`, and serve everything over HTTPS.
+- Use PostgreSQL, Redis, a Celery worker and Celery beat (or the `send_reminders` cron above). Set `DEBUG=False` and a strong `SECRET_KEY`, and serve everything over HTTPS.
 - Run candidate code through Judge0. Never use `CODE_RUNNER=local` on a public server.
 - Use a self-hosted Jitsi server or a JaaS account for live rounds.
 - Keep résumés, webcam snapshots and offer letters in object storage such as S3.

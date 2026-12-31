@@ -37,12 +37,23 @@ import {
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { downloadEvent, sessionEvent } from "@/lib/calendar";
-import { date, dateTime, experienceRange, money, roundTypeIfNew, salaryRange, timeOfDay } from "@/lib/format";
+import { date, dateTime, experienceRange, midSentence, money, roundTypeIfNew, salaryRange, timeOfDay } from "@/lib/format";
+
+/** The moment the start button stops working: the end of the last late-entry minute, or the deadline. */
+function entryEnds(round) {
+  if (round.last_entry_at) return Math.min(new Date(round.last_entry_at).getTime() + 60_000, closesAt(round));
+  return closesAt(round);
+}
+
+function closesAt(round) {
+  return round.closes_at ? new Date(round.closes_at).getTime() : Infinity;
+}
 
 function windowText(round) {
   if (!round.opens_at) return null;
-  if (round.entry_closes_at) return `Starts ${dateTime(round.opens_at)} · join by ${timeOfDay(round.entry_closes_at)}`;
-  return `Open ${dateTime(round.opens_at)} – ${dateTime(round.closes_at)}`;
+  if (round.last_entry_at) return `Starts ${dateTime(round.opens_at)} · join by ${timeOfDay(round.last_entry_at)}`;
+  const opened = new Date(round.opens_at).getTime() <= Date.now();
+  return `${opened ? "Opened" : "Opens"} ${dateTime(round.opens_at)} · submit by ${dateTime(round.closes_at)}`;
 }
 
 function StatusMessage({ application }) {
@@ -110,6 +121,23 @@ function StatusMessage({ application }) {
   );
 }
 
+/** A deadline window: start early enough to get the whole timer. */
+function StartBy({ round }) {
+  if (!round.start_by_at) return null;
+  const now = Date.now();
+  const startBy = new Date(round.start_by_at).getTime();
+  const left = Math.floor((closesAt(round) - now) / 60_000);
+  const late = now > startBy;
+  return (
+    <span className={clsx("flex basis-full items-center gap-1.5 text-[13px]", late ? "text-warning" : "text-ink-2")}>
+      <Timer className="size-3.5" />
+      {late
+        ? `The deadline is close: you'd have ${left} of the ${round.duration_minutes} minutes.`
+        : `Start by ${midSentence(dateTime(round.start_by_at))} to get the full time.`}
+    </span>
+  );
+}
+
 function RoundAction({ application, round }) {
   if (round.status === "locked") return null;
   if (isAssessment(round)) {
@@ -133,6 +161,7 @@ function RoundAction({ application, round }) {
           <Camera className="size-3.5" />
           Laptop with webcam · quiet room · {round.duration_minutes} min
         </span>
+        {!resume && <StartBy round={round} />}
       </div>
     );
   }
@@ -192,8 +221,7 @@ function Timeline({ application }) {
           round.status === "invited" &&
           round.round_status === "open" &&
           (!round.opens_at || new Date(round.opens_at).getTime() <= now) &&
-          (!(round.entry_closes_at ?? round.closes_at) ||
-            new Date(round.entry_closes_at ?? round.closes_at).getTime() > now);
+          now < entryEnds(round);
         return (
           <li key={round.id} className="relative flex gap-5 pb-8 last:pb-0">
             {!last && (

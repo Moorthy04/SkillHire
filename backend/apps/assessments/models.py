@@ -36,7 +36,8 @@ class RoundStatus(models.TextChoices):
 
 
 def default_proctoring():
-    return {"fullscreen": True, "tab_switch": True, "copy_paste": True, "webcam": True, "microphone": False}
+    return {"fullscreen": True, "tab_switch": True, "copy_paste": True, "screenshots": True, "webcam": True,
+            "microphone": False}
 
 
 def default_rubric():
@@ -92,12 +93,37 @@ class Round(TimeStampedModel):
         return sum(q.marks for q in self.questions.all())
 
     @property
-    def entry_closes_at(self):
-        """The last moment a candidate can begin a fixed-start test; None for a flexible window."""
+    def last_entry_at(self):
+        """Fixed start only: the last minute a candidate can begin. A 9:00 start with 30 minutes of grace
+        lets people in until 9:30 and turns them away from 9:31. None for a deadline window."""
         if self.schedule_mode != ScheduleMode.FIXED or not self.opens_at:
             return None
-        cutoff = self.opens_at + timedelta(minutes=self.entry_grace_minutes)
-        return min(cutoff, self.closes_at) if self.closes_at else cutoff
+        last = (self.opens_at + timedelta(minutes=self.entry_grace_minutes)).replace(second=0, microsecond=0)
+        return min(last, self.closes_at) if self.closes_at else last
+
+    @property
+    def entry_ends_at(self):
+        """The moment entry is refused: the end of the last entry minute, or the round's close."""
+        last = self.last_entry_at
+        if not last:
+            return self.closes_at
+        ends = last + timedelta(minutes=1)
+        return min(ends, self.closes_at) if self.closes_at else ends
+
+    @property
+    def start_by_at(self):
+        """Deadline window only: start by this time to get the full duration before the round closes."""
+        if self.schedule_mode != ScheduleMode.WINDOW or not self.closes_at:
+            return None
+        return self.closes_at - timedelta(minutes=self.duration_minutes)
+
+    def attempt_deadline(self, started_at):
+        """When an attempt begun at `started_at` must be submitted."""
+        if self.schedule_mode == ScheduleMode.FIXED and self.opens_at:
+            deadline = self.opens_at + timedelta(minutes=self.duration_minutes)
+        else:
+            deadline = started_at + timedelta(minutes=self.duration_minutes)
+        return min(deadline, self.closes_at) if self.closes_at else deadline
 
     def next_round(self):
         return self.job.rounds.filter(order__gt=self.order).order_by("order").first()
@@ -196,6 +222,7 @@ class ProctorEventKind(models.TextChoices):
     MULTIPLE_FACES = "multiple_faces", "More than one face"
     NOISE = "noise", "Background voices or noise"
     CAMERA_OFF = "camera_off", "Camera stopped"
+    SCREENSHOT = "screenshot", "Tried to take a screenshot"
     SNAPSHOT = "snapshot", "Webcam snapshot"
 
 

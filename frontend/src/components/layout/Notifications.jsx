@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
+  AlarmClock,
   BadgeCheck,
   Bell,
   CalendarClock,
@@ -49,6 +50,8 @@ const KINDS = {
   session_scheduled: { icon: CalendarClock, tone: "bg-warning" },
   session_cancelled: { icon: CalendarX, tone: "bg-ink-3" },
   round_open: { icon: PlayCircle, tone: "bg-accent" },
+  round_reminder: { icon: AlarmClock, tone: "bg-warning" },
+  round_deadline: { icon: CalendarClock, tone: "bg-accent" },
   qualified: { icon: BadgeCheck, tone: "bg-success" },
   not_qualified: { icon: XCircle, tone: "bg-ink-3" },
   applied: { icon: Send, tone: "bg-accent" },

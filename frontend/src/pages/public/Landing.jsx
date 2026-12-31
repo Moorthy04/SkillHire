@@ -905,8 +905,9 @@ function FairByDesign() {
           </Reveal>
           <Reveal delay={0.08}>
             <p className="mt-6 max-w-xl text-[17px] leading-[1.55] text-ink-2 dark:text-white/65">
-              Tests run full screen with the webcam on. SkillHire notices tab switches, copy and paste, missing faces
-              and background voices, and records each one for the hiring team to review. Face detection runs on the
+              Tests run full screen with the webcam on, watermarked with the candidate's name. SkillHire notices tab
+              switches, copy and paste, screenshot attempts, missing faces and background voices, and records each one
+              for the hiring team to review. Face detection runs on the
               candidate's own device, and nobody is ever failed automatically.
             </p>
           </Reveal>

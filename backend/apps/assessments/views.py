@@ -42,6 +42,13 @@ class HRRoundViewSet(viewsets.ModelViewSet):
         return Round.objects.filter(job__company=company_of(self.request.user)).prefetch_related(
             "questions__test_cases").order_by("order")
 
+    @transaction.atomic
+    def perform_update(self, serializer):
+        previous_closes_at = serializer.instance.closes_at
+        rnd = serializer.save()
+        if rnd.status == RoundStatus.OPEN and rnd.is_assessment:
+            services.deadline_moved(rnd, previous_closes_at)
+
     def perform_destroy(self, rnd):
         if rnd.status != RoundStatus.DRAFT:
             raise ValidationError({"detail": "A round that has started can't be deleted."})

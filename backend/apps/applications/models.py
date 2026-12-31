@@ -75,6 +75,7 @@ class RoundProgress(TimeStampedModel):
     evaluated_at = models.DateTimeField(null=True, blank=True)
     hr_override = models.BooleanField(default=False)
     note = models.TextField(blank=True)
+    reminded_at = models.DateTimeField(null=True, blank=True, help_text="When the deadline reminder went out")
 
     class Meta:
         unique_together = [("application", "round")]

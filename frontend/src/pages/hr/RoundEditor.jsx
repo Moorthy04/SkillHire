@@ -5,6 +5,7 @@ import {
   AppWindow,
   BarChart3,
   Camera,
+  CameraOff,
   Check,
   ClipboardX,
   Lock,
@@ -22,6 +23,7 @@ import { QuestionBuilder } from "@/components/hr-jobs/QuestionBuilder";
 import { DEFAULT_RUBRIC, FormatGlyph, FORMATS } from "@/components/hr-jobs/rounds";
 import { Breadcrumbs, describeCutoff, RoundStatusBadge } from "@/components/hr-jobs/shared";
 import { useTitle } from "@/components/domain";
+import { DeadlineChips } from "@/components/hr/DeadlineChips";
 import {
   ButtonLink,
   Card,
@@ -47,6 +49,12 @@ const PROCTORING = [
     icon: <AppWindow />,
   },
   { key: "copy_paste", label: "Block copy and paste", description: "Attempts are blocked and flagged.", icon: <ClipboardX /> },
+  {
+    key: "screenshots",
+    label: "Screenshot shield",
+    description: "Hides the test on capture and focus loss, and watermarks it.",
+    icon: <CameraOff />,
+  },
   { key: "webcam", label: "Webcam", description: "Snapshots and face checks.", icon: <Camera /> },
   { key: "microphone", label: "Microphone", description: "Background voices are flagged.", icon: <Mic /> },
 ];
@@ -499,7 +507,7 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
                   }
                 }}
                 options={[
-                  { value: "window", label: "Flexible window" },
+                  { value: "window", label: "Submit by a deadline" },
                   { value: "fixed", label: "Fixed start" },
                 ]}
               />
@@ -513,13 +521,20 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
               error={errors.opens_at}
             />
             <Input
-              label="Closes at"
+              label={settings.schedule_mode === "fixed" ? "Closes at" : "Submit by"}
               type="datetime-local"
               value={settings.closes_at}
               onChange={(e) => set("closes_at", e.target.value)}
               error={errors.closes_at}
-              hint={locked ? "You can extend this while the round runs." : undefined}
+              hint={locked ? "You can extend this while the round runs. Candidates are told." : undefined}
             />
+            {settings.schedule_mode === "window" && !locked && (
+              <DeadlineChips
+                opens={settings.opens_at}
+                closes={settings.closes_at}
+                onPick={(v) => set("closes_at", v)}
+              />
+            )}
             {settings.schedule_mode === "fixed" && (
               <Input
                 label="Late entry (minutes)"
@@ -534,7 +549,7 @@ function Settings({ round, settings, set, locked, errors, hasQuestions }) {
             )}
             <p className="text-[13px] leading-5 text-ink-2">
               {settings.schedule_mode === "window"
-                ? "Candidates start whenever they like inside the window and get the full time."
+                ? "Candidates start any time before the deadline, then the timer runs. They're told when to start by, and reminded a day before."
                 : "Everyone starts together and finishes together, so a late joiner gets less time."}
               {!locked && round.status === "draft" && " You can also set this when you start the round."}
             </p>

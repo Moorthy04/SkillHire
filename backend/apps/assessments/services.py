@@ -14,7 +14,8 @@ from apps.applications.services import change_status
 from apps.notifications.services import notify
 
 from .models import (
-    Answer, Attempt, AttemptStatus, CutoffType, Question, QuestionKind, Round, RoundStatus, ScheduleMode, TestCase,
+    ASSESSMENT_TYPES, Answer, Attempt, AttemptStatus, CutoffType, Question, QuestionKind, Round, RoundStatus,
+    ScheduleMode, TestCase,
 )
 from .runner import run_against
 
@@ -116,12 +117,23 @@ def _invite(application, rnd):
                f"/applications/{application.id}")
 
 
+def clock(moment):
+    """9:30 AM"""
+    return timezone.localtime(moment).strftime("%I:%M %p").lstrip("0")
+
+
+def day_and_time(moment):
+    """Sat 3 Jan, 11:59 PM"""
+    local = timezone.localtime(moment)
+    return f"{local:%a} {local.day} {local:%b}, {clock(local)}"
+
+
 def _window_text(rnd):
-    local = timezone.localtime
     if rnd.schedule_mode == ScheduleMode.FIXED:
-        return (f"It starts at {local(rnd.opens_at):%d %b %Y, %I:%M %p}, and you can join until "
-                f"{local(rnd.entry_closes_at):%I:%M %p}. Everyone finishes at the same time, so join early.")
-    return f"Take it any time between {local(rnd.opens_at):%d %b, %I:%M %p} and {local(rnd.closes_at):%d %b, %I:%M %p}."
+        return (f"It starts at {day_and_time(rnd.opens_at)}, and you can join until {clock(rnd.last_entry_at)}. "
+                f"Everyone finishes at the same time, so join early.")
+    return (f"Take it any time from {day_and_time(rnd.opens_at)} and submit by {day_and_time(rnd.closes_at)}. "
+            f"Start by {day_and_time(rnd.start_by_at)} to get the full time.")
 
 
 # ---------- Taking an assessment ----------
@@ -138,9 +150,9 @@ def can_start(rnd, application):
         return f"Opens at {timezone.localtime(rnd.opens_at):%d %b, %I:%M %p}."
     if rnd.closes_at and now >= rnd.closes_at:
         return "This round has closed."
-    entry_closes = rnd.entry_closes_at
-    if entry_closes and now >= entry_closes:
-        return f"Entry closed at {timezone.localtime(entry_closes):%I:%M %p}, {rnd.entry_grace_minutes} minutes after the start."
+    last_entry = rnd.last_entry_at
+    if last_entry and now >= rnd.entry_ends_at:
+        return f"Entry closed. Late entry ended at {clock(last_entry)}."
     return None
 
 
@@ -157,11 +169,7 @@ def start_attempt(rnd, application, consent):
     if not consent:
         raise ValidationError({"detail": "Please agree to the proctoring rules to begin."})
     now = timezone.now()
-    deadline = now + timedelta(minutes=rnd.duration_minutes)
-    if rnd.schedule_mode == ScheduleMode.FIXED and rnd.opens_at:
-        deadline = rnd.opens_at + timedelta(minutes=rnd.duration_minutes)
-    if rnd.closes_at:
-        deadline = min(deadline, rnd.closes_at)
+    deadline = rnd.attempt_deadline(now)
     ids = list(rnd.questions.values_list("id", flat=True))
     if rnd.shuffle_questions:
         random.shuffle(ids)
@@ -266,6 +274,59 @@ def _public_result(result):
         "stderr": result["stderr"][:2000] if result["is_sample"] else "",
         "stdout": result["stdout"][:2000] if result["is_sample"] else "",
     }
+
+
+# ---------- Deadlines ----------
+
+REMIND_BEFORE = timedelta(hours=24)
+REMIND_NOT_BEFORE = timedelta(hours=12)  # don't remind someone who was only just invited
+
+
+def send_deadline_reminders():
+    """Nudge invited candidates who haven't started a test that closes within a day. Runs every few minutes."""
+    now = timezone.now()
+    due = (RoundProgress.objects.filter(
+        status=ProgressStatus.INVITED, reminded_at__isnull=True, created_at__lte=now - REMIND_NOT_BEFORE,
+        round__status=RoundStatus.OPEN, round__round_type__in=ASSESSMENT_TYPES,
+        round__schedule_mode=ScheduleMode.WINDOW,
+        round__closes_at__gt=now, round__closes_at__lte=now + REMIND_BEFORE,
+    ).select_related("application__candidate", "application__job", "round"))
+    sent = 0
+    for progress in due:
+        rnd, application = progress.round, progress.application
+        if can_start(rnd, application):
+            continue  # they can't start anyway, so a reminder would only mislead
+        advice = (f"so start by {day_and_time(rnd.start_by_at)} to get the full time" if rnd.start_by_at > now
+                  else "so start soon to use as much of it as you can")
+        notify(application.candidate, "round_reminder", f"{rnd.title}: due {day_and_time(rnd.closes_at)}",
+               f"Your {rnd.title} for {application.job.title} closes {day_and_time(rnd.closes_at)}. "
+               f"It takes {rnd.duration_minutes} minutes, {advice}.",
+               f"/applications/{application.id}", action="Start the test")
+        progress.reminded_at = now
+        progress.save(update_fields=["reminded_at"])
+        sent += 1
+    return sent
+
+
+def deadline_moved(rnd, previous_closes_at):
+    """HR moved a running test's deadline: stretch open timers and tell everyone who hasn't submitted."""
+    if not rnd.closes_at or rnd.closes_at == previous_closes_at:
+        return
+    for attempt in rnd.attempts.filter(status=AttemptStatus.IN_PROGRESS):
+        attempt.deadline_at = rnd.attempt_deadline(attempt.started_at)
+        attempt.save(update_fields=["deadline_at"])
+    waiting = rnd.progress.filter(status__in=[ProgressStatus.INVITED, ProgressStatus.IN_PROGRESS]).select_related(
+        "application__candidate", "application__job")
+    later = not previous_closes_at or rnd.closes_at > previous_closes_at
+    for progress in waiting:
+        application = progress.application
+        if progress.status == ProgressStatus.INVITED and progress.reminded_at and later:
+            progress.reminded_at = None  # a new deadline earns a new reminder
+            progress.save(update_fields=["reminded_at"])
+        notify(application.candidate, "round_deadline",
+               f"{rnd.title}: {'more time' if later else 'new deadline'}",
+               f"The {rnd.title} for {application.job.title} now closes {day_and_time(rnd.closes_at)}.",
+               f"/applications/{application.id}", action="View details")
 
 
 def close_expired_attempts(rnd):

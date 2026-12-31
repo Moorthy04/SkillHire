@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Bookmark,
   Camera,
+  CameraOff,
   Check,
   CheckCircle2,
   ClipboardX,
@@ -14,6 +15,7 @@ import {
   Eraser,
   Expand,
   Eye,
+  EyeOff,
   Flag,
   LayoutGrid,
   Mic,
@@ -42,7 +44,8 @@ import { FocusHeader } from "@/components/layout/FocusHeader";
 import { LogoMark } from "@/components/layout/Logo";
 import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Scribble, Skeleton } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
-import { ROUND_TYPE } from "@/lib/format";
+import { useUser } from "@/lib/auth";
+import { ROUND_TYPE, timeOfDay } from "@/lib/format";
 
 /* ------------------------------------------------------------------ pre-check */
 
@@ -75,6 +78,11 @@ function rulesFor(p) {
     rules.push({ icon: <Expand />, text: "The test runs in full screen. Leaving full screen is recorded." });
   if (p.tab_switch) rules.push({ icon: <MonitorX />, text: "Switching tabs or windows is recorded." });
   if (p.copy_paste) rules.push({ icon: <ClipboardX />, text: "Copy, paste and right-click are turned off." });
+  if (p.screenshots)
+    rules.push({
+      icon: <CameraOff />,
+      text: "Screenshots and printing are blocked. The test hides when another window has focus, and your name is watermarked on it.",
+    });
   if (p.webcam)
     rules.push({
       icon: <Camera />,
@@ -86,6 +94,27 @@ function rulesFor(p) {
     text: "The timer can't be paused. Your answers are submitted automatically when time is up.",
   });
   return rules;
+}
+
+/** Starting late in a fixed slot, or close to a deadline, means less than the full timer: say so up front. */
+function ShortTime({ round }) {
+  const now = Date.now();
+  const fixed = round.schedule_mode === "fixed" && round.opens_at;
+  const ends = Math.min(
+    fixed ? new Date(round.opens_at).getTime() + round.duration_minutes * 60_000 : Infinity,
+    round.closes_at ? new Date(round.closes_at).getTime() : Infinity,
+  );
+  const minutes = Math.floor((ends - now) / 60_000);
+  if (!Number.isFinite(ends) || minutes >= round.duration_minutes) return null;
+  return (
+    <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-warning-soft px-4 py-3 text-[14px] text-warning">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+      <span>
+        You&rsquo;ll have <b>{Math.max(minutes, 0)} minutes</b>, not {round.duration_minutes}.{" "}
+        {fixed ? "Everyone finishes together" : "The test closes"} at {timeOfDay(ends)}.
+      </span>
+    </div>
+  );
 }
 
 function PreCheck({ application, round, onStarted }) {
@@ -270,6 +299,7 @@ function PreCheck({ application, round, onStarted }) {
             </Button>
           )}
           <Card className="p-5">
+            {!resume && <ShortTime round={round} />}
             <Checkbox
               checked={consent}
               onChange={setConsent}
@@ -736,7 +766,7 @@ function Exam({ attempt, stream, onDone }) {
   const finishing = useRef(false);
   const video = useRef(null);
 
-  const { flags, fullscreenLost, faceStatus } = useProctoring({
+  const { flags, fullscreenLost, faceStatus, shield } = useProctoring({
     attemptId: attempt.id,
     rules,
     active: !submitting,
@@ -952,6 +982,7 @@ function Exam({ attempt, stream, onDone }) {
 
   return (
     <div className="flex h-dvh select-none flex-col bg-canvas">
+      {rules.screenshots && <Watermark attemptId={attempt.id} />}
       <header className="glass relative z-20 flex h-16 shrink-0 items-center gap-3 px-4 shadow-[0_1px_0_var(--hairline)] sm:px-5">
         <LogoMark size={34} />
         <div className="min-w-0">
@@ -1137,6 +1168,10 @@ function Exam({ attempt, stream, onDone }) {
       />
 
       <AnimatePresence>
+        {shield && !submitting && <Shield reason={shield} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {fullscreenLost && rules.fullscreen && !submitting && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -1160,6 +1195,57 @@ function Exam({ attempt, stream, onDone }) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ screenshot shield */
+
+const escapeXml = (text) =>
+  text.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+
+/** The candidate's name and email, faint and tiled across the test, so a photo of the screen names its source. */
+function Watermark({ attemptId }) {
+  const user = useUser();
+  const tile = useMemo(() => {
+    const line = escapeXml(`${user.full_name} · ${user.email}`);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220">` +
+      `<g transform="rotate(-22 210 110)" fill="rgb(128 128 128 / 0.11)" font-family="system-ui, sans-serif" ` +
+      `font-size="14" font-weight="600" text-anchor="middle">` +
+      `<text x="210" y="104">${line}</text>` +
+      `<text x="210" y="126" font-size="12" font-weight="500">SkillHire · attempt ${attemptId}</text></g></svg>`;
+    return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+  }, [user.full_name, user.email, attemptId]);
+  return <div aria-hidden className="pointer-events-none fixed inset-0 z-40" style={{ backgroundImage: tile }} />;
+}
+
+/** Covers the test the instant focus leaves or a screenshot shortcut fires. It appears without a fade,
+ *  since a fade would leave the questions readable for a few frames. */
+function Shield({ reason }) {
+  const capture = reason === "capture";
+  return (
+    <motion.div
+      initial={false}
+      exit={{ opacity: 0, transition: { duration: 0.2 } }}
+      className="fixed inset-0 z-[96] grid place-items-center bg-canvas p-6"
+    >
+      <div className="max-w-sm text-center">
+        <span
+          className={clsx(
+            "mx-auto grid size-14 place-items-center rounded-2xl",
+            capture ? "bg-danger-soft text-danger" : "bg-fill text-ink-2",
+          )}
+        >
+          {capture ? <CameraOff className="size-6" /> : <EyeOff className="size-6" />}
+        </span>
+        <h2 className="text-title-2 mt-5">{capture ? "No screenshots" : "Test hidden"}</h2>
+        <p className="mt-2 text-[15px] text-ink-2">
+          {capture
+            ? "Screenshots aren't allowed during this test. This has been recorded."
+            : "The questions are hidden while another window has focus. Click here to carry on. The timer is still running."}
+        </p>
+      </div>
+    </motion.div>
   );
 }
 

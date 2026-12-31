@@ -24,6 +24,7 @@ import { toast } from "sonner";
 
 import { Breadcrumbs, JobStatusBadge, ProblemList, publishProblems } from "@/components/hr-jobs/shared";
 import { StatusBadge, useTitle } from "@/components/domain";
+import { DeadlineChips } from "@/components/hr/DeadlineChips";
 import { COLUMN_TONES, DOT, INK, SOFT } from "@/components/hr/tones";
 import {
   Avatar,
@@ -925,12 +926,17 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
                 error={errors.opens_at || undefined}
               />
               <Input
-                label="Closes at"
+                label={fixed ? "Closes at" : "Submit by"}
                 type="datetime-local"
                 value={closes}
                 onChange={(e) => setCloses(e.target.value)}
                 error={errors.closes_at || undefined}
               />
+              {!fixed && (
+                <div className="sm:col-span-2">
+                  <DeadlineChips opens={opens} closes={closes} onPick={setCloses} />
+                </div>
+              )}
               {fixed && (
                 <Input
                   label="Late entry (minutes)"
@@ -953,8 +959,9 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
                 </>
               ) : (
                 <>
-                  Candidates start any time in the window and get{" "}
-                  <b className="text-ink">{detail.data?.duration_minutes} minutes</b> once they begin.
+                  Candidates start any time before the deadline and get{" "}
+                  <b className="text-ink">{detail.data?.duration_minutes} minutes</b> once they begin. Anyone who
+                  hasn&rsquo;t started is reminded a day before it closes.
                 </>
               )
             ) : (

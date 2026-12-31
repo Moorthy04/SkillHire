@@ -46,7 +46,7 @@ function nextSteps(details) {
 
 function sortTime(round) {
   return new Date(
-    round.session?.scheduled_at ?? round.entry_closes_at ?? round.closes_at ?? round.opens_at ?? Date.now(),
+    round.session?.scheduled_at ?? round.last_entry_at ?? round.closes_at ?? round.opens_at ?? Date.now(),
   ).getTime();
 }
 
@@ -69,8 +69,8 @@ function when(round) {
   if (isAssessment(round)) {
     if (round.attempt?.status === "in_progress") return "In progress. Pick up where you left off.";
     if (round.start_blocker) return round.start_blocker;
-    if (round.entry_closes_at) return `${round.duration_minutes} minutes · join by ${midSentence(dateTime(round.entry_closes_at))}`;
-    return `${round.duration_minutes} minutes · open until ${midSentence(dateTime(round.closes_at))}`;
+    if (round.last_entry_at) return `${round.duration_minutes} minutes · join by ${midSentence(dateTime(round.last_entry_at))}`;
+    return `${round.duration_minutes} minutes · submit by ${midSentence(dateTime(round.closes_at))}`;
   }
   const s = round.session;
   return `${dateTime(s?.scheduled_at)} · ${s?.duration_minutes} min${s?.interviewer ? ` with ${s.interviewer}` : ""}`;
@@ -81,8 +81,8 @@ function headline(step) {
   const { round } = step;
   if (isAssessment(round)) {
     if (round.attempt?.status === "in_progress") return `Finish your ${round.title}.`;
-    if (round.entry_closes_at) return `${round.title}: join by ${midSentence(shortDateTime(round.entry_closes_at))}.`;
-    return `${round.title} open until ${midSentence(shortDateTime(round.closes_at))}.`;
+    if (round.last_entry_at) return `${round.title}: join by ${midSentence(shortDateTime(round.last_entry_at))}.`;
+    return `${round.title} due ${midSentence(shortDateTime(round.closes_at))}.`;
   }
   const at = round.session.scheduled_at;
   return `${round.title} ${midSentence(dateTime(at)).replace(", ", " at ")}.`;

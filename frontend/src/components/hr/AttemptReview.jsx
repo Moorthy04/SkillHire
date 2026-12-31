@@ -3,6 +3,7 @@ import clsx from "clsx";
 import {
   AlertTriangle,
   Camera,
+  CameraOff,
   CheckCircle2,
   ClipboardCopy,
   ClipboardPaste,
@@ -28,6 +29,7 @@ const EVENT = {
   fullscreen_exit: { label: "Exited full screen", icon: <Maximize /> },
   copy: { label: "Tried to copy", icon: <ClipboardCopy /> },
   paste: { label: "Tried to paste", icon: <ClipboardPaste /> },
+  screenshot: { label: "Tried to take a screenshot", icon: <CameraOff /> },
   no_face: { label: "No face visible", icon: <UserX /> },
   multiple_faces: { label: "More than one face", icon: <Users /> },
   noise: { label: "Background voices or noise", icon: <MicVocal /> },
