@@ -4,10 +4,7 @@ import { Link } from "react-router";
 
 import { Marker, Skeleton } from "@/components/ui";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
+import { greeting } from "./Greeting";
 
 export function TextLink({ to, children }) {
   return (
@@ -69,6 +66,20 @@ export function SectionHeading({ lead, rest, action }) {
         <span>{lead}</span> {rest && <span className="tone-2">{rest}</span>}
       </h2>
       {action && <div className="shrink-0 pb-1.5">{action}</div>}
+    </div>
+  );
+}
+
+/** A card's title with a quiet link to everything it's a glimpse of. */
+export function CardHead({ title, to, label }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-6 pt-5 pb-3">
+      <h2 className="text-title-3">{title}</h2>
+      {to && (
+        <Link to={to} className="text-[14px] font-medium whitespace-nowrap text-accent hover:underline">
+          {label}
+        </Link>
+      )}
     </div>
   );
 }

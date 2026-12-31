@@ -1,25 +1,142 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { Briefcase, Building2, UserPlus } from "lucide-react";
 
 import { useTitle } from "@/components/domain";
-import { ButtonLink, Card, CardHeader, PageHeader, ProgressBar, Skeleton, StatStrip } from "@/components/ui";
+import { Greeting, NumberStrip, NumberStripSkeleton, Token } from "@/components/layout/Greeting";
+import { CardHead, SectionHeading } from "@/components/layout/Masthead";
+import { Card, ProgressBar, Scribble, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useUser } from "@/lib/auth";
+import { spell } from "@/lib/format";
 
 const sum = (o = {}) => Object.values(o).reduce((a, b) => a + b, 0);
 
-function Breakdown({ title, data, labels, tones, action }) {
+const NUMBERS = [
+  { label: "People", to: "/admin/users" },
+  { label: "Companies", to: "/admin/companies" },
+  { label: "Live jobs", to: "/admin/jobs" },
+  { label: "Applications" },
+  { label: "Hired" },
+];
+
+const BREAKDOWNS = [
+  {
+    title: "People",
+    to: "/admin/users",
+    link: "All users",
+    data: (s) => s.roles,
+    rows: [
+      { key: "candidate", label: "Candidates", tone: "accent" },
+      { key: "hr", label: "Recruiters", tone: "violet" },
+      { key: "super_admin", label: "Admins", tone: "neutral" },
+    ],
+  },
+  {
+    title: "Companies",
+    to: "/admin/companies",
+    link: "Review",
+    data: (s) => s.companies,
+    rows: [
+      { key: "pending", label: "Pending review", tone: "warning" },
+      { key: "verified", label: "Verified", tone: "success" },
+      { key: "rejected", label: "Rejected", tone: "danger" },
+    ],
+  },
+  {
+    title: "Jobs",
+    to: "/admin/jobs",
+    link: "All jobs",
+    data: (s) => s.jobs,
+    rows: [
+      { key: "draft", label: "Drafts", tone: "neutral" },
+      { key: "published", label: "Live", tone: "success" },
+      { key: "closed", label: "Closed", tone: "danger" },
+    ],
+  },
+];
+
+/** "Three new people", or "three new people" further into a sentence. */
+function count(n, one, many, first) {
+  const word = spell(n);
+  return `${first ? word : word.toLowerCase()} ${n === 1 ? one : many}`;
+}
+
+/** A list read aloud: "a", "a and b", "a, b, and c". */
+function spoken(parts) {
+  return parts.map((part, i) => (
+    <span key={i}>
+      {i > 0 && (parts.length > 2 ? (i === parts.length - 1 ? ", and " : ", ") : " and ")}
+      {part}
+    </span>
+  ));
+}
+
+/** "⟨One company⟩ is waiting for review, ⟨two new people⟩ joined this week, and ⟨seven jobs⟩ are live." */
+function Sentence({ s }) {
+  const pending = s.companies.pending ?? 0;
+  const joined = s.new_users_this_week;
+  const live = s.jobs.published ?? 0;
+
+  const parts = [
+    pending ? (
+      <>
+        <Token to="/admin/companies" tone="bg-violet-soft">
+          <Building2 className="size-[0.72em] text-violet" />
+          {count(pending, "company", "companies", true)}
+        </Token>{" "}
+        {pending === 1 ? "is" : "are"} waiting for review
+      </>
+    ) : (
+      "Nothing is waiting for review"
+    ),
+  ];
+  if (joined) {
+    parts.push(
+      <>
+        <Token to="/admin/users" tone="bg-accent-soft">
+          <UserPlus className="size-[0.72em] text-accent" />
+          {count(joined, "new person", "new people")}
+        </Token>{" "}
+        joined this week
+      </>,
+    );
+  }
+  if (live) {
+    parts.push(
+      <>
+        <Token to="/admin/jobs" tone="bg-fill">
+          <Briefcase className="size-[0.72em] text-ink-2" />
+          {count(live, "job", "jobs")}
+        </Token>{" "}
+        {live === 1 ? "is" : "are"} live
+      </>,
+    );
+  }
+
+  if (parts.length === 1 && !pending) {
+    return (
+      <>
+        Nothing is waiting for review. Enjoy <Scribble>the quiet</Scribble>.
+      </>
+    );
+  }
+  return <>{spoken(parts)}.</>;
+}
+
+/** How one kind of thing splits up, each part as a bar of the whole. */
+function Breakdown({ title, to, link, data, rows }) {
   const total = sum(data) || 1;
   return (
     <Card>
-      <CardHeader title={title} action={action} />
-      <ul className="space-y-4 px-6 pb-6">
-        {Object.entries(labels).map(([key, label]) => (
-          <li key={key}>
+      <CardHead title={title} to={to} label={link} />
+      <ul className="space-y-4 px-6 pt-1 pb-6">
+        {rows.map((row) => (
+          <li key={row.key}>
             <div className="mb-1.5 flex justify-between text-[14px]">
-              <span className="text-ink-2">{label}</span>
-              <span className="font-medium tabular-nums">{data[key] ?? 0}</span>
+              <span className="text-ink-2">{row.label}</span>
+              <span className="font-medium tabular-nums">{data[row.key] ?? 0}</span>
             </div>
-            <ProgressBar value={(100 * (data[key] ?? 0)) / total} tone={tones[key]} />
+            <ProgressBar value={(100 * (data[row.key] ?? 0)) / total} tone={row.tone} />
           </li>
         ))}
       </ul>
@@ -27,80 +144,60 @@ function Breakdown({ title, data, labels, tones, action }) {
   );
 }
 
-const VERIFY_LABELS = { pending: "Pending review", verified: "Verified", rejected: "Rejected" };
-const VERIFY_TONES = { pending: "warning", verified: "success", rejected: "danger" };
+/** The same cards before the counts arrive: titles, links and labels as they are, each count and bar shimmering. */
+function BreakdownSkeleton({ title, to, link, rows }) {
+  return (
+    <Card>
+      <CardHead title={title} to={to} label={link} />
+      <ul className="space-y-4 px-6 pt-1 pb-6">
+        {rows.map((row) => (
+          <li key={row.key}>
+            <div className="mb-1.5 flex items-center justify-between text-[14px]">
+              <span className="text-ink-2">{row.label}</span>
+              <Skeleton className="h-3.5 w-5 !rounded-full" />
+            </div>
+            <Skeleton className="h-1.5 w-full !rounded-full" />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 export default function AdminOverview() {
-  useTitle("Platform overview");
-  const { data: s } = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
-  const pending = s?.companies.pending ?? 0;
+  useTitle("Overview");
+  const user = useUser();
+  const { data: s, isPending } = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
 
   return (
-    <div>
-      <PageHeader title="Platform overview" />
-      {pending > 0 && (
-        <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5 pl-6">
-          <div className="flex items-center gap-3">
-            <span className="size-2 rounded-full bg-warning" />
-            <div className="text-headline">
-              {pending} {pending === 1 ? "company is" : "companies are"} waiting for review
-            </div>
-          </div>
-          <ButtonLink to="/admin/companies" size="sm" iconRight={<ArrowRight className="size-4" />}>
-            Review
-          </ButtonLink>
-        </Card>
-      )}
-      {s ? (
-        <StatStrip
-          items={[
-            { label: "Users", value: s.users, hint: `+${s.new_users_this_week} this week`, to: "/admin/users" },
-            { label: "Companies", value: sum(s.companies), hint: `${s.companies.verified ?? 0} verified`, to: "/admin/companies" },
-            { label: "Live jobs", value: s.jobs.published ?? 0, hint: `of ${sum(s.jobs)}`, to: "/admin/jobs" },
-            { label: "Applications", value: s.applications },
-            { label: "Hired", value: s.hired, tone: s.hired ? "success" : undefined },
-          ]}
-        />
-      ) : (
-        <Skeleton className="h-[108px] !rounded-card" />
-      )}
-      {s && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <Breakdown
-            title="People"
-            data={s.roles}
-            labels={{ candidate: "Candidates", hr: "Recruiters", super_admin: "Admins" }}
-            tones={{ candidate: "accent", hr: "violet", super_admin: "neutral" }}
-            action={
-              <ButtonLink to="/admin/users" size="sm" variant="ghost" iconRight={<ArrowRight className="size-4" />}>
-                Users
-              </ButtonLink>
-            }
+    <div className="space-y-16 pt-2 sm:space-y-20">
+      <div className="space-y-10 sm:space-y-12">
+        <Greeting name={user.first_name || user.full_name} loading={isPending} sentence={s && <Sentence s={s} />} />
+        {s ? (
+          <NumberStrip
+            label="The platform at a glance"
+            series={s.series}
+            items={[s.users, sum(s.companies), s.jobs.published ?? 0, s.applications, s.hired].map((value, i) => ({
+              ...NUMBERS[i],
+              value,
+            }))}
           />
-          <Breakdown
-            title="Companies"
-            data={s.companies}
-            labels={VERIFY_LABELS}
-            tones={VERIFY_TONES}
-            action={
-              <ButtonLink to="/admin/companies" size="sm" variant="ghost" iconRight={<ArrowRight className="size-4" />}>
-                Review
-              </ButtonLink>
-            }
-          />
-          <Breakdown
-            title="Jobs"
-            data={s.jobs}
-            labels={{ draft: "Drafts", published: "Published", closed: "Closed" }}
-            tones={{ draft: "neutral", published: "success", closed: "danger" }}
-            action={
-              <ButtonLink to="/admin/jobs" size="sm" variant="ghost" iconRight={<ArrowRight className="size-4" />}>
-                Jobs
-              </ButtonLink>
-            }
-          />
+        ) : (
+          isPending && <NumberStripSkeleton items={NUMBERS} />
+        )}
+      </div>
+      <section>
+        <SectionHeading lead="Everyone on SkillHire." rest="Who's here and what's live." />
+        <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+          {BREAKDOWNS.map((b) =>
+            s ? (
+              <Breakdown key={b.title} {...b} data={b.data(s)} />
+            ) : (
+              <BreakdownSkeleton key={b.title} {...b} />
+            ),
+          )}
         </div>
-      )}
+      </section>
     </div>
   );
 }

@@ -6,9 +6,9 @@ import { toast } from "sonner";
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
 import { Table, TableSkeleton, Td } from "@/components/site/Table";
-import { Avatar, Badge, Button, Card, EmptyState, SearchField, PageHeader, Segmented, useConfirm } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, Marker, PageHeader, SearchField, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
-import { ago, date } from "@/lib/format";
+import { ago, date, spell } from "@/lib/format";
 
 const ROLE_LABEL = { candidate: "Candidate", hr: "Recruiter", super_admin: "Super Admin" };
 const ROLE_TONE = { candidate: "accent", hr: "violet", super_admin: "neutral" };
@@ -70,10 +70,36 @@ export default function AdminUsers() {
     if (ok) toggle.mutate(u.id);
   };
 
+  const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
+  const roles = stats.data?.roles;
+  const joined = stats.data?.new_users_this_week ?? 0;
+  const clear = () => {
+    setRole("all");
+    setText("");
+    setSearch("");
+    setPage(1);
+  };
+
   const rows = query.data?.results ?? [];
   return (
     <div>
-      <PageHeader title="Users" />
+      <PageHeader
+        title="Users"
+        subtitle={
+          stats.isPending ? (
+            <span aria-hidden className="skeleton inline-block h-4 w-72 max-w-full align-middle !rounded-full" />
+          ) : joined ? (
+            <>
+              <Marker>
+                {spell(joined)} new {joined === 1 ? "person" : "people"}
+              </Marker>{" "}
+              joined this week.
+            </>
+          ) : (
+            "Everyone with a SkillHire account."
+          )
+        }
+      />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
@@ -83,10 +109,10 @@ export default function AdminUsers() {
               setPage(1);
             }}
             options={[
-              { value: "all", label: "All" },
-              { value: "candidate", label: "Candidates" },
-              { value: "hr", label: "Recruiters" },
-              { value: "super_admin", label: "Admins" },
+              { value: "all", label: "All", count: stats.data?.users },
+              { value: "candidate", label: "Candidates", count: roles && (roles.candidate ?? 0) },
+              { value: "hr", label: "Recruiters", count: roles && (roles.hr ?? 0) },
+              { value: "super_admin", label: "Admins", count: roles && (roles.super_admin ?? 0) },
             ]}
           />
           <SearchField value={text} onChange={setText} placeholder="Search name or email" className="w-full sm:w-72" />
@@ -96,8 +122,13 @@ export default function AdminUsers() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<UsersIcon className="size-6" />}
-            title="No users found"
-            body="Try a different filter or search."
+            title="No users match"
+            body="Try a different role or search."
+            action={
+              <Button variant="secondary" onClick={clear}>
+                Clear filters
+              </Button>
+            }
           />
         ) : (
           <>

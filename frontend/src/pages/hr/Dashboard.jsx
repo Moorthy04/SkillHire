@@ -8,7 +8,7 @@ import { Agenda, AgendaSkeleton } from "@/components/hr/Agenda";
 import { JobBoardCard } from "@/components/hr/JobBoardCard";
 import { Briefing, Numbers, NumbersSkeleton } from "@/components/hr/Briefing";
 import { NeedsYou } from "@/components/hr/NeedsShelf";
-import { SectionHeading, TextLink } from "@/components/layout/Masthead";
+import { CardHead, SectionHeading, TextLink } from "@/components/layout/Masthead";
 import { ButtonLink, Card, IconTile, Scribble, Skeleton, SkeletonCircle, SkeletonRow } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
@@ -84,19 +84,6 @@ function JobBoards({ jobs }) {
 }
 
 /* ------------------------------------------------------------------ the rest */
-
-function CardHead({ title, to, label }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 px-6 pt-5 pb-3">
-      <h2 className="text-title-3">{title}</h2>
-      {to && (
-        <Link to={to} className="text-[14px] font-medium whitespace-nowrap text-accent hover:underline">
-          {label}
-        </Link>
-      )}
-    </div>
-  );
-}
 
 /** The dashboard below the greeting, in outline: the shelf of things waiting, the job cards and the two lists. */
 function DashboardSkeleton() {

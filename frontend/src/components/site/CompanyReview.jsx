@@ -10,15 +10,17 @@ import {
   EmptyState,
   SearchField,
   KeyValue,
+  Marker,
   Modal,
   OrgLogo,
   PageHeader,
+  Scribble,
   Segmented,
   Skeleton,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
-import { ago, date } from "@/lib/format";
+import { ago, date, spell } from "@/lib/format";
 
 import { Pager } from "./Pager";
 import { VerificationBadge } from "./VerificationBadge";
@@ -73,6 +75,10 @@ export function CompanyReview() {
     queryFn: () => api.get(`/admin/${kind}/${qs({ status: status === "all" ? undefined : status, search, page })}`),
     placeholderData: keepPreviousData,
   });
+  const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
+  const counts = stats.data?.companies;
+  const total = counts && Object.values(counts).reduce((a, b) => a + b, 0);
+  const pending = counts?.pending ?? 0;
   const rows = query.data?.results ?? [];
   const open = rows.find((o) => o.id === openId) ?? null;
 
@@ -108,7 +114,23 @@ export function CompanyReview() {
 
   return (
     <div>
-      <PageHeader title="Companies" subtitle="Check each company is real before its jobs can go live." />
+      <PageHeader
+        title="Companies"
+        subtitle={
+          stats.isPending ? (
+            <span aria-hidden className="skeleton inline-block h-4 w-[32rem] max-w-full align-middle !rounded-full" />
+          ) : pending ? (
+            <>
+              <Marker>
+                {spell(pending)} {pending === 1 ? "company is" : "companies are"}
+              </Marker>{" "}
+              waiting to be checked before their jobs can go live.
+            </>
+          ) : (
+            "Check each company is real before its jobs can go live."
+          )
+        }
+      />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
@@ -118,10 +140,10 @@ export function CompanyReview() {
               setPage(1);
             }}
             options={[
-              { value: "pending", label: "Pending" },
-              { value: "verified", label: "Verified" },
-              { value: "rejected", label: "Rejected" },
-              { value: "all", label: "All" },
+              { value: "pending", label: "Pending", count: counts && pending },
+              { value: "verified", label: "Verified", count: counts && (counts.verified ?? 0) },
+              { value: "rejected", label: "Rejected", count: counts && (counts.rejected ?? 0) },
+              { value: "all", label: "All", count: total },
             ]}
           />
           <SearchField value={text} onChange={setText} placeholder="Search name, domain or city" className="w-full sm:w-72" />
@@ -131,11 +153,30 @@ export function CompanyReview() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Building2 className="size-6" />}
-            title={status === "pending" ? "The queue is clear" : "No companies here"}
+            title={search ? "No companies match" : status === "pending" ? "The queue is clear" : "No companies here"}
             body={
-              status === "pending"
-                ? "New companies appear here as soon as they sign up."
-                : "Try another filter or search."
+              search ? (
+                "Try a different name, domain or city."
+              ) : status === "pending" ? (
+                <>
+                  You're all <Scribble>caught up</Scribble>. New companies appear here as soon as they sign up.
+                </>
+              ) : (
+                "Try another filter."
+              )
+            }
+            action={
+              search ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setText("");
+                    setSearch("");
+                  }}
+                >
+                  Clear search
+                </Button>
+              ) : undefined
             }
           />
         ) : (

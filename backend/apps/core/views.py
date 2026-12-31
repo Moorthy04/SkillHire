@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import timedelta
 
 from django.db.models import Count
@@ -42,6 +43,11 @@ class AdminStatsView(APIView):
     def get(self, request):
         week_ago = timezone.now() - timedelta(days=7)
         roles = dict(User.objects.values_list("role").annotate(n=Count("id")))
+        first_day = timezone.localdate() - timedelta(days=13)
+        daily = Counter(timezone.localtime(at).date() for at in
+                        User.objects.filter(date_joined__date__gte=first_day).values_list("date_joined", flat=True))
+        series = [{"date": day.isoformat(), "count": daily.get(day, 0)}
+                  for day in (first_day + timedelta(days=i) for i in range(14))]
         return Response({
             "users": User.objects.count(),
             "new_users_this_week": User.objects.filter(date_joined__gte=week_ago).count(),
@@ -50,6 +56,7 @@ class AdminStatsView(APIView):
             "jobs": dict(Job.objects.values_list("status").annotate(n=Count("id"))),
             "applications": Application.objects.count(),
             "hired": Application.objects.filter(status=ApplicationStatus.HIRED).count(),
+            "series": series,
         })
 
 

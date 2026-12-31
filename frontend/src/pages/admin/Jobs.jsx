@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
 import { Table, TableSkeleton, Td } from "@/components/site/Table";
-import { Badge, Button, Card, EmptyState, SearchField, PageHeader, Segmented, useConfirm } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Marker, PageHeader, SearchField, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
-import { date } from "@/lib/format";
+import { date, spell } from "@/lib/format";
 
 const STATUS = {
   draft: { label: "Draft", tone: "neutral" },
@@ -69,10 +69,31 @@ export default function AdminJobs() {
     if (ok) takeDown.mutate(j.id);
   };
 
+  const stats = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
+  const counts = stats.data?.jobs;
+  const live = counts?.published ?? 0;
+  const total = counts && Object.values(counts).reduce((a, b) => a + b, 0);
+
   const rows = query.data?.results ?? [];
   return (
     <div>
-      <PageHeader title="Jobs" />
+      <PageHeader
+        title="Jobs"
+        subtitle={
+          stats.isPending ? (
+            <span aria-hidden className="skeleton inline-block h-4 w-80 max-w-full align-middle !rounded-full" />
+          ) : live ? (
+            <>
+              <Marker>
+                {spell(live)} {live === 1 ? "job is" : "jobs are"} live
+              </Marker>{" "}
+              and taking applications.
+            </>
+          ) : (
+            "No job is taking applications right now."
+          )
+        }
+      />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
@@ -82,10 +103,10 @@ export default function AdminJobs() {
               setPage(1);
             }}
             options={[
-              { value: "published", label: "Live" },
-              { value: "draft", label: "Drafts" },
-              { value: "closed", label: "Closed" },
-              { value: "all", label: "All" },
+              { value: "published", label: "Live", count: counts && live },
+              { value: "draft", label: "Drafts", count: counts && (counts.draft ?? 0) },
+              { value: "closed", label: "Closed", count: counts && (counts.closed ?? 0) },
+              { value: "all", label: "All", count: total },
             ]}
           />
           <SearchField value={text} onChange={setText} placeholder="Search title or company" className="w-full sm:w-72" />
@@ -95,8 +116,21 @@ export default function AdminJobs() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="size-6" />}
-            title="No jobs found"
-            body="Try a different filter or search."
+            title={search ? "No jobs match" : "No jobs here"}
+            body={search ? "Try a different title or company." : "Try another filter."}
+            action={
+              search ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setText("");
+                    setSearch("");
+                  }}
+                >
+                  Clear search
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <>
