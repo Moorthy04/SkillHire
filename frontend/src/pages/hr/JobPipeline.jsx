@@ -554,8 +554,8 @@ function Column({ col, index, rounds }) {
           <CandidateCard key={a.id} app={a} col={col} rounds={rounds} />
         ))}
         {col.items.length === 0 && (
-          <div className="grid h-[88px] place-items-center rounded-[16px] border border-dashed border-ink/10 text-[13px] text-ink-3">
-            {col.round?.status === "draft" ? "Not started" : "Nobody here yet"}
+          <div className="grid h-[88px] place-items-center rounded-[16px] border border-dashed border-ink/10 font-hand text-[19px] font-medium text-ink-3">
+            {col.round?.status === "draft" ? "Not started yet" : "Nobody here yet"}
           </div>
         )}
       </div>

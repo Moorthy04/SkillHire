@@ -3,7 +3,7 @@ import { Bookmark } from "lucide-react";
 
 import { JobCardOutline } from "@/components/candidate/outlines";
 import { JobCard, useTitle } from "@/components/domain";
-import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, PageHeader, Scribble } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export default function CandidateSaved() {
@@ -33,7 +33,11 @@ export default function CandidateSaved() {
           <EmptyState
             icon={<Bookmark className="size-6" />}
             title="Nothing saved yet"
-            body="Tap the bookmark on any job to keep it here for later."
+            body={
+              <>
+                Tap the bookmark on any job to keep it here <Scribble>for later</Scribble>.
+              </>
+            }
             action={<ButtonLink to="/jobs">Browse jobs</ButtonLink>}
           />
         </Card>

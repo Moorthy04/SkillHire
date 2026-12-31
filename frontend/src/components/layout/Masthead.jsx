@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 
-import { Skeleton } from "@/components/ui";
+import { Marker, Skeleton } from "@/components/ui";
 
 function greeting() {
   const h = new Date().getHours();
@@ -35,7 +35,7 @@ export function Masthead({ name, lead, rest, links = [], loading }) {
         <div className="w-full max-w-[380px] shrink-0 xl:w-auto xl:text-right">
           {lead ? (
             <p className="text-[22px] leading-[1.27] font-semibold tracking-[-0.022em] text-balance sm:text-[24px]">
-              {lead} {rest && <span className="text-ink-3">{rest}</span>}
+              <Marker delay={0.3}>{lead}</Marker> {rest && <span className="text-ink-3">{rest}</span>}
             </p>
           ) : (
             <div role="status" aria-label="Loading" className="text-[22px] leading-[1.27] sm:text-[24px] xl:w-[340px]">

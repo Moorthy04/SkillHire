@@ -17,6 +17,7 @@ import {
   Menu,
   Modal,
   PageHeader,
+  Scribble,
   Select,
   Skeleton,
   SkeletonCircle,
@@ -256,7 +257,11 @@ export default function HrTeam() {
               title="No pending invitations"
               body={
                 isOwner
-                  ? "Invite recruiters and interviewers to hire together."
+                  ? (
+                      <>
+                        Invite recruiters and interviewers to <Scribble>hire together</Scribble>.
+                      </>
+                    )
                   : "Only the company owner can invite people."
               }
               action={

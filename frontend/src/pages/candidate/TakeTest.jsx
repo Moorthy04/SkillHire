@@ -40,7 +40,7 @@ import { isAssessment } from "@/components/candidate/shared";
 import { RoundIcon, useTitle } from "@/components/domain";
 import { FocusHeader } from "@/components/layout/FocusHeader";
 import { LogoMark } from "@/components/layout/Logo";
-import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Skeleton } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Scribble, Skeleton } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { ROUND_TYPE } from "@/lib/format";
 
@@ -1178,7 +1178,15 @@ function Done({ applicationId, timedOut, already }) {
           <CheckCircle2 className="size-10" />
         </motion.span>
         <h1 className="text-title-1 mt-8">
-          {already ? "Already submitted" : timedOut ? "Time's up — you're done" : "Test submitted"}
+          {already ? (
+            "Already submitted"
+          ) : timedOut ? (
+            "Time's up — you're done"
+          ) : (
+            <>
+              Test <Scribble delay={0.5}>submitted</Scribble>
+            </>
+          )}
         </h1>
         <p className="mt-3 text-[17px] text-ink-2">
           {timedOut ? "We saved and submitted everything you answered. " : "Your responses have been submitted. "}

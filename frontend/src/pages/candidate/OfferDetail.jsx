@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { OFFER_STATUS } from "@/components/candidate/shared";
 import { useTitle } from "@/components/domain";
-import { Badge, Button, ButtonLink, buttonClass, Card, EmptyState, OrgLogo, Skeleton, useConfirm } from "@/components/ui";
+import { Badge, Button, buttonClass, ButtonLink, Card, EmptyState, Marker, OrgLogo, Skeleton, useConfirm } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { date, money } from "@/lib/format";
 
@@ -125,7 +125,7 @@ export default function CandidateOfferDetail() {
         >
           <div className="text-[14px] font-semibold text-success">You've got an offer</div>
           <h1 className="mt-2 text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.035em] text-balance">
-            {offer.company_name} wants you on the team.
+            {offer.company_name} <Marker delay={0.5}>wants you on the team.</Marker>
           </h1>
           <p className="mt-3 text-[17px] text-ink-2">
             {offer.job_title} · {money(offer.ctc, offer.currency)} a year · reply by {date(offer.respond_by, "d MMM")}

@@ -14,6 +14,7 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-hand: var(--hand);
   --color-elevated: var(--elevated);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -184,8 +185,10 @@
   body {
     @apply bg-canvas text-ink font-sans text-[15px] leading-[1.47] tracking-[-0.01em];
   }
+  /* Selecting text is like running a highlighter over it. */
   ::selection {
-    background: var(--accent-soft);
+    background: var(--marker);
+    color: var(--ink);
   }
   :focus-visible {
     outline: none;

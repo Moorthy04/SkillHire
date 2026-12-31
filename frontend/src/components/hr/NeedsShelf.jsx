@@ -3,7 +3,7 @@ import { ArrowRight, CalendarPlus, Check, ClipboardCheck, FileSignature, PenLine
 import { motion } from "motion/react";
 import { Link } from "react-router";
 
-import { Avatar, AvatarStack, Card, IconTile, Shelf } from "@/components/ui";
+import { Avatar, AvatarStack, Card, IconTile, Scribble, Shelf } from "@/components/ui";
 import { date, midSentence, plural, shortDateTime } from "@/lib/format";
 
 const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.6, delay });
@@ -102,7 +102,15 @@ const NEED = {
 export function NeedsYou({ items }) {
   const heading = (
     <>
-      <span>Needs you.</span> <span className="tone-2">{items.length ? "Only you can move these on." : "All caught up."}</span>
+      <span>Needs you.</span> <span className="tone-2">
+        {items.length ? (
+          "Only you can move these on."
+        ) : (
+          <>
+            All <Scribble>caught up</Scribble>.
+          </>
+        )}
+      </span>
     </>
   );
   if (!items.length) {

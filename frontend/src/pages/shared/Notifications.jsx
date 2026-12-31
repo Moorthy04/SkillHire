@@ -5,7 +5,7 @@ import { useNavigate } from "react-router";
 
 import { useTitle } from "@/components/domain";
 import { NotificationItem, useMarkRead, useUnreadCount } from "@/components/layout/Notifications";
-import { Button, Card, EmptyState, PageHeader, Segmented, Skeleton } from "@/components/ui";
+import { Button, Card, EmptyState, PageHeader, Scribble, Segmented, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 
 export default function SharedNotifications() {
@@ -33,7 +33,15 @@ export default function SharedNotifications() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Notifications"
-        subtitle={unread ? `${unread} unread` : "You're all caught up."}
+        subtitle={
+          unread ? (
+            `${unread} unread`
+          ) : (
+            <>
+              You're all <Scribble>caught up</Scribble>.
+            </>
+          )
+        }
         actions={
           unread > 0 && (
             <Button

@@ -24,12 +24,13 @@ import { Tracker, trackSteps } from "@/components/candidate/Tracker";
 import { jobPlace, RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import {
   Badge,
+  buttonClass,
   ButtonLink,
   Card,
   EmptyState,
+  Handnote,
   IconButton,
   Menu,
-  buttonClass,
   OrgLogo,
   Skeleton,
   useConfirm,
@@ -215,9 +216,14 @@ function Timeline({ application }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className={clsx("text-headline", locked && "text-ink-2")}>{round.title}</span>
                 {openNow ? (
-                  <Badge tone="accent" dot>
-                    Open now
-                  </Badge>
+                  <>
+                    <Badge tone="accent" dot>
+                      Open now
+                    </Badge>
+                    <Handnote size="sm" arrow="left" tilt={-3} className="max-sm:hidden" delay={0.4}>
+                      you're here
+                    </Handnote>
+                  </>
                 ) : (
                   <Badge tone={PROGRESS_TONE[round.status]}>{round.label}</Badge>
                 )}

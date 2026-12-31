@@ -20,7 +20,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, Scribble, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { ago } from "@/lib/format";
 
@@ -205,7 +205,15 @@ export function NotificationBell() {
               ) : list.data?.results.length ? (
                 list.data.results.map((n) => <NotificationItem key={n.id} n={n} onOpen={openItem} platter />)
               ) : (
-                <EmptyState icon={<Bell className="size-6" />} title="You're all caught up" className="!py-10" />
+                <EmptyState
+                  icon={<Bell className="size-6" />}
+                  title={
+                    <>
+                      You're all <Scribble>caught up</Scribble>
+                    </>
+                  }
+                  className="!py-10"
+                />
               )}
             </div>
             <div className="px-2 pt-0.5 pb-2">

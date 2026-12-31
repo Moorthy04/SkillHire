@@ -16,15 +16,16 @@ import {
   Button,
   ButtonLink,
   Card,
+  Circled,
   EmptyState,
+  FieldShell,
   Input,
   Segmented,
   Skeleton,
   StatStrip,
   Switch,
-  useConfirm,
-  FieldShell,
   buttonClass,
+  useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { plural, roundTypeIfNew } from "@/lib/format";
@@ -324,7 +325,9 @@ export default function HrRoundResults() {
                       key={row.progress_id}
                       className={clsx("transition-colors", open && passes ? "bg-success-soft/40" : "hover:bg-fill/40")}
                     >
-                      <td className="px-5 py-3 font-semibold tabular-nums text-ink-2">{row.rank ?? "—"}</td>
+                      <td className="px-5 py-3 font-semibold tabular-nums text-ink-2">
+                        {row.rank === 1 ? <Circled className="text-ink">1</Circled> : (row.rank ?? "—")}
+                      </td>
                       <td className="px-3 py-3">
                         <Link
                           to={`/hr/applications/${row.application_id}`}

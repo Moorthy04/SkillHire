@@ -4,7 +4,7 @@ import { CalendarClock, Plus, Sparkles, UserPlus } from "lucide-react";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 
-import { Avatar, ButtonLink, Skeleton } from "@/components/ui";
+import { Avatar, ButtonLink, Scribble, Skeleton } from "@/components/ui";
 import { dayName, spell, timeOfDay } from "@/lib/format";
 
 const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.7, delay });
@@ -69,7 +69,18 @@ function Sentence({ data }) {
   );
 
   if (waiting === 0 && !booked) {
-    return <>Nothing needs you right now{running ? ", and a test is running." : ". Enjoy the quiet."}</>;
+    return (
+      <>
+        Nothing needs you right now
+        {running ? (
+          ", and a test is running."
+        ) : (
+          <>
+            . Enjoy <Scribble>the quiet</Scribble>.
+          </>
+        )}
+      </>
+    );
   }
   if (waiting === 0) {
     return (

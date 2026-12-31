@@ -25,7 +25,7 @@ import {
 } from "@/components/candidate/ProfileSheets";
 import { useTitle } from "@/components/domain";
 import { AvatarPicker, Blank, FactList, ProfileSection } from "@/components/profile";
-import { Button, buttonClass, Card, EmptyState, IconButton, ProgressRing, Skeleton } from "@/components/ui";
+import { Button, buttonClass, Card, EmptyState, Handnote, IconButton, ProgressRing, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { byRecency, isPresent } from "@/lib/format";
 
@@ -304,7 +304,14 @@ function Strength({ profile, onFix }) {
         <span className="text-[15px]">{profile.completion}%</span>
       </ProgressRing>
       <div className="min-w-0 flex-1">
-        <h2 className="text-title-3">Finish your profile.</h2>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 className="text-title-3">Finish your profile.</h2>
+          {profile.completion >= 70 && (
+            <Handnote size="sm" arrow={null} tilt={-4} delay={0.5}>
+              almost there!
+            </Handnote>
+          )}
+        </div>
         <p className="mt-0.5 text-[15px] text-ink-2">Recruiters see it with every application you send.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {missing.slice(0, 4).map((c) => (

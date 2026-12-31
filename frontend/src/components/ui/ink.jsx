@@ -72,12 +72,12 @@ const ARROWS = {
 };
 
 /** A loose, hand-drawn arrow that draws itself in: the line first, then the head. */
-export function HandArrow({ direction = "down-right", className, delay = 0.35 }) {
+export function HandArrow({ direction = "down-right", className, delay = 0.35, weight = 2.4 }) {
   const arrow = ARROWS[direction];
   const stroke = {
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 2.4,
+    strokeWidth: weight,
     strokeLinecap: "round",
     strokeLinejoin: "round",
   };
@@ -105,10 +105,12 @@ export function HandArrow({ direction = "down-right", className, delay = 0.35 })
 
 /**
  * A note written in the margin, slightly tilted, with an arrow at the pointing end. Position it from outside
- * (it's usually absolute beside the thing it talks about); `arrow` says which way the arrow leaves the words.
+ * (it's usually absolute beside the thing it talks about); `arrow` says which way the arrow leaves the words,
+ * or `null` for an aside with no arrow. `size="sm"` is for notes that sit inline beside small text.
  */
-export function Handnote({ children, arrow = "down-right", tilt = -3, className, delay = 0.2 }) {
-  const before = arrow.endsWith("left");
+export function Handnote({ children, arrow = "down-right", tilt = -3, size = "md", className, delay = 0.2 }) {
+  const before = arrow?.endsWith("left");
+  const small = size === "sm";
   return (
     <motion.figure
       className={clsx("pointer-events-none flex items-start gap-1 text-hand select-none", className)}
@@ -117,15 +119,58 @@ export function Handnote({ children, arrow = "down-right", tilt = -3, className,
       viewport={VIEW}
       transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1], delay }}
     >
-      {before && <HandArrow direction={arrow} className="mt-3 shrink-0" delay={delay + 0.3} />}
+      {arrow && before && (
+        <HandArrow direction={arrow} className={arrowSize(small)} weight={small ? 3.4 : 2.4} delay={delay + 0.3} />
+      )}
       <figcaption
-        className="font-hand text-[25px] leading-[1.05] font-medium tracking-[0.005em] text-balance"
+        className={clsx(
+          "font-hand font-medium tracking-[0.005em] text-balance",
+          small ? "text-[19px] leading-[1.05]" : "text-[25px] leading-[1.05]",
+        )}
         style={{ rotate: `${tilt}deg` }}
       >
         {children}
       </figcaption>
-      {!before && <HandArrow direction={arrow} className="mt-3 shrink-0" delay={delay + 0.3} />}
+      {arrow && !before && (
+        <HandArrow direction={arrow} className={arrowSize(small)} weight={small ? 3.4 : 2.4} delay={delay + 0.3} />
+      )}
     </motion.figure>
+  );
+}
+
+const arrowSize = (small) => clsx("shrink-0", small ? "mt-0.5 !size-10" : "mt-3");
+
+/*
+ * A loose loop drawn around something, the way you'd circle a number on a printout: it starts a little past
+ * the top, goes round once and overshoots where it began.
+ */
+const LOOP = "M58 6C30 3 6 9 4 22C2 36 26 43 52 42C78 41 97 33 96 20C95 8 74 2 46 5";
+
+/** A hand-drawn circle around a short thing, a number or a word, drawn in once when it comes into view. */
+export function Circled({ children, className, delay = 0.3, color = "var(--scribble)" }) {
+  return (
+    <span className={clsx("relative inline-grid place-items-center", className)}>
+      <span className="relative z-[1]">{children}</span>
+      <svg
+        aria-hidden
+        viewBox="0 0 100 46"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute -inset-x-[0.55em] -inset-y-[0.4em] h-[calc(100%+0.8em)] w-[calc(100%+1.1em)] overflow-visible"
+      >
+        <motion.path
+          d={LOOP}
+          fill="none"
+          stroke={color}
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+          style={{ strokeWidth: 2.2 }}
+          initial={{ pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={VIEW}
+          transition={{ duration: 0.7, ease: [0.65, 0, 0.35, 1], delay }}
+        />
+      </svg>
+    </span>
   );
 }
 

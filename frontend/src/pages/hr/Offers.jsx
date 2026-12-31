@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import { useTitle } from "@/components/domain";
 import { OFFER_STATUS, OfferCard } from "@/components/hr/OfferCard";
-import { Avatar, Badge, ButtonLink, Card, EmptyState, Modal, PageHeader, Segmented, Skeleton, SkeletonCircle } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, Card, EmptyState, Marker, Modal, PageHeader, Segmented, Skeleton, SkeletonCircle } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { date, money } from "@/lib/format";
 
@@ -37,7 +37,9 @@ export default function HrOffers() {
           all.isPending ? (
             <span aria-hidden className="skeleton inline-block h-4 w-72 max-w-full align-middle !rounded-full" />
           ) : responded ? (
-            `${Math.round((100 * accepted) / responded)}% of answered offers were accepted.`
+            <>
+              <Marker>{Math.round((100 * accepted) / responded)}%</Marker> of answered offers were accepted.
+            </>
           ) : (
             "Offer letters you've drafted and sent."
           )

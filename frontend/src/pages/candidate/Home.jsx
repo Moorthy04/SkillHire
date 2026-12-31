@@ -17,7 +17,7 @@ import {
   useTitle,
 } from "@/components/domain";
 import { Masthead, SectionHeading, TextLink } from "@/components/layout/Masthead";
-import { Button, ButtonLink, Card, IconTile, OrgLogo, Shelf, Skeleton } from "@/components/ui";
+import { Button, ButtonLink, Card, Handnote, IconTile, OrgLogo, Shelf, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { downloadEvent, sessionEvent } from "@/lib/calendar";
@@ -280,13 +280,18 @@ function NextHero({ step }) {
       <p className="mt-1 max-w-lg text-[15px] opacity-70">{when(round)}</p>
       <div className="mt-7 flex flex-wrap items-center gap-3">
         {ready ? (
-          <ButtonLink
-            to={href}
-            size="lg"
-            icon={test ? <PlayCircle className="size-[18px]" /> : <Video className="size-[18px]" />}
-          >
-            {test ? (resume ? "Resume test" : "Start test") : "Join"}
-          </ButtonLink>
+          <>
+            <ButtonLink
+              to={href}
+              size="lg"
+              icon={test ? <PlayCircle className="size-[18px]" /> : <Video className="size-[18px]" />}
+            >
+              {test ? (resume ? "Resume test" : "Start test") : "Join"}
+            </ButtonLink>
+            <Handnote size="sm" arrow="left" tilt={-4} className="max-sm:hidden" delay={0.6}>
+              you've got this
+            </Handnote>
+          </>
         ) : (
           round.session && (
             <Button

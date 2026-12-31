@@ -265,7 +265,7 @@ function Hero() {
         className="relative mt-16 px-5 sm:mt-20"
       >
         <div className="relative mx-auto max-w-[1120px]">
-          <Handnote arrow="down-right" className="absolute bottom-[calc(100%-18px)] left-[2%] hidden lg:flex" delay={1.2}>
+          <Handnote arrow="down-right" className="absolute bottom-[calc(100%+6px)] left-[2%] hidden lg:flex" delay={1.2}>
             Your hiring board,
             <br />
             live
@@ -867,7 +867,7 @@ function ForCandidates() {
           </Reveal>
         </div>
         <Reveal y={24} className="relative">
-          <Handnote arrow="down-left" tilt={3} className="absolute -top-16 right-[2%] z-10 hidden xl:flex" delay={0.5}>
+          <Handnote arrow="down-left" tilt={3} className="absolute -top-[92px] right-[2%] z-10 hidden xl:flex" delay={0.5}>
             Every step,
             <br />
             as it happens
