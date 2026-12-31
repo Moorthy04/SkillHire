@@ -5,18 +5,13 @@ import { Link } from "react-router";
 import { useTitle } from "@/components/domain";
 import { ActivityFeed } from "@/components/hr/ActivityFeed";
 import { Agenda } from "@/components/hr/Agenda";
-import { BarChart } from "@/components/hr/BarChart";
 import { JobBoardCard } from "@/components/hr/JobBoardCard";
+import { Briefing, Numbers } from "@/components/hr/Briefing";
 import { NeedsYou } from "@/components/hr/NeedsShelf";
-import { TodayHero } from "@/components/hr/TodayHero";
 import { SectionHeading, TextLink } from "@/components/layout/Masthead";
 import { ButtonLink, Card, IconTile, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
-import { spell } from "@/lib/format";
-
-/* Things that are moving on their own: shown on the shelf, but they don't count as waiting on you. */
-const QUIET = new Set(["test_running", "draft"]);
 
 export default function HrDashboard() {
   useTitle("Dashboard");
@@ -28,9 +23,14 @@ export default function HrDashboard() {
   });
   const fresh = data && data.open_jobs + data.draft_jobs === 0;
 
+  const ready = data && !fresh;
+
   return (
     <div className="space-y-16 pt-2 sm:space-y-20">
-      <TodayHero name={user.first_name} {...(data && !fresh ? summary(data) : {})} data={data && !fresh ? data : null} />
+      <div className="space-y-10 sm:space-y-12">
+        <Briefing name={user.first_name} data={ready ? data : null} />
+        {ready && <Numbers data={data} />}
+      </div>
       {isPending ? (
         <DashboardSkeleton />
       ) : fresh ? (
@@ -38,24 +38,15 @@ export default function HrDashboard() {
       ) : (
         data && (
           <>
-            <NeedsYou items={data.attention} />
+            <div id="needs" className="scroll-mt-24">
+              <NeedsYou items={data.attention} />
+            </div>
             <JobBoards jobs={data.jobs} />
             <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-              <div className="space-y-5">
-                <Card>
-                  <CardHead title="Coming up" to="/hr/sessions" label="All sessions" />
-                  <Agenda items={data.schedule} />
-                </Card>
-                <Card className="pb-6">
-                  <CardHead
-                    title="Applications"
-                    aside={`${data.series.reduce((sum, d) => sum + d.count, 0)} in the last two weeks`}
-                  />
-                  <div className="px-6 pt-3">
-                    <BarChart data={data.series} height={168} />
-                  </div>
-                </Card>
-              </div>
+              <Card>
+                <CardHead title="Coming up" to="/hr/sessions" label="All sessions" />
+                <Agenda items={data.schedule} />
+              </Card>
               <Card>
                 <CardHead title="Latest" to="/hr/candidates" label="All candidates" />
                 <ActivityFeed events={data.activity} me={user.full_name} />
@@ -68,25 +59,6 @@ export default function HrDashboard() {
   );
 }
 
-/* ------------------------------------------------------------------ masthead */
-
-/** "Four things need you. Three interviews booked." */
-function summary(data) {
-  const waiting = data.attention.filter((a) => !QUIET.has(a.kind)).length;
-  const sessions = data.schedule.filter((s) => s.kind === "session");
-  const word = sessions.every((s) => s.round.round_type === "interview") ? "interview" : "session";
-  return {
-    lead: waiting ? `${spell(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.` : "Nothing needs you.",
-    rest: sessions.length
-      ? `${spell(sessions.length)} ${sessions.length === 1 ? word : `${word}s`} booked.`
-      : data.attention.some((a) => a.kind === "test_running")
-        ? "A test is running."
-        : "No sessions booked.",
-  };
-}
-
-/* ------------------------------------------------------------------ needs you */
-
 /* ------------------------------------------------------------------ jobs */
 
 function JobBoards({ jobs }) {
@@ -94,7 +66,7 @@ function JobBoards({ jobs }) {
     <section>
       <SectionHeading lead="Your jobs." rest="Where everyone stands." action={<TextLink to="/hr/jobs">All jobs</TextLink>} />
       {jobs.length ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
           {jobs.map((job, i) => (
             <JobBoardCard key={job.id} job={job} index={i} />
           ))}
@@ -113,7 +85,7 @@ function JobBoards({ jobs }) {
 
 /* ------------------------------------------------------------------ the rest */
 
-function CardHead({ title, to, label, aside }) {
+function CardHead({ title, to, label }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-6 pt-5 pb-3">
       <h2 className="text-title-3">{title}</h2>
@@ -122,7 +94,6 @@ function CardHead({ title, to, label, aside }) {
           {label}
         </Link>
       )}
-      {aside && <span className="text-[13px] whitespace-nowrap text-ink-2">{aside}</span>}
     </div>
   );
 }
@@ -130,10 +101,10 @@ function CardHead({ title, to, label, aside }) {
 function DashboardSkeleton() {
   return (
     <div className="space-y-16">
-      <div className="flex gap-5 overflow-hidden">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[372px] w-[296px] shrink-0 !rounded-[28px]" />
-        ))}
+      <Skeleton className="h-[148px] !rounded-[28px]" />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Skeleton className="h-[300px] !rounded-card" />
+        <Skeleton className="h-[300px] !rounded-card" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Skeleton className="h-[330px] !rounded-card" />

@@ -840,22 +840,25 @@ function ForCandidates() {
 
 function FairByDesign() {
   const flags = [
-    { icon: <ScanFace />, label: "No face visible", time: "10:42", tone: "text-[#ff9f0a]" },
-    { icon: <MonitorUp />, label: "Switched to another window", time: "10:47", tone: "text-[#ff9f0a]" },
-    { icon: <Camera />, label: "Webcam snapshot", time: "10:48", tone: "text-white/50" },
+    { icon: <ScanFace />, label: "No face visible", time: "10:42", tone: "text-warning dark:text-[#ff9f0a]" },
+    { icon: <MonitorUp />, label: "Switched to another window", time: "10:47", tone: "text-warning dark:text-[#ff9f0a]" },
+    { icon: <Camera />, label: "Webcam snapshot", time: "10:48", tone: "text-ink-3 dark:text-white/50" },
   ];
   return (
-    <section id="fair" className="scroll-mt-20 bg-black py-24 text-white sm:py-32">
+    <section
+      id="fair"
+      className="scroll-mt-20 bg-gradient-to-b from-[#f3f7fb] to-[#e8f0f7] py-24 text-ink sm:py-32 dark:bg-black dark:from-black dark:to-black dark:text-white"
+    >
       <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-5 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <Reveal>
-            <div className="text-[15px] font-semibold text-[#64d2ff]">Proctoring</div>
+            <div className="text-[15px] font-semibold text-teal dark:text-[#64d2ff]">Proctoring</div>
             <h2 className="mt-3 text-section text-balance">
-              Fair by design. <span className="text-white/45">Flags inform people. They never decide.</span>
+              Fair by design. <span className="text-ink-3 dark:text-white/45">Flags inform people. They never decide.</span>
             </h2>
           </Reveal>
           <Reveal delay={0.08}>
-            <p className="mt-6 max-w-xl text-[17px] leading-[1.55] text-white/65">
+            <p className="mt-6 max-w-xl text-[17px] leading-[1.55] text-ink-2 dark:text-white/65">
               Tests run full screen with the webcam on. SkillHire notices tab switches, copy and paste, missing faces
               and background voices, and records each one for the hiring team to review. Face detection runs on the
               candidate's own device, and nobody is ever failed automatically.
@@ -863,29 +866,29 @@ function FairByDesign() {
           </Reveal>
         </div>
         <Reveal y={20}>
-          <div className="rounded-[28px] bg-[#1c1c1e] p-3 shadow-[0_0_0_0.5px_rgb(255_255_255/0.08)]">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2c2c2e] to-[#141416]">
+          <div className="rounded-[28px] bg-white p-3 shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_24px_60px_-24px_rgb(30_60_100/0.28)] dark:bg-[#1c1c1e] dark:shadow-[0_0_0_0.5px_rgb(255_255_255/0.08)]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[20px] bg-gradient-to-br from-[#f5f8fb] to-[#dfe7f0] dark:from-[#2c2c2e] dark:to-[#141416]">
               <div className="absolute inset-0 grid place-items-center">
                 <div className="relative">
                   <Avatar name="Meera Iyer" size={88} />
-                  <span className="absolute -inset-4 rounded-[30px] border-2 border-[#30d158]/80" />
+                  <span className="absolute -inset-4 rounded-[30px] border-2 border-[#28c34f]/80 dark:border-[#30d158]/80" />
                 </div>
               </div>
-              <Chip className="absolute top-3 left-3 bg-black/50 text-white backdrop-blur">
+              <Chip className="absolute top-3 left-3 bg-white/75 text-ink shadow-[0_0_0_0.5px_rgb(0_0_0/0.06)] backdrop-blur dark:bg-black/50 dark:text-white dark:shadow-none">
                 <span className="size-1.5 rounded-full bg-[#30d158]" />
                 Face visible
               </Chip>
-              <Chip className="absolute top-3 right-3 bg-black/50 font-mono text-white backdrop-blur">
+              <Chip className="absolute top-3 right-3 bg-white/75 font-mono text-ink shadow-[0_0_0_0.5px_rgb(0_0_0/0.06)] backdrop-blur dark:bg-black/50 dark:text-white dark:shadow-none">
                 <Timer className="size-3" />
                 23:15
               </Chip>
             </div>
             <div className="mt-3 space-y-1 px-1 pb-1">
               {flags.map((f) => (
-                <div key={f.label} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] hover:bg-white/[0.04]">
+                <div key={f.label} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] hover:bg-fill dark:hover:bg-white/[0.04]">
                   <span className={clsx("[&_svg]:size-4", f.tone)}>{f.icon}</span>
-                  <span className="text-white/85">{f.label}</span>
-                  <span className="ml-auto font-mono text-[12px] text-white/40">{f.time}</span>
+                  <span className="text-ink/85 dark:text-white/85">{f.label}</span>
+                  <span className="ml-auto font-mono text-[12px] text-ink-3 dark:text-white/40">{f.time}</span>
                 </div>
               ))}
             </div>
