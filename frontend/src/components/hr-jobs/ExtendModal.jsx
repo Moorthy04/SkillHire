@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Avatar, Button, Input, Modal } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { dateTime, fromLocalInput, toLocalInput } from "@/lib/format";
+import { dateTime, fromLocalInput, midSentence, toLocalInput } from "@/lib/format";
 
 /** The suggested deadline starts from whichever is later: now, or the round's own deadline. */
 function baseFor(round) {
@@ -18,6 +18,17 @@ function endOfNextDay(base) {
   d.setDate(d.getDate() + 1);
   d.setHours(23, 59, 0, 0);
   return toLocalInput(d.toISOString());
+}
+
+/** "Opened today, 8:40 AM · closes Sunday, 9:40 AM": the round's own window, so the new deadline has context.
+ *  Without a start time it falls back to the close alone. */
+function windowLine(round) {
+  const closes = round.closes_at ? `closes ${midSentence(dateTime(round.closes_at))}` : null;
+  if (!round.opens_at) return closes && `The round ${closes}`;
+  const begun = new Date(round.opens_at).getTime() <= Date.now();
+  const fixed = round.schedule_mode === "fixed";
+  const verb = fixed ? (begun ? "Started" : "Starts") : begun ? "Opened" : "Opens";
+  return [`${verb} ${midSentence(dateTime(round.opens_at))}`, closes].filter(Boolean).join(" · ");
 }
 
 /** One candidate's own deadline: they can start any time before it and get the full timer. */
@@ -90,7 +101,7 @@ export function ExtendModal({ round, row, onClose }) {
             <div className="min-w-0">
               <div className="truncate font-medium">{row.candidate.name}</div>
               <div className="truncate text-[13px] text-ink-2">
-                {round.closes_at ? `The round closes ${dateTime(round.closes_at)}` : row.candidate.email}
+                {windowLine(round) ?? row.candidate.email}
               </div>
             </div>
           </div>
