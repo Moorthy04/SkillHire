@@ -100,7 +100,7 @@ Candidates see these rules and agree to them before they start. Each event is re
 - Results, rankings, cutoffs and overrides
 - Interview scheduling, live rooms and scorecards
 - Offer templates and PDF offer letters
-- Dashboard with applicant trends and upcoming sessions
+- A dashboard that sums up the day in one sentence, with applicant trends, today's sessions and every job's stages at a glance
 - A board for every job, and live notices when candidates apply, finish a test or answer an offer
 
 </td>
@@ -108,13 +108,20 @@ Candidates see these rules and agree to them before they start. Each event is re
 <tr>
 <td colspan="2" valign="top">
 
-**Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar. In light mode, the ink drop in the corner (or the appearance menu) switches the canvas between six soft tints: silver, mint, lilac, peach, sky and rose. Pages load as skeletons shaped like their content.
+**Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar.
 
 **Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and sees activity across the platform.
 
 </td>
 </tr>
 </table>
+
+## Small touches
+
+- **Canvas tints.** In light mode, the ink drop in the bar switches the background between six soft tints: silver, mint, lilac, peach, sky and rose. The new colour spreads out from where you clicked, and the choice is remembered.
+- **Ink in the margins.** Highlighter strokes, felt-tip underlines and handwritten notes with arrows point out what matters: the step a candidate is on, the top rank in a round's results, an empty board waiting for its first applicant. Selected text gets the same highlighter.
+- **Skeletons, not spinners.** Every page loads as a skeleton shaped like the content it will hold, and busy buttons shimmer instead of spinning.
+- **Glass.** The sidebar floats as a pane of glass, and the top bar and notification center are translucent layers that content scrolls under.
 
 ## A look inside
 
@@ -124,7 +131,7 @@ Candidates see these rules and agree to them before they start. Each event is re
 <td width="50%"><img src="docs/screenshots/candidate-home.png" alt="Candidate home"><p align="center"><sub>Candidate home: what's next and every application's progress</sub></p></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/hr-dashboard.png" alt="HR dashboard"><p align="center"><sub>HR dashboard</sub></p></td>
+<td width="50%"><img src="docs/screenshots/hr-dashboard.png" alt="HR dashboard"><p align="center"><sub>HR dashboard: the day in one sentence</sub></p></td>
 <td width="50%"><img src="docs/screenshots/hr-pipeline.png" alt="Hiring pipeline"><p align="center"><sub>A job's pipeline, round by round</sub></p></td>
 </tr>
 </table>
@@ -142,7 +149,7 @@ SkillHire is a **Django REST API** with a **React** single-page app on top.
 
 | Area | Technology |
 |---|---|
-| Frontend | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router, React Hook Form + Zod, Motion |
+| Frontend | React 19, Vite, Tailwind CSS 4, TanStack Query, React Router, React Hook Form + Zod, Motion, View Transitions |
 | Backend | Django 6, Django REST Framework, JWT authentication, Celery for background work |
 | Database | PostgreSQL (SQLite for development) |
 | Code execution | Sandboxed runs through [Judge0](https://judge0.com) |
