@@ -14,7 +14,7 @@ function columnTones(columns) {
   let round = -1;
   return columns.map((c) => {
     if (c.key === "applied") return "neutral";
-    if (c.key === "decision") return "success";
+    if (c.key === "decision") return "accent";
     round += 1;
     return COLUMN_TONES[round % COLUMN_TONES.length];
   });
@@ -88,6 +88,8 @@ const RING = {
   warning: "ring-warning/45",
   danger: "ring-danger/45",
   violet: "ring-violet/45",
+  pink: "ring-pink/45",
+  teal: "ring-teal/45",
 };
 
 /** One board column folded into a pill, the way Fizzy shows a column with its count on top. */

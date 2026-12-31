@@ -101,11 +101,14 @@ Candidates see these rules and agree to them before they start. Each event is re
 - Interview scheduling, live rooms and scorecards
 - Offer templates and PDF offer letters
 - Dashboard with applicant trends and upcoming sessions
+- A board for every job, and live notices when candidates apply, finish a test or answer an offer
 
 </td>
 </tr>
 <tr>
 <td colspan="2" valign="top">
+
+**Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar.
 
 **Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and sees activity across the platform.
 

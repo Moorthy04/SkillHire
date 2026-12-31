@@ -1,9 +1,10 @@
 import Editor from "@monaco-editor/react";
 import clsx from "clsx";
 import { CheckCircle2, Loader2, Play, Terminal, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, Segmented, Textarea } from "@/components/ui";
+import { useTheme } from "@/lib/theme";
 
 const MONACO_LANG = { python: "python", javascript: "javascript", cpp: "cpp", c: "c", java: "java" };
 
@@ -15,17 +16,6 @@ export const RUN_STATUS = {
   time_limit: "Time limit exceeded",
   error: "Runner error",
 };
-
-function useDarkMode() {
-  const [dark, setDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const on = (e) => setDark(e.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return dark;
-}
 
 function Block({ label, children, tone }) {
   return (
@@ -80,7 +70,7 @@ export function EditorPane({
   custom,
   saving,
 }) {
-  const dark = useDarkMode();
+  const dark = useTheme().theme === "dark";
   const [mode, setMode] = useState("samples");
   const [input, setInput] = useState("");
   const passed = results?.filter((r) => r.passed).length ?? 0;

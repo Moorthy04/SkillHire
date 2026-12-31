@@ -27,7 +27,8 @@ import { api, errorMessage } from "@/lib/api";
 import { HOME, useAuth } from "@/lib/auth";
 
 import { Logo } from "./Logo";
-import { NotificationBell } from "./Notifications";
+import { LiveNotices, NotificationBell } from "./Notifications";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = {
   candidate: [
@@ -242,9 +243,13 @@ export function AppLayout({ children }) {
   if (!user) return <PageSpinner />;
 
   return (
-    <div className="min-h-dvh lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-hairline bg-surface-2/60 px-4 py-5 backdrop-blur-xl lg:flex">
-        <Logo to={HOME[user.role]} size={40} className="mb-9 ml-1 self-start" />
+    <div className="min-h-dvh lg:pl-[16.5rem]">
+      {/* The colour wash the glass sits on. */}
+      <div aria-hidden className="ambient pointer-events-none fixed inset-0 -z-10" />
+
+      {/* A floating pane of glass, inset from the window's edges like a macOS sidebar. */}
+      <aside className="glass-panel fixed top-3 bottom-3 left-3 z-30 hidden w-60 flex-col rounded-[28px] px-3 py-5 lg:flex">
+        <Logo to={HOME[user.role]} size={40} className="mb-9 ml-2 self-start" />
         <SideNav user={user} />
       </aside>
 
@@ -252,18 +257,18 @@ export function AppLayout({ children }) {
         {drawer && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <motion.div
-              className="absolute inset-0 bg-black/30"
+              className="absolute inset-0 bg-black/30 backdrop-blur-[2px]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawer(false)}
             />
             <motion.aside
-              initial={{ x: "-100%" }}
+              initial={{ x: "-105%" }}
               animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 420, damping: 40 }}
-              className="absolute inset-y-0 left-0 flex w-72 flex-col bg-canvas px-4 py-5"
+              exit={{ x: "-105%" }}
+              transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+              className="material absolute top-2 bottom-2 left-2 flex w-72 flex-col rounded-[28px] px-3 py-5"
             >
               <div className="mb-8 flex items-center justify-between px-2">
                 <Logo to={HOME[user.role]} size={34} />
@@ -298,6 +303,7 @@ export function AppLayout({ children }) {
         </button>
         <Logo to={HOME[user.role]} size={32} className="lg:hidden" />
         <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           <NotificationBell />
           <UserMenu user={user} />
         </div>
@@ -313,6 +319,7 @@ export function AppLayout({ children }) {
           {children ?? <Outlet />}
         </motion.div>
       </main>
+      <LiveNotices />
     </div>
   );
 }
@@ -366,7 +373,8 @@ function PublicNav() {
             )}
           </div>
           <Logo reveal size={56} className="justify-self-center" />
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-end gap-1.5">
+            <ThemeToggle />
             {user ? (
               <ButtonLink to={HOME[user.role]} size="sm">
                 Open dashboard
@@ -490,6 +498,9 @@ export function AdaptiveLayout() {
 export function AuthCard({ title, subtitle, children, wide }) {
   return (
     <div className="relative flex min-h-dvh flex-col items-center overflow-x-clip px-5 pt-[9vh] pb-12">
+      <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(94_92_230/0.13),transparent)]"

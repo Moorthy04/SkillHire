@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             exit={side ? { x: "100%" } : { opacity: 0, y: 16, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 420, damping: 38, mass: 0.9 }}
             className={clsx(
-              "relative flex max-h-[92vh] w-full flex-col bg-elevated shadow-float",
+              "material relative flex max-h-[92vh] w-full flex-col",
               side ? "h-full max-h-none max-w-2xl" : clsx(widths[size], "rounded-t-sheet sm:rounded-sheet"),
             )}
           >
@@ -172,7 +172,7 @@ export function Menu({ trigger, items, align = "right" }) {
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.14 }}
             className={clsx(
-              "absolute z-50 mt-2 max-h-[min(420px,70vh)] min-w-52 overflow-y-auto overscroll-contain rounded-2xl border border-hairline bg-elevated/95 p-1.5 shadow-float backdrop-blur-xl",
+              "material absolute z-50 mt-2 max-h-[min(420px,70vh)] min-w-52 overflow-y-auto overscroll-contain rounded-2xl p-1.5",
               align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
           >
@@ -195,6 +195,7 @@ export function Menu({ trigger, items, align = "right" }) {
                 >
                   {item.icon && <span className="text-ink-2 [&>svg]:size-4">{item.icon}</span>}
                   {item.label}
+                  {item.checked && <Check className="ml-auto size-4 text-accent" strokeWidth={2.5} />}
                 </button>
               ),
             )}

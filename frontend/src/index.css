@@ -32,6 +32,10 @@
   --color-danger-soft: var(--danger-soft);
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
 
   --radius-field: 12px;
   --radius-card: 22px;
@@ -52,10 +56,10 @@
   }
 }
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --canvas: #f5f5f7;
   --surface: #ffffff;
   --surface-2: #fbfbfd;
@@ -79,34 +83,60 @@
   --danger-soft: rgb(255 59 48 / 0.12);
   --violet: #8944ab;
   --violet-soft: rgb(175 82 222 / 0.12);
+  --pink: #d30f45;
+  --pink-soft: rgb(255 55 95 / 0.12);
+  --teal: #0b7f86;
+  --teal-soft: rgb(48 176 199 / 0.14);
+
+  /* Glass: translucent surfaces over the ambient wash, with light catching their top edge. */
+  --card-bg: rgb(255 255 255 / 0.8);
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --sheet-bg: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-rim: rgb(0 0 0 / 0.06);
+  --ambient-1: rgb(94 92 230 / 0.11);
+  --ambient-2: rgb(255 126 179 / 0.09);
+  --ambient-3: rgb(74 168 255 / 0.1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #000000;
-    --surface: #1c1c1e;
-    --surface-2: #161617;
-    --elevated: #2c2c2e;
-    --ink: #f5f5f7;
-    --ink-2: #a1a1a6;
-    --ink-3: #8e8e93;
-    --hairline: rgb(255 255 255 / 0.1);
-    --field: #6e6e73;
-    --fill: rgb(118 118 128 / 0.2);
-    --fill-2: rgb(118 118 128 / 0.32);
-    --accent: #2997ff;
-    --accent-hover: #47a6ff;
-    --accent-soft: rgb(41 151 255 / 0.16);
-    --accent-ring: rgb(41 151 255 / 0.3);
-    --success: #30d158;
-    --success-soft: rgb(48 209 88 / 0.16);
-    --warning: #ffb340;
-    --warning-soft: rgb(255 159 10 / 0.18);
-    --danger: #ff6961;
-    --danger-soft: rgb(255 69 58 / 0.18);
-    --violet: #da8fff;
-    --violet-soft: rgb(191 90 242 / 0.18);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #161617;
+  --elevated: #2c2c2e;
+  --ink: #f5f5f7;
+  --ink-2: #a1a1a6;
+  --ink-3: #8e8e93;
+  --hairline: rgb(255 255 255 / 0.1);
+  --field: #6e6e73;
+  --fill: rgb(118 118 128 / 0.2);
+  --fill-2: rgb(118 118 128 / 0.32);
+  --accent: #2997ff;
+  --accent-hover: #47a6ff;
+  --accent-soft: rgb(41 151 255 / 0.16);
+  --accent-ring: rgb(41 151 255 / 0.3);
+  --success: #30d158;
+  --success-soft: rgb(48 209 88 / 0.16);
+  --warning: #ffb340;
+  --warning-soft: rgb(255 159 10 / 0.18);
+  --danger: #ff6961;
+  --danger-soft: rgb(255 69 58 / 0.18);
+  --violet: #da8fff;
+  --violet-soft: rgb(191 90 242 / 0.18);
+  --pink: #ff6482;
+  --pink-soft: rgb(255 55 95 / 0.18);
+  --teal: #5ad8e6;
+  --teal-soft: rgb(64 200 224 / 0.16);
+
+  --card-bg: rgb(28 28 30 / 0.72);
+  --glass-bg: rgb(30 30 32 / 0.58);
+  --sheet-bg: rgb(36 36 38 / 0.86);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-rim: rgb(255 255 255 / 0.08);
+  --ambient-1: rgb(94 92 230 / 0.22);
+  --ambient-2: rgb(191 90 242 / 0.13);
+  --ambient-3: rgb(10 132 255 / 0.14);
 }
 
 @layer base {
@@ -172,28 +202,44 @@
   .brand-mark {
     color: var(--brand);
   }
-  @media (prefers-color-scheme: dark) {
-    .brand-tile {
-      background: color-mix(in oklab, var(--brand) 24%, var(--surface));
-      color: color-mix(in oklab, var(--brand) 62%, white);
-    }
-    .brand-mark {
-      color: color-mix(in oklab, var(--brand) 62%, white);
-    }
+  [data-theme="dark"] .brand-tile {
+    background: color-mix(in oklab, var(--brand) 24%, var(--surface));
+    color: color-mix(in oklab, var(--brand) 62%, white);
   }
+  [data-theme="dark"] .brand-mark {
+    color: color-mix(in oklab, var(--brand) 62%, white);
+  }
+  /* A bar that content scrolls under. */
   .glass {
-    @apply bg-surface/72 backdrop-blur-2xl backdrop-saturate-[1.8];
+    background: var(--glass-bg);
+    @apply backdrop-blur-2xl backdrop-saturate-[1.8];
   }
-  /* A frosted floating surface with light catching its top edge. */
+  /* A frosted floating surface — menus, popovers, toasts — with light catching its top edge. */
   .material {
-    @apply bg-surface/70 backdrop-blur-2xl backdrop-saturate-[1.8] shadow-float;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), var(--shadow-float);
+    background: var(--sheet-bg);
+    @apply backdrop-blur-2xl backdrop-saturate-[1.8];
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 0.5px var(--glass-rim), var(--shadow-float);
+  }
+  /* A large resting pane of glass, like the sidebar: lighter shadow, the same bright edge. */
+  .glass-panel {
+    background: var(--glass-bg);
+    @apply backdrop-blur-3xl backdrop-saturate-[1.8];
+    box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 0.5px var(--glass-rim), var(--shadow-card);
+  }
+  /* The soft colour wash the app's glass sits on. Fixed, so it never scrolls or repaints. */
+  .ambient {
+    background:
+      radial-gradient(55% 45% at 8% 0%, var(--ambient-1), transparent 70%),
+      radial-gradient(45% 40% at 96% 4%, var(--ambient-2), transparent 70%),
+      radial-gradient(60% 50% at 72% 100%, var(--ambient-3), transparent 72%);
   }
   .text-brand {
     @apply bg-gradient-to-r from-[#2997ff] via-[#5e5ce6] to-[#bf5af2] bg-clip-text text-transparent;
   }
   .card {
-    @apply bg-surface rounded-card shadow-card;
+    background: var(--card-bg);
+    @apply rounded-card;
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-card);
   }
   .card-lift {
     @apply transition-[box-shadow,translate] duration-300 ease-[var(--ease-spring)];
@@ -225,10 +271,15 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .material {
+  .glass, .material, .glass-panel, .card {
     background: var(--surface);
     backdrop-filter: none;
   }
+}
+
+/* Appearance changes swap every colour at once instead of letting each element fade on its own. */
+.theme-switching, .theme-switching * {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

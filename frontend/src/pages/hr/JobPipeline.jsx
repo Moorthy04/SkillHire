@@ -274,9 +274,13 @@ function RoundRail({ jobId, rounds, statuses, loading, jobPublished, onStart }) 
   const next = rounds.findIndex((r) => r.status === "draft");
   return (
     <Card className="mb-12 overflow-x-auto p-0 scrollbar-thin">
+      {/* Rounds share the width and their titles wrap; past ~5 rounds the rail scrolls instead of squeezing. */}
       <ol
-        className="grid min-w-max px-6 pt-6 pb-5"
-        style={{ gridTemplateColumns: `repeat(${rounds.length}, minmax(196px, 1fr))` }}
+        className="grid px-6 pt-6 pb-5"
+        style={{
+          gridTemplateColumns: `repeat(${rounds.length}, minmax(0, 1fr))`,
+          minWidth: rounds.length * 196 + 48,
+        }}
       >
         {rounds.map((round, i) => (
           <RailStep
@@ -341,7 +345,7 @@ function RailStep({ round, index, last, previous, isNext, jobPublished, waiting,
         className="group/step -m-1 rounded-lg p-1 focus-ring"
       >
         <div className="flex items-center gap-1 text-[16px] leading-[1.25] font-semibold tracking-[-0.01em] text-ink">
-          <span className="line-clamp-2">{round.title}</span>
+          <span className="line-clamp-2 min-w-0 text-pretty">{round.title}</span>
           <ArrowRight className="size-3.5 shrink-0 -translate-x-1 text-ink-3 opacity-0 transition-[opacity,translate] duration-200 group-hover/step:translate-x-0 group-hover/step:opacity-100" />
         </div>
         {roundTypeIfNew(round) && <div className="mt-0.5 text-[13px] text-ink-2">{roundTypeIfNew(round)}</div>}
@@ -454,8 +458,8 @@ function ViewLabel({ icon, text }) {
 }
 
 /**
- * Fizzy-style board: a column per stage with the candidates standing in it. Columns with nobody in them fold
- * into a slim strip, so a five-round job still fits on one screen.
+ * Fizzy-style board: a tinted column per stage with the candidates standing in it, the way the landing page
+ * shows it. A stage with nobody in it keeps its place, with an empty slot.
  */
 function Board({ jobId, rounds, search }) {
   const list = useQuery({
@@ -475,7 +479,7 @@ function Board({ jobId, rounds, search }) {
         round: r,
         items: [],
       })),
-      { key: "decision", title: "Decision", tone: "success", items: [] },
+      { key: "decision", title: "Decision", tone: "accent", items: [] },
       { key: "out", title: "Not through", tone: "neutral", items: [], muted: true },
     ];
     const byKey = Object.fromEntries(cols.map((c) => [c.key, c]));
@@ -505,15 +509,11 @@ function Board({ jobId, rounds, search }) {
   }
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-4 scrollbar-thin sm:-mx-8 sm:px-8">
+    <div className="-mx-4 snap-x overflow-x-auto scroll-px-4 px-4 pb-4 scrollbar-thin sm:-mx-8 sm:scroll-px-8 sm:px-8">
       <div className="flex min-w-max items-start gap-3">
-        {columns.map((col, ci) =>
-          col.items.length === 0 ? (
-            <FoldedColumn key={col.key} col={col} />
-          ) : (
-            <Column key={col.key} col={col} index={ci} rounds={rounds} />
-          ),
-        )}
+        {columns.map((col, ci) => (
+          <Column key={col.key} col={col} index={ci} rounds={rounds} />
+        ))}
       </div>
     </div>
   );
@@ -549,45 +549,23 @@ function ColumnHead({ col }) {
 function Column({ col, index, rounds }) {
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", bounce: 0, duration: 0.5, delay: index * 0.04 }}
-      className={clsx("w-[280px] shrink-0 rounded-card p-1.5 pb-2", SOFT[col.tone], col.muted && "opacity-80")}
+      className={clsx("w-[272px] shrink-0 snap-start rounded-[22px] p-1.5", SOFT[col.tone], col.muted && "opacity-85")}
     >
       <ColumnHead col={col} />
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {col.items.map((a) => (
           <CandidateCard key={a.id} app={a} col={col} rounds={rounds} />
         ))}
+        {col.items.length === 0 && (
+          <div className="grid h-[88px] place-items-center rounded-[16px] border border-dashed border-ink/10 text-[13px] text-ink-3">
+            {col.round?.status === "draft" ? "Not started" : "Nobody here yet"}
+          </div>
+        )}
       </div>
     </motion.div>
-  );
-}
-
-function FoldedColumn({ col }) {
-  return (
-    <div
-      className={clsx("flex min-h-56 w-12 shrink-0 flex-col items-center gap-3 rounded-full px-1 pt-1.5 pb-5", SOFT[col.tone])}
-      title={`${col.title}: nobody here yet`}
-    >
-      <span
-        className={clsx(
-          "grid size-9 place-items-center rounded-full bg-surface text-[13px] font-semibold tabular-nums shadow-card dark:bg-elevated",
-          INK[col.tone],
-        )}
-      >
-        0
-      </span>
-      <span
-        className={clsx(
-          "text-[12px] font-semibold tracking-[0.06em] whitespace-nowrap uppercase [writing-mode:vertical-rl]",
-          INK[col.tone],
-        )}
-      >
-        {col.title}
-      </span>
-    </div>
   );
 }
 
@@ -601,56 +579,76 @@ const STEP_STATE = {
   not_qualified: { label: "Not qualified", tone: "text-danger" },
 };
 
+/** A pill on the right of a card's name: the score, "Live" while they're in the test, or the decision. */
+function CardChip({ children, tone, live }) {
+  return (
+    <span
+      className={clsx(
+        "inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold tabular-nums",
+        tone,
+      )}
+    >
+      {live && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
+      {children}
+    </span>
+  );
+}
+
 function CandidateCard({ app, col, rounds }) {
   const here = col.round ? app.progress.find((p) => p.round === col.round.id) : null;
   const scored = here?.percentage != null ? here : [...app.progress].reverse().find((p) => p.percentage != null);
   const pct = scored ? Math.round(Number(scored.percentage)) : null;
   const state = here ? STEP_STATE[here.status] : null;
+  const decided = col.key === "decision" || col.key === "out";
+
+  let chip = null;
+  if (state?.live) chip = <CardChip tone="bg-violet-soft text-violet" live>Live</CardChip>;
+  else if (decided) chip = <StatusBadge status={app.status} className="!h-6 !px-2.5 !text-[12px]" />;
+  else if (pct !== null) {
+    chip = (
+      <CardChip
+        tone={
+          scored.status === "qualified"
+            ? "bg-success-soft text-success"
+            : scored.status === "not_qualified"
+              ? "bg-danger-soft text-danger"
+              : "bg-fill text-ink"
+        }
+      >
+        {pct}%
+      </CardChip>
+    );
+  }
+
+  const note = state
+    ? state.label
+    : col.key === "applied"
+      ? `Applied ${ago(app.created_at)}`
+      : app.candidate.headline || `Applied ${ago(app.created_at)}`;
   return (
     <Link
       to={`/hr/applications/${app.id}`}
-      className="card-lift block rounded-[16px] bg-surface p-3 shadow-[var(--shadow-card)] focus-ring dark:bg-elevated"
+      className="card-lift block rounded-[16px] bg-surface p-3 shadow-[0_0_0_0.5px_rgb(0_0_0/0.05),0_2px_6px_rgb(0_0_0/0.05)] focus-ring dark:bg-elevated"
     >
       <div className="flex items-center gap-2.5">
-        <Avatar name={app.candidate.name} src={app.candidate.avatar} size={32} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] leading-tight font-semibold">{app.candidate.name}</div>
-          <div className="truncate text-[12.5px] text-ink-2">{app.candidate.headline || app.candidate.email}</div>
-        </div>
-        {pct !== null && (
-          <span
-            className={clsx(
-              "shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
-              scored.status === "qualified"
-                ? "bg-success-soft text-success"
-                : scored.status === "not_qualified"
-                  ? "bg-danger-soft text-danger"
-                  : "bg-fill text-ink",
-            )}
-          >
-            {pct}%
-          </span>
-        )}
+        <Avatar name={app.candidate.name} src={app.candidate.avatar} size={30} />
+        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{app.candidate.name}</span>
+        {chip}
       </div>
-      <div className="mt-3 flex h-5 items-center gap-2">
-        <Track app={app} rounds={rounds} />
-        <span className="ml-auto flex items-center gap-2 text-[12px]">
+      <div className="mt-2.5 flex h-5 items-center gap-2 text-[12.5px] text-ink-2">
+        <span className="flex min-w-0 items-center gap-1.5">
           {app.flags > 0 && (
-            <span className="flex items-center gap-0.5 font-medium text-warning" title="Proctoring flags">
+            <span className="flex shrink-0 items-center gap-0.5 font-medium text-warning" title="Proctoring flags">
               <Flag className="size-3" />
               {app.flags}
             </span>
           )}
-          {state ? (
-            <span className={clsx("flex items-center gap-1 font-medium", state.tone)}>
-              {state.live && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
-              {state.label}
-            </span>
-          ) : col.key === "decision" || col.key === "out" ? (
-            <StatusBadge status={app.status} className="!h-5 !px-2 !text-[11.5px]" />
-          ) : (
-            <span className="text-ink-3">{ago(app.created_at)}</span>
-          )}
+          <span className={clsx("truncate", state && !state.live && state.tone)}>
+            {note}
+          </span>
+        </span>
+        <span className="ml-auto shrink-0">
+          <Track app={app} rounds={rounds} />
         </span>
       </div>
     </Link>

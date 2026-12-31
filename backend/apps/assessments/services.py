@@ -202,7 +202,24 @@ def submit_attempt(attempt, timed_out=False):
     attempt.submitted_at = min(timezone.now(), attempt.deadline_at) if timed_out else timezone.now()
     attempt.save(update_fields=["status", "submitted_at"])
     grade_attempt(attempt)
+    _tell_recruiter(attempt)
     return attempt
+
+
+def _tell_recruiter(attempt):
+    """The recruiter who owns the job hears the moment a test comes in, with the score."""
+    application = attempt.application
+    owner = application.job.created_by
+    if not owner:
+        return
+    pct = round(100 * attempt.score / attempt.max_score) if attempt.max_score else 0
+    flags = attempt.flag_count
+    notes = [f"Scored {pct}%"]
+    if flags:
+        notes.append(f"{flags} proctoring flag{'s' if flags != 1 else ''}")
+    verb = "ran out of time on" if attempt.status == AttemptStatus.TIMED_OUT else "finished"
+    notify(owner, "attempt_submitted", f"{application.candidate.full_name} {verb} the {attempt.round.title}",
+           " · ".join(notes), f"/hr/applications/{application.id}", email=False)
 
 
 def grade_attempt(attempt):

@@ -1,7 +1,6 @@
 import Editor from "@monaco-editor/react";
-import { useEffect, useState } from "react";
-
 import { Spinner } from "@/components/ui";
+import { useTheme } from "@/lib/theme";
 
 const MONACO_LANGUAGE = {
   python: "python",
@@ -11,20 +10,8 @@ const MONACO_LANGUAGE = {
   java: "java",
 };
 
-function useDark() {
-  const query = "(prefers-color-scheme: dark)";
-  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = (e) => setDark(e.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return dark;
-}
-
 export function CodeEditor({ language, value, onChange, height = 260, readOnly }) {
-  const dark = useDark();
+  const dark = useTheme().theme === "dark";
   return (
     <div className="overflow-hidden rounded-field border border-field/50 bg-surface">
       <Editor
