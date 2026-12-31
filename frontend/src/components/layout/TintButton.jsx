@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useTheme } from "@/lib/theme";
-import { nameOf, nextTint, paperOf, setTint, TINTS, useTint } from "@/lib/tint";
+import { nameOf, nextTint, useTint } from "@/lib/tint";
 
 /** A single drop of ink, filled with the colour of the canvas it stands for. */
 function Drop({ color, className }) {
@@ -25,8 +25,7 @@ function centre(event) {
 
 /**
  * The drop in the bottom-left corner. Each press moves the canvas on to its next tint, spreading out from the
- * drop, in light mode and dark alike. Desktop only; the same choice is in the appearance menu, so phones
- * aren't left out.
+ * drop, in light mode and dark alike. Desktop only.
  */
 export function TintButton({ className }) {
   const dark = useTheme().theme === "dark";
@@ -73,43 +72,6 @@ export function TintButton({ className }) {
       <span className="pointer-events-none translate-x-[-4px] rounded-full bg-[var(--sheet-bg)] px-2.5 py-1 text-[12px] font-medium text-ink-2 opacity-0 shadow-[0_0_0_0.5px_var(--glass-rim),0_4px_12px_rgb(0_0_0/0.06)] backdrop-blur-xl transition-[opacity,translate] duration-200 group-hover:translate-x-0 group-hover:opacity-100">
         {name}
       </span>
-    </div>
-  );
-}
-
-/**
- * The six canvases as swatches, for the appearance menu, each showing the paper of the current appearance.
- * Picking one leaves the menu open to try another.
- */
-export function TintSwatches() {
-  const dark = useTheme().theme === "dark";
-  const tint = useTint();
-  return (
-    <div className="px-3 pt-1.5 pb-2">
-      <p className="text-[12px] font-medium text-ink-3">Canvas</p>
-      <div role="radiogroup" aria-label="Canvas colour" className="mt-2 flex gap-2">
-        {TINTS.map((t) => {
-          const on = t.id === tint.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={nameOf(t, dark)}
-              title={nameOf(t, dark)}
-              onClick={(e) => setTint(t.id, centre(e))}
-              className={clsx(
-                "grid size-6 place-items-center rounded-full border transition-transform duration-150 hover:scale-110 focus-ring",
-                on && "ring-2 ring-accent ring-offset-2 ring-offset-[var(--sheet-bg)]",
-              )}
-              style={{ background: paperOf(t, dark), borderColor: `${t.ink}66` }}
-            >
-              <span className="size-2.5 rounded-full" style={{ background: t.ink }} />
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
