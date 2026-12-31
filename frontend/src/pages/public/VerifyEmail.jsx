@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 
 import { useTitle } from "@/components/domain";
 import { AuthCard } from "@/components/layout/Layouts";
-import { ButtonLink, Spinner } from "@/components/ui";
+import { ButtonLink, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { HOME, useAuth } from "@/lib/auth";
 
@@ -37,9 +37,10 @@ export default function PublicVerifyEmail() {
 
   if (state.status === "loading") {
     return (
-      <AuthCard title="Confirming your email">
-        <div className="grid h-24 place-items-center">
-          <Spinner className="size-6" />
+      <AuthCard title={<span className="text-shimmer">Confirming your email</span>}>
+        <div role="status" aria-label="Confirming your email" className="space-y-6">
+          <Skeleton className="mx-auto size-16 !rounded-full" />
+          <Skeleton className="h-12 !rounded-full" />
         </div>
       </AuthCard>
     );

@@ -20,7 +20,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { EmptyState, Spinner } from "@/components/ui";
+import { EmptyState, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { ago } from "@/lib/format";
 
@@ -77,6 +77,24 @@ export function NoticeIcon({ kind, size = 36 }) {
     >
       <Icon style={{ width: size * 0.47, height: size * 0.47 }} />
     </span>
+  );
+}
+
+/** Three notifications on their way: the same slabs, icon square and lines as the real ones. */
+function NoticeSkeleton() {
+  return (
+    <div role="status" aria-label="Loading notifications" className="space-y-1.5">
+      {["w-3/4", "w-2/3", "w-4/5"].map((w, i) => (
+        <div key={i} className="platter flex items-start gap-3 rounded-[18px] p-3">
+          <Skeleton className="size-9 shrink-0 !rounded-[11px]" />
+          <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+            <Skeleton className={clsx("h-3.5 !rounded-full", w)} />
+            <Skeleton className="h-3 w-full !rounded-full" />
+            <Skeleton className="h-2.5 w-14 !rounded-full" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -183,9 +201,7 @@ export function NotificationBell() {
             </div>
             <div className="max-h-[440px] space-y-1.5 overflow-y-auto overscroll-contain px-2 pb-2 scrollbar-thin">
               {list.isPending ? (
-                <div className="grid h-32 place-items-center">
-                  <Spinner />
-                </div>
+                <NoticeSkeleton />
               ) : list.data?.results.length ? (
                 list.data.results.map((n) => <NotificationItem key={n.id} n={n} onOpen={openItem} platter />)
               ) : (

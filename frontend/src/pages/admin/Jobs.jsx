@@ -17,6 +17,16 @@ const STATUS = {
   closed: { label: "Closed", tone: "danger" },
 };
 
+const HEAD = ["Job", "Status", "Published", "Deadline", "Applicants", ""];
+const SKELETON = [
+  { kind: "person", w: ["w-44", "w-36", "w-52", "w-40"], w2: ["w-24", "w-28", "w-20", "w-32"] },
+  { kind: "pill", w: "w-[64px]" },
+  { kind: "text", w: "w-20" },
+  { kind: "text", w: "w-20" },
+  { kind: "text", w: ["w-4", "w-6"] },
+  { kind: "button", w: "w-[104px]" },
+];
+
 export default function AdminJobs() {
   useTitle("Jobs");
   const [status, setStatus] = useState("published");
@@ -81,7 +91,7 @@ export default function AdminJobs() {
           <SearchField value={text} onChange={setText} placeholder="Search title or company" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton head={HEAD} cols={SKELETON} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="size-6" />}
@@ -90,7 +100,7 @@ export default function AdminJobs() {
           />
         ) : (
           <>
-            <Table head={["Job", "Status", "Published", "Deadline", "Applicants", ""]}>
+            <Table head={HEAD}>
               {rows.map((j) => (
                 <tr key={j.id}>
                   <Td>

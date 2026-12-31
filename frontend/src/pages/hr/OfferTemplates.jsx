@@ -154,11 +154,17 @@ export default function HrOfferTemplates() {
       <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
         <Card className="h-fit p-2">
           {isPending ? (
-            <div className="space-y-2 p-2">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-12" />
+            <ul role="status" aria-label="Loading">
+              {["w-28", "w-20"].map((w, i) => (
+                <li key={w} className={clsx("flex items-center gap-3 rounded-xl px-3 py-2.5", i === 0 && "bg-fill/60")}>
+                  <FileText className="size-4 shrink-0 text-ink-3 opacity-60" />
+                  <span className="min-w-0 flex-1 space-y-[7px] py-[3px]">
+                    <Skeleton className={clsx("h-3.5 !rounded-full", w)} />
+                    <Skeleton className="h-2.5 w-24 !rounded-full" />
+                  </span>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <ul>
               {templates?.map((t) => (
@@ -190,7 +196,9 @@ export default function HrOfferTemplates() {
           )}
         </Card>
 
-        {!draft ? (
+        {isPending ? (
+          <TemplateSkeleton company={sample.company_name} logo={user.company?.logo} placeholders={placeholders} />
+        ) : !draft ? (
           <Card>
             <EmptyState title="Pick a template" body="Or create a new one." />
           </Card>
@@ -278,5 +286,48 @@ export default function HrOfferTemplates() {
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * The editor and preview before the templates arrive: real labels and placeholder chips, with the template's
+ * name, letter and setting as placeholders, and the letterhead already on the preview sheet.
+ */
+function TemplateSkeleton({ company, logo, placeholders }) {
+  return (
+    <div role="status" aria-label="Loading" className="grid gap-6 xl:grid-cols-2">
+      <Card className="space-y-4 p-6">
+        <Skeleton className="h-14 !rounded-field" />
+        <div>
+          <div className="mb-2 text-[13px] font-medium text-ink-2">Insert a placeholder</div>
+          <div aria-hidden className="flex flex-wrap gap-1.5">
+            {placeholders.map((p) => (
+              <span key={p} className="rounded-full bg-accent-soft px-3 py-1 text-[13px] font-medium text-accent opacity-60">
+                {LABEL[p] ?? p}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-field border border-hairline px-4 pt-5 pb-4">
+          <div className="space-y-[13px]">
+            {["w-2/5", "w-0", "w-11/12", "w-3/4", "w-0", "w-full", "w-10/12", "w-2/3", "w-0", "w-11/12", "w-4/5", "w-0", "w-1/3", "w-1/4"].map(
+              (w, i) => (w === "w-0" ? <div key={i} className="h-3" /> : <Skeleton key={i} className={clsx("h-3 !rounded-full", w)} />),
+            )}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className="block text-[15px]">Default template</span>
+            <span className="block text-[13px] text-ink-2">Used when you create an offer without picking one.</span>
+          </div>
+          <Skeleton className="h-[31px] w-[51px] shrink-0 !rounded-full" />
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-hairline pt-4">
+          <Skeleton className="h-10 w-24 !rounded-full" />
+          <Skeleton className="h-10 w-[132px] !rounded-full" />
+        </div>
+      </Card>
+      <LetterSheet className="h-fit" company={company} logo={logo} label="Preview with sample details" />
+    </div>
   );
 }

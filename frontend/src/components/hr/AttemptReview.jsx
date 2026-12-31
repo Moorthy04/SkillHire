@@ -61,11 +61,7 @@ export function AttemptReview({ attemptId, onClose }) {
       description={data ? `Submitted ${dateTime(data.submitted_at)}` : undefined}
     >
       {isPending || !data ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-40" />
-          <Skeleton className="h-40" />
-        </div>
+        <AttemptSkeleton view={view} onView={setView} />
       ) : (
         <div className="space-y-6 pb-4">
           <div className="grid grid-cols-3 gap-3">
@@ -243,5 +239,63 @@ export function AttemptReview({ attemptId, onClose }) {
         </div>
       )}
     </Modal>
+  );
+}
+
+/**
+ * The attempt in outline: the three figures under their real labels, the Answers/Proctoring switch, and question
+ * cards with their options.
+ */
+function AttemptSkeleton({ view, onView }) {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-6 pb-4">
+      <div className="grid grid-cols-3 gap-3">
+        {["Score", "Percentage", "Proctoring flags"].map((label, i) => (
+          <div key={label} className="rounded-2xl bg-fill/70 p-4">
+            <div className="text-[12px] text-ink-2">{label}</div>
+            <div className="mt-1 flex h-[33px] items-center">
+              <Skeleton className={clsx("h-5 !rounded-full", i === 0 ? "w-16" : "w-10")} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <Segmented
+        value={view}
+        onChange={onView}
+        options={[
+          { value: "answers", label: "Answers" },
+          { value: "proctoring", label: "Proctoring" },
+        ]}
+      />
+      <ol className="space-y-4">
+        {[
+          ["w-2/5", ["w-3/5", "w-1/2", "w-2/3", "w-2/5"]],
+          ["w-1/2", ["w-1/2", "w-3/5", "w-2/5", "w-[55%]"]],
+        ].map(([title, options], i) => (
+          <li key={i} className="rounded-2xl border border-hairline p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-[12px] font-medium text-ink-3">Question {i + 1}</div>
+                <div className="mt-0.5 flex h-[22px] items-center">
+                  <Skeleton className={clsx("h-3.5 !rounded-full", title)} />
+                </div>
+                <div className="mt-1 flex h-5 items-center">
+                  <Skeleton className="h-3 w-[90%] !rounded-full" />
+                </div>
+              </div>
+              <Skeleton className="h-6 w-14 shrink-0 !rounded-full" />
+            </div>
+            <ul className="mt-4 space-y-1.5">
+              {options.map((w, j) => (
+                <li key={j} className="flex h-9 items-center gap-2.5 rounded-xl bg-fill/50 px-3">
+                  <Skeleton className="size-4 shrink-0 !rounded-full" />
+                  <Skeleton className={clsx("h-3 !rounded-full", w)} />
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

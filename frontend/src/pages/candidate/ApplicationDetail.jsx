@@ -29,8 +29,9 @@ import {
   EmptyState,
   IconButton,
   Menu,
+  buttonClass,
   OrgLogo,
-  PageSpinner,
+  Skeleton,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -298,7 +299,7 @@ export default function CandidateApplicationDetail() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (query.isPending) return <PageSpinner />;
+  if (query.isPending) return <ApplicationSkeleton />;
   if (!query.data)
     return (
       <EmptyState
@@ -432,6 +433,134 @@ export default function CandidateApplicationDetail() {
               </dl>
             </Card>
           )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
+function Line({ box, bar, className }) {
+  return (
+    <div className={clsx("flex items-center", box)}>
+      <Skeleton className={clsx("max-w-full !rounded-full", bar, className)} />
+    </div>
+  );
+}
+
+/**
+ * The application page before it loads, in the page's own wrappers. Everything fixed (the back link, headings,
+ * the tracker's first and last steps, the role's labels) is real; only the application's own details shimmer.
+ */
+function ApplicationSkeleton() {
+  const steps = [
+    { title: "Applied" },
+    { bar: "w-20" },
+    { bar: "w-24" },
+    { title: "Decision" },
+    { title: "Offer" },
+  ];
+  return (
+    <div role="status" aria-label="Loading">
+      <Link
+        to="/applications"
+        className="mb-6 inline-flex items-center gap-1.5 text-[15px] text-accent hover:underline"
+      >
+        <ArrowLeft className="size-4" />
+        Applications
+      </Link>
+
+      <Card className="p-6 sm:p-8">
+        <div className="flex flex-wrap items-start gap-5">
+          <Skeleton className="size-16 shrink-0 !rounded-[22%]" />
+          <div className="min-w-0 flex-1">
+            <Line box="h-7" bar="h-[17px]" className="w-[min(17rem,100%)]" />
+            <div className="mt-1">
+              <Line box="h-[22px]" bar="h-[11px]" className="w-[min(15rem,100%)]" />
+            </div>
+            <Skeleton className="mt-3 h-6 w-[5.5rem] !rounded-full" />
+          </div>
+          <span aria-hidden className={buttonClass("secondary", "sm", "pointer-events-none")}>
+            View job
+          </span>
+        </div>
+        <ol className="mt-8 flex">
+          {steps.map((step, i) => {
+            const last = i === steps.length - 1;
+            return (
+              <li key={i} className={clsx("min-w-0", last ? "shrink-0 sm:flex-1" : "flex-1")}>
+                <div className="flex items-center">
+                  <Skeleton className="size-6 shrink-0 !rounded-full" />
+                  {!last && <Skeleton className="mx-1.5 h-[3px] flex-1 !rounded-full" />}
+                </div>
+                <div className="pr-3 max-sm:hidden">
+                  {step.title ? (
+                    <p className="mt-3 line-clamp-2 text-[13px] leading-[1.3] font-semibold text-ink-3">{step.title}</p>
+                  ) : (
+                    <div className="mt-3">
+                      <Line box="h-[17px]" bar="h-[9px]" className={step.bar} />
+                    </div>
+                  )}
+                  {i < 3 && (
+                    <div className="mt-0.5">
+                      <Line box="h-[17px]" bar="h-2" className="w-12" />
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="mt-3.5 sm:hidden">
+          <Line box="h-[21px]" bar="h-2.5" className="w-48" />
+        </div>
+      </Card>
+
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          <Card className="p-6 sm:p-8">
+            <h2 className="text-title-3 mb-6">Selection process</h2>
+            <ol className="relative">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="relative flex gap-5 pb-8 last:pb-0">
+                  {i < 2 && (
+                    <span aria-hidden className="absolute top-12 bottom-1 left-[21px] w-0.5 rounded-full bg-hairline" />
+                  )}
+                  <Skeleton className="size-11 shrink-0 !rounded-[28%]" />
+                  <div className="min-w-0 flex-1 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Line box="h-6" bar="h-[11px]" className={i === 1 ? "w-36" : "w-28"} />
+                      <Skeleton className="h-6 w-[4.5rem] !rounded-full" />
+                    </div>
+                    <div className="mt-0.5">
+                      <Line box="h-[19px]" bar="h-[9px]" className="w-32" />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+
+        <aside className="space-y-6">
+          <Card className="p-6">
+            <h3 className="text-headline">The role</h3>
+            <dl className="mt-2 -mb-2.5 divide-y divide-hairline">
+              {[
+                ["Team", "w-24"],
+                ["Where", "w-28"],
+                ["Experience", "w-20"],
+                ["Rounds", "w-5"],
+              ].map(([label, w]) => (
+                <div key={label} className="flex items-center justify-between gap-4 py-2.5 text-[14px]">
+                  <dt className="shrink-0 text-ink-2">{label}</dt>
+                  <dd className="flex min-w-0 justify-end">
+                    <Line box="h-[21px]" bar="h-2.5" className={w} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
         </aside>
       </div>
     </div>

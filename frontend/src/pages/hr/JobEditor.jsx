@@ -25,11 +25,13 @@ import {
   ButtonLink,
   Card,
   Input,
-  PageSpinner,
   Select,
   Switch,
   TagInput,
   Textarea,
+  Skeleton,
+  FieldShell,
+  buttonClass,
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
@@ -280,7 +282,7 @@ export default function HrJobEditor() {
     },
   });
 
-  if (jobId && job.isPending) return <PageSpinner />;
+  if (jobId && job.isPending) return <JobEditorSkeleton />;
   if (jobId && job.isError) {
     return (
       <Card className="p-10 text-center">
@@ -714,6 +716,63 @@ function Fact({ label, children }) {
     <div>
       <dt className="text-[13px] text-ink-2">{label}</dt>
       <dd className="mt-0.5 text-[15px] font-medium">{children}</dd>
+    </div>
+  );
+}
+
+/** A real outlined field with its real label, and a shimmer where the saved value will be. */
+function FieldSkeleton({ label, width = "w-40", lines = 0, className }) {
+  return (
+    <FieldShell label={label} floated multiline={lines > 0} className={className}>
+      {lines > 0 ? (
+        <div className="flex-1 space-y-2.5 px-4 pt-5 pb-4">
+          {Array.from({ length: lines }, (_, i) => (
+            <Skeleton key={i} className={i === lines - 1 ? "h-3.5 w-2/3 !rounded-full" : "h-3.5 w-full !rounded-full"} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex-1 px-4">
+          <Skeleton className={`h-3.5 ${width} !rounded-full`} />
+        </div>
+      )}
+    </FieldShell>
+  );
+}
+
+/** The editor before the job arrives: the real breadcrumbs, step bar and field labels, with the job's own words shimmering. */
+function JobEditorSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="mx-auto max-w-4xl">
+      <Breadcrumbs
+        items={[
+          { label: "Jobs", to: "/hr/jobs" },
+          { label: <Skeleton className="inline-block h-3 w-28 !rounded-full align-middle" /> },
+          { label: "Edit" },
+        ]}
+      />
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(20rem,80%)] !rounded-xl" />
+          <Skeleton className="mt-2 h-6 w-20 !rounded-full" />
+        </div>
+        <span aria-hidden className={buttonClass("secondary", "md")}>
+          <Save className="size-4" />
+          Save draft
+        </span>
+      </div>
+      <Stepper steps={STEPS} current={0} onSelect={() => {}} reachable={() => true} />
+      <Card className="mt-6 p-6 sm:p-8">
+        <SectionTitle title="The role" />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FieldSkeleton label="Job title" width="w-56" className="sm:col-span-2" />
+          <FieldSkeleton label="Team or department" width="w-28" />
+          <FieldSkeleton label="Location" width="w-24" />
+          <FieldSkeleton label="Employment type" width="w-24" />
+          <FieldSkeleton label="Work mode" width="w-20" />
+          <FieldSkeleton label="Application deadline" width="w-36" className="sm:col-span-2" />
+          <FieldSkeleton label="Description" lines={4} className="sm:col-span-2" />
+        </div>
+      </Card>
     </div>
   );
 }

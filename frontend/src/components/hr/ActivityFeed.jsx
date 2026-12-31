@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { Link } from "react-router";
 
-import { Avatar } from "@/components/ui";
+import { Avatar, Skeleton, SkeletonCircle } from "@/components/ui";
 import { ago, APPLICATION_STATUS, dayName, groupByDay } from "@/lib/format";
 
 function Names({ people }) {
@@ -174,6 +174,34 @@ export function ActivityFeed({ events, me, empty = "Nothing has happened yet.", 
           </ul>
         </section>
       ))}
+    </div>
+  );
+}
+
+const FEED_WIDTHS = [
+  ["w-[78%]", "w-40"],
+  ["w-[64%]", "w-44"],
+  ["w-[86%]", "w-36"],
+  ["w-[58%]", "w-48"],
+  ["w-[72%]", "w-40"],
+];
+
+/** The feed before it arrives: a day heading, then a face, a sentence and its detail line for each event. */
+export function ActivityFeedSkeleton({ rows = 5 }) {
+  return (
+    <div role="status" aria-label="Loading" className="px-6 pt-1 pb-6">
+      <Skeleton className="mt-1 h-3 w-14 !rounded-full" />
+      <ul className="mt-2">
+        {FEED_WIDTHS.slice(0, rows).map(([line, meta], i) => (
+          <li key={i} className="-mx-2 flex items-start gap-3 px-2 py-2">
+            <SkeletonCircle size={36} />
+            <span className="min-w-0 flex-1 space-y-2 pt-1">
+              <Skeleton className={clsx("h-3.5 !rounded-full", line)} />
+              <Skeleton className={clsx("h-3 max-w-full !rounded-full", meta)} />
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

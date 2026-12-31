@@ -2,6 +2,8 @@ import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 
+import { Skeleton } from "@/components/ui";
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -20,7 +22,7 @@ export function TextLink({ to, children }) {
  * The top of a home page, the way the Apple Store opens: today's date, a big greeting, and on the right a
  * two-tone line saying what matters, with a few links under it.
  */
-export function Masthead({ name, lead, rest, links = [] }) {
+export function Masthead({ name, lead, rest, links = [], loading }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 xl:flex-nowrap">
       <div className="min-w-0">
@@ -29,11 +31,21 @@ export function Masthead({ name, lead, rest, links = [] }) {
           {greeting()}, {name.split(" ")[0]}.
         </h1>
       </div>
-      {lead && (
+      {(lead || loading) && (
         <div className="w-full max-w-[380px] shrink-0 xl:w-auto xl:text-right">
-          <p className="text-[22px] leading-[1.27] font-semibold tracking-[-0.022em] text-balance sm:text-[24px]">
-            {lead} {rest && <span className="text-ink-3">{rest}</span>}
-          </p>
+          {lead ? (
+            <p className="text-[22px] leading-[1.27] font-semibold tracking-[-0.022em] text-balance sm:text-[24px]">
+              {lead} {rest && <span className="text-ink-3">{rest}</span>}
+            </p>
+          ) : (
+            <div role="status" aria-label="Loading" className="text-[22px] leading-[1.27] sm:text-[24px] xl:w-[340px]">
+              {["w-[85%]", "w-3/5"].map((w) => (
+                <div key={w} className="flex h-[1.27em] items-center xl:justify-end">
+                  <Skeleton className={`h-[0.95em] !rounded-full ${w}`} />
+                </div>
+              ))}
+            </div>
+          )}
           {links.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] xl:justify-end">
               {links.map((link) => (

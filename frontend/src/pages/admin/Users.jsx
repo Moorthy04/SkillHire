@@ -13,6 +13,16 @@ import { ago, date } from "@/lib/format";
 const ROLE_LABEL = { candidate: "Candidate", hr: "Recruiter", super_admin: "Super Admin" };
 const ROLE_TONE = { candidate: "accent", hr: "violet", super_admin: "neutral" };
 
+const HEAD = ["Person", "Role", "Company", "Joined", "Last seen", ""];
+const SKELETON = [
+  { kind: "person", avatar: 36, w: ["w-28", "w-32", "w-24", "w-36"], w2: ["w-44", "w-40", "w-48", "w-36"] },
+  { kind: "pill", w: ["w-[84px]", "w-[92px]"] },
+  { kind: "text", w: ["w-24", "w-4", "w-28", "w-20"] },
+  { kind: "text", w: "w-20" },
+  { kind: "text", w: ["w-16", "w-20", "w-12"] },
+  { kind: "button", w: "w-[98px]" },
+];
+
 export default function AdminUsers() {
   useTitle("Users");
   const [role, setRole] = useState("all");
@@ -82,7 +92,7 @@ export default function AdminUsers() {
           <SearchField value={text} onChange={setText} placeholder="Search name or email" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
-          <TableSkeleton cols={5} />
+          <TableSkeleton head={HEAD} cols={SKELETON} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<UsersIcon className="size-6" />}
@@ -91,7 +101,7 @@ export default function AdminUsers() {
           />
         ) : (
           <>
-            <Table head={["Person", "Role", "Company", "Joined", "Last seen", ""]}>
+            <Table head={HEAD}>
               {rows.map((u) => (
                 <tr key={u.id} className={u.is_active ? "" : "opacity-60"}>
                   <Td>

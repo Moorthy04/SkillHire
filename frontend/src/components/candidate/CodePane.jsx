@@ -1,9 +1,9 @@
 import Editor from "@monaco-editor/react";
 import clsx from "clsx";
-import { CheckCircle2, Loader2, Play, Terminal, XCircle } from "lucide-react";
+import { CheckCircle2, Play, Terminal, XCircle } from "lucide-react";
 import { useState } from "react";
 
-import { Button, Segmented, Textarea } from "@/components/ui";
+import { Button, EditorSkeleton, Segmented, Textarea } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
 const MONACO_LANG = { python: "python", javascript: "javascript", cpp: "cpp", c: "c", java: "java" };
@@ -88,7 +88,7 @@ export function EditorPane({
         ) : (
           <span className="text-[13px] font-medium text-ink-2">{labels[language] ?? language}</span>
         )}
-        <span className="text-[12px] text-ink-3">{saving ? "Saving…" : "Saved automatically"}</span>
+        <span className={clsx("text-[12px]", saving ? "text-shimmer" : "text-ink-3")}>{saving ? "Saving" : "Saved automatically"}</span>
       </div>
       <div className="min-h-0 flex-1">
         <Editor
@@ -97,7 +97,7 @@ export function EditorPane({
           value={code}
           theme={dark ? "vs-dark" : "light"}
           onChange={(v) => onCode(v ?? "")}
-          loading={<Loader2 className="size-5 animate-spin text-ink-3" />}
+          loading={<EditorSkeleton className="size-full" lines={14} />}
           options={{
             minimap: { enabled: false },
             fontSize: 14,

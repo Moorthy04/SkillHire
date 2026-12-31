@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { Avatar, ButtonLink, Menu, PageSpinner } from "@/components/ui";
+import { Avatar, ButtonLink, Menu, ShellSkeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { HOME, useAuth } from "@/lib/auth";
 
@@ -64,10 +64,10 @@ const ROLE_LABEL = {
   super_admin: "Super Admin",
 };
 
-export function RequireAuth({ roles, children }) {
+export function RequireAuth({ roles, children, fallback = <ShellSkeleton /> }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <PageSpinner />;
+  if (loading) return fallback;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to={HOME[user.role]} replace />;
   return <>{children}</>;
@@ -240,7 +240,7 @@ export function AppLayout({ children }) {
   const location = useLocation();
   const scrolled = useScrolled();
   useEffect(() => setDrawer(false), [location.pathname]);
-  if (!user) return <PageSpinner />;
+  if (!user) return <ShellSkeleton />;
 
   return (
     <div className="min-h-dvh lg:pl-[16.5rem]">
@@ -482,7 +482,7 @@ export function PublicLayout({ children }) {
 /** Job pages sit inside the app shell for signed-in users and the marketing shell for visitors. */
 export function AdaptiveLayout() {
   const { user, loading } = useAuth();
-  if (loading) return <PageSpinner />;
+  if (loading) return <ShellSkeleton />;
   return user ? (
     <AppLayout />
   ) : (

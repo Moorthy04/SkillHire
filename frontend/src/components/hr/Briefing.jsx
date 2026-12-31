@@ -4,7 +4,7 @@ import { CalendarClock, Plus, Sparkles, UserPlus } from "lucide-react";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 
-import { Avatar, ButtonLink } from "@/components/ui";
+import { Avatar, ButtonLink, Skeleton } from "@/components/ui";
 import { dayName, spell, timeOfDay } from "@/lib/format";
 
 const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.7, delay });
@@ -104,7 +104,7 @@ function Sentence({ data }) {
  * The top of the dashboard, said rather than charted: the date, a big greeting and one sentence about the day,
  * with the parts you'd act on set as live tokens. Nothing boxed in.
  */
-export function Briefing({ name, data }) {
+export function Briefing({ name, data, loading }) {
   return (
     <section className="relative">
       <motion.p
@@ -136,6 +136,19 @@ export function Briefing({ name, data }) {
         >
           <Sentence data={data} />
         </motion.p>
+      )}
+      {!data && loading && (
+        <div
+          role="status"
+          aria-label="Loading your day"
+          className="mt-6 max-w-[30em] text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.55]"
+        >
+          {["w-full", "w-3/5"].map((w) => (
+            <div key={w} className="flex h-[1.71em] items-center">
+              <Skeleton className={clsx("h-[1.15em] !rounded-full", w)} />
+            </div>
+          ))}
+        </div>
       )}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
@@ -206,6 +219,39 @@ function Sparkline({ series }) {
       />
       <circle cx={points.at(-1)[0]} cy={points.at(-1)[1]} r={3} fill="currentColor" />
     </svg>
+  );
+}
+
+/** The numbers strip before its numbers arrive: the same cells and hairlines, a label and a figure in each. */
+export function NumbersSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="card grid grid-cols-2 overflow-hidden !rounded-[28px] sm:grid-cols-4 xl:grid-cols-[1.5fr_repeat(4,1fr)]"
+    >
+      {NUMBERS.map((n, i) => (
+        <div
+          key={n.key}
+          className={clsx(
+            "flex min-w-0 flex-col justify-between gap-4 border-hairline p-5 sm:px-6 xl:border-t-0 xl:px-7 xl:py-6",
+            CELL[i],
+          )}
+        >
+          <span className="truncate text-[14px] font-medium text-ink-2">{n.label}</span>
+          <span className="flex items-end justify-between gap-4">
+            <Skeleton className="h-8 w-12 !rounded-lg sm:h-10" />
+            {i === 0 && (
+              <span className="flex flex-col items-end gap-1">
+                <Skeleton className="h-[34px] w-28 !rounded-lg" />
+                <span className="flex h-[18px] items-center">
+                  <Skeleton className="h-2.5 w-16 !rounded-full" />
+                </span>
+              </span>
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 

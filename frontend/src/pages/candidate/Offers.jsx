@@ -16,10 +16,7 @@ export default function CandidateOffers() {
     <div>
       <PageHeader title="Offers" />
       {query.isPending ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 rounded-card" />
-          <Skeleton className="h-24 rounded-card" />
-        </div>
+        <OffersSkeleton />
       ) : offers.length ? (
         <div className="space-y-3">
           {offers.map((offer) => {
@@ -62,6 +59,36 @@ export default function CandidateOffers() {
           />
         </Card>
       )}
+    </div>
+  );
+}
+
+/** Offer rows in outline: logo, role, the money-and-dates line, the status badge with its reply-by and the chevron. */
+function OffersSkeleton() {
+  const rows = [
+    ["w-2/5", "w-3/4", "w-[132px]", true],
+    ["w-1/3", "w-2/3", "w-20", false],
+  ];
+  return (
+    <div role="status" aria-label="Loading" className="space-y-3">
+      {rows.map(([title, meta, badge, reply], i) => (
+        <div key={i} className="card flex items-center gap-4 p-5">
+          <Skeleton className="size-12 shrink-0 !rounded-[22%]" />
+          <div className="min-w-0 flex-1">
+            <div className="flex h-5 items-center">
+              <Skeleton className={`h-3.5 ${title} !rounded-full`} />
+            </div>
+            <div className="flex h-[18px] items-center">
+              <Skeleton className={`h-3 ${meta} !rounded-full`} />
+            </div>
+          </div>
+          <div className="hidden flex-col items-end sm:flex">
+            <Skeleton className={`h-6 ${badge} !rounded-full`} />
+            {reply && <Skeleton className="mt-1.5 h-2.5 w-24 !rounded-full" />}
+          </div>
+          <Skeleton className="size-5 shrink-0 !rounded-md" />
+        </div>
+      ))}
     </div>
   );
 }

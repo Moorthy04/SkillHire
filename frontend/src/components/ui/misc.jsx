@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Check, FileText, Inbox, Loader2, UploadCloud, X } from "lucide-react";
+import { Check, FileText, Inbox, UploadCloud, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -177,20 +177,8 @@ export function OrgLogo({ name, src, size = 44, className }) {
   );
 }
 
-export function Spinner({ className }) {
-  return <Loader2 className={clsx("size-5 animate-spin text-ink-3", className)} />;
-}
-
-export function PageSpinner() {
-  return (
-    <div className="grid min-h-[50vh] place-items-center">
-      <Spinner className="size-6" />
-    </div>
-  );
-}
-
-export function Skeleton({ className }) {
-  return <div className={clsx("skeleton", className)} />;
+export function Skeleton({ className, style }) {
+  return <div aria-hidden className={clsx("skeleton", className)} style={style} />;
 }
 
 export function EmptyState({ icon, title, body, action, className }) {

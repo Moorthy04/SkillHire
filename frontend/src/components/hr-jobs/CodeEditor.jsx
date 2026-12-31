@@ -1,5 +1,5 @@
 import Editor from "@monaco-editor/react";
-import { Spinner } from "@/components/ui";
+import { EditorSkeleton } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
 const MONACO_LANGUAGE = {
@@ -20,7 +20,7 @@ export function CodeEditor({ language, value, onChange, height = 260, readOnly }
         value={value}
         theme={dark ? "vs-dark" : "light"}
         onChange={(v) => onChange?.(v ?? "")}
-        loading={<Spinner />}
+        loading={<EditorSkeleton className="size-full" lines={Math.max(4, Math.floor((height - 24) / 21))} />}
         options={{
           readOnly,
           minimap: { enabled: false },

@@ -54,6 +54,14 @@
     from { background-position: -200% 0; }
     to { background-position: 200% 0; }
   }
+  @keyframes sheen {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes text-sheen {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+  }
 }
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -71,6 +79,8 @@
   --field: #8e8e93;
   --fill: rgb(118 118 128 / 0.08);
   --fill-2: rgb(118 118 128 / 0.14);
+  --skeleton: rgb(118 118 128 / 0.1);
+  --skeleton-sheen: rgb(255 255 255 / 0.7);
   --accent: #0071e3;
   --accent-hover: #0077ed;
   --accent-soft: rgb(0 113 227 / 0.1);
@@ -117,6 +127,8 @@
   --field: #6e6e73;
   --fill: rgb(118 118 128 / 0.2);
   --fill-2: rgb(118 118 128 / 0.32);
+  --skeleton: rgb(118 118 128 / 0.16);
+  --skeleton-sheen: rgb(255 255 255 / 0.07);
   --accent: #2997ff;
   --accent-hover: #47a6ff;
   --accent-soft: rgb(41 151 255 / 0.16);
@@ -287,10 +299,45 @@
   .focus-ring {
     @apply focus-visible:shadow-[var(--shadow-focus)];
   }
+  /* A placeholder in the shape of what's coming, with a soft band of light passing over it. */
   .skeleton {
-    background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 37%, var(--fill) 63%);
-    background-size: 400% 100%;
-    @apply animate-shimmer rounded-lg;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--skeleton);
+    @apply rounded-lg;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, var(--skeleton-sheen) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: sheen 1.8s var(--ease-apple) infinite;
+  }
+  /* A button at work: it keeps its label and a sheen sweeps across it, the same light as the skeletons. */
+  .btn-pending {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    cursor: progress;
+  }
+  .btn-pending::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 15%, color-mix(in oklab, currentColor 28%, transparent) 50%, transparent 85%);
+    transform: translateX(-100%);
+    animation: sheen 1.3s var(--ease-apple) infinite;
+  }
+  /* Words that are still happening, such as "Saving": the same sweep, through the letters. */
+  .text-shimmer {
+    background: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%);
+    background-size: 300% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: text-sheen 1.8s linear infinite;
   }
   .scrollbar-thin {
     scrollbar-width: thin;
@@ -318,4 +365,7 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  /* No moving light: placeholders stay still and say "loading" with their shape alone. */
+  .skeleton::after, .btn-pending::after { display: none; }
+  .text-shimmer { animation: none; color: var(--ink-2); background: none; }
 }

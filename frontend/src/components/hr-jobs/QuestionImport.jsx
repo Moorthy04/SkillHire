@@ -375,10 +375,36 @@ export function BankModal({ open, onClose, roundId, onAdded }) {
 
           <div className="min-w-0">
             {tab === "mine" && mine.isPending ? (
-              <div className="space-y-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-16 !rounded-2xl" />
-                ))}
+              <div role="status" aria-label="Loading">
+                <div className="mb-2 flex h-5 items-center justify-between px-1">
+                  <Skeleton className="h-3 w-20 !rounded-full" />
+                  <Skeleton className="h-3 w-16 !rounded-full" />
+                </div>
+                <ul className="space-y-1 pr-1">
+                  {[
+                    ["w-[90%]", "w-3/5", "w-36"],
+                    ["w-4/5", null, "w-28"],
+                    ["w-full", "w-2/5", "w-40"],
+                    ["w-3/4", null, "w-32"],
+                  ].map(([first, second, meta], i) => (
+                    <li key={i} className="flex items-start gap-3 rounded-2xl p-3">
+                      <span className="mt-0.5 size-[22px] shrink-0 rounded-[7px] border-[1.5px] border-field/70 bg-surface" />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex h-[21px] items-center">
+                          <Skeleton className={clsx("h-3.5 !rounded-full", first)} />
+                        </span>
+                        {second && (
+                          <span className="flex h-[21px] items-center">
+                            <Skeleton className={clsx("h-3.5 !rounded-full", second)} />
+                          </span>
+                        )}
+                        <span className="mt-1 flex h-5 items-center">
+                          <Skeleton className={clsx("h-3 !rounded-full", meta)} />
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : rows.length === 0 ? (
               <div className="rounded-2xl bg-fill/50 px-6 py-12 text-center text-[14px] text-ink-2">

@@ -4,10 +4,12 @@ import { Check, ChevronDown, MapPin, Search, SearchX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { JobCard, JobCardSkeleton, useTitle } from "@/components/domain";
+import { JobCardOutline } from "@/components/candidate/outlines";
+import { JobCard, useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
-import { Button, EmptyState, Menu } from "@/components/ui";
+import { Button, EmptyState, Menu, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { EMPLOYMENT, plural, WORK_MODE } from "@/lib/format";
 
 const ORDERING = [
@@ -47,6 +49,8 @@ function ClearButton({ onClick, label }) {
 
 export default function PublicJobs() {
   useTitle("Find jobs");
+  const { user } = useAuth();
+  const candidate = user?.role === "candidate";
   const [params, setParams] = useSearchParams();
   const search = params.get("search") ?? "";
   const location = params.get("location") ?? "";
@@ -151,7 +155,13 @@ export default function PublicJobs() {
 
       <div className="mt-10 mb-4 flex items-center justify-between gap-3">
         <span className="text-[15px] font-medium text-ink-2" aria-live="polite">
-          {query.isPending ? "\u00a0" : plural(count, "open role")}
+          {query.isPending ? (
+            <span className="flex h-[22px] items-center">
+              <Skeleton className="h-3.5 w-24 !rounded-full" />
+            </span>
+          ) : (
+            plural(count, "open role")
+          )}
         </span>
         <Menu
           trigger={(p) => (
@@ -173,9 +183,9 @@ export default function PublicJobs() {
       </div>
 
       {query.isPending ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div role="status" aria-label="Loading" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <JobCardSkeleton key={i} />
+            <JobCardOutline key={i} index={i} bookmark={candidate} />
           ))}
         </div>
       ) : jobs.length === 0 ? (

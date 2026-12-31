@@ -1,10 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import clsx from "clsx";
 import { AlertTriangle, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { StatusBadge, useTitle } from "@/components/domain";
-import { Avatar, Button, Card, EmptyState, FilterSelect, PageHeader, SearchField, Skeleton } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, FilterSelect, PageHeader, SearchField, Skeleton, SkeletonCircle } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { ago, APPLICATION_STATUS } from "@/lib/format";
 
@@ -81,11 +82,7 @@ export default function HrCandidates() {
 
       <Card className="overflow-hidden">
         {list.isPending ? (
-          <div className="space-y-3 p-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-12" />
-            ))}
-          </div>
+          <CandidatesSkeleton />
         ) : !list.data?.results.length ? (
           <EmptyState
             icon={<Users className="size-6" />}
@@ -110,15 +107,7 @@ export default function HrCandidates() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left">
-              <thead>
-                <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
-                  <th className="px-6 py-3 font-medium">Candidate</th>
-                  <th className="px-3 py-3 font-medium">Stage</th>
-                  <th className="px-3 py-3 font-medium">Latest score</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-6 py-3 text-right font-medium">Applied</th>
-                </tr>
-              </thead>
+              <Head />
               <tbody className="divide-y divide-hairline">
                 {list.data.results.map((a) => {
                   const scored = [...a.progress].reverse().find((p) => p.percentage !== null);
@@ -195,5 +184,67 @@ export default function HrCandidates() {
         )}
       </Card>
     </>
+  );
+}
+
+function Head() {
+  return (
+    <thead>
+      <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
+        <th className="px-6 py-3 font-medium">Candidate</th>
+        <th className="px-3 py-3 font-medium">Stage</th>
+        <th className="px-3 py-3 font-medium">Latest score</th>
+        <th className="px-3 py-3 font-medium">Status</th>
+        <th className="px-6 py-3 text-right font-medium">Applied</th>
+      </tr>
+    </thead>
+  );
+}
+
+/* Name, headline, stage, score and applied widths per placeholder row, so they read like different people. */
+const ROWS = [
+  ["w-28", "w-44", "w-24", "w-24", "w-16"],
+  ["w-24", "w-52", "w-4", "w-4", "w-12"],
+  ["w-32", "w-36", "w-28", "w-28", "w-16"],
+  ["w-20", "w-48", "w-24", "w-4", "w-14"],
+  ["w-28", "w-40", "w-4", "w-24", "w-16"],
+  ["w-24", "w-44", "w-28", "w-4", "w-12"],
+];
+
+/** The candidates table with its real headings, and placeholder rows in the same cells as real ones. */
+function CandidatesSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="overflow-x-auto">
+      <table className="w-full min-w-[760px] text-left">
+        <Head />
+        <tbody className="divide-y divide-hairline">
+          {ROWS.map(([name, line, stage, score, when], i) => (
+            <tr key={i}>
+              <td className="px-6 py-3.5">
+                <div className="flex items-center gap-3">
+                  <SkeletonCircle size={38} />
+                  <div className="min-w-0 space-y-2">
+                    <Skeleton className={clsx("h-3.5 !rounded-full", name)} />
+                    <Skeleton className={clsx("h-3 !rounded-full", line)} />
+                  </div>
+                </div>
+              </td>
+              <td className="px-3 py-3.5">
+                <Skeleton className={clsx("h-3 !rounded-full", stage)} />
+              </td>
+              <td className="px-3 py-3.5">
+                <Skeleton className={clsx("h-3 !rounded-full", score)} />
+              </td>
+              <td className="px-3 py-3.5">
+                <Skeleton className="h-6 w-[84px] !rounded-full" />
+              </td>
+              <td className="px-6 py-3.5">
+                <Skeleton className={clsx("ml-auto h-3 !rounded-full", when)} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -5,10 +5,10 @@ import { motion } from "motion/react";
 import { Link } from "react-router";
 
 import { ACTIVE, isAssessment } from "@/components/candidate/shared";
+import { ApplicationCardOutline, JobCardOutline } from "@/components/candidate/outlines";
 import { Tracker, trackSteps } from "@/components/candidate/Tracker";
 import {
   JobCard,
-  JobCardSkeleton,
   ROUND_GLYPH,
   ROUND_ICON,
   RoundIcon,
@@ -127,6 +127,7 @@ export default function CandidateHome() {
       <Masthead
         name={user.first_name}
         {...summary}
+        loading={loading}
         links={[
           { to: "/jobs", label: "Find jobs" },
           { to: "/profile", label: completion < 100 ? `Finish your profile · ${completion}%` : "Your profile" },
@@ -134,7 +135,7 @@ export default function CandidateHome() {
       />
 
       {loading ? (
-        <Skeleton className="h-[300px] !rounded-sheet" />
+        <HeroOutline />
       ) : (
         todo > 0 && (
           <section className="space-y-3" aria-label="Up next">
@@ -160,10 +161,10 @@ export default function CandidateHome() {
         />
         <div className="mt-6 space-y-4">
           {loading ? (
-            <>
-              <Skeleton className="h-[188px] !rounded-card" />
-              <Skeleton className="h-[188px] !rounded-card" />
-            </>
+            <div role="status" aria-label="Loading" className="space-y-4">
+              <ApplicationCardOutline index={0} />
+              <ApplicationCardOutline index={1} />
+            </div>
           ) : loaded.length ? (
             loaded.map((a, i) => <ApplicationCard key={a.id} application={a} index={i} />)
           ) : (
@@ -183,9 +184,9 @@ export default function CandidateHome() {
           action={<TextLink to="/jobs">Browse all</TextLink>}
         >
           {jobs.isPending
-            ? [0, 1, 2].map((i) => (
-                <div key={i} className="w-[300px] shrink-0 sm:w-[340px]">
-                  <JobCardSkeleton />
+            ? [0, 1, 2, 3].map((i) => (
+                <div key={i} role="status" aria-label="Loading" className="flex w-[300px] shrink-0 sm:w-[340px]">
+                  <JobCardOutline index={i} className="w-full" />
                 </div>
               ))
             : openRoles.map((job) => (
@@ -228,6 +229,31 @@ function HeroGlyph({ gradient, children }) {
 
 const DETAILS =
   "flex h-11 items-center gap-1 rounded-full px-4 text-[15px] font-medium opacity-80 transition-[opacity,background-color] hover:bg-white/40 hover:opacity-100 dark:hover:bg-white/10";
+
+/** The up-next hero on its way: eyebrow, the big title, two lines under it, the buttons and the glossy glyph. */
+function HeroOutline() {
+  return (
+    <div role="status" aria-label="Loading" className="card relative isolate overflow-hidden !rounded-sheet p-7 sm:p-10">
+      <Skeleton className="absolute top-1/2 right-[7%] size-40 -translate-y-1/2 rotate-[-8deg] !rounded-[44px] max-md:hidden" />
+      <div className="flex h-[18px] items-center">
+        <Skeleton className="h-3 w-36 !rounded-full" />
+      </div>
+      <div className="mt-2 flex h-[1.05em] items-center text-[clamp(2rem,4.5vw,3rem)]">
+        <Skeleton className="h-[0.78em] w-[min(26rem,80%)] !rounded-full" />
+      </div>
+      <div className="mt-2 flex h-[25px] items-center">
+        <Skeleton className="h-4 w-[min(18rem,75%)] !rounded-full" />
+      </div>
+      <div className="mt-1 flex h-[22px] items-center">
+        <Skeleton className="h-3.5 w-[min(14rem,60%)] !rounded-full" />
+      </div>
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <Skeleton className="h-12 w-36 !rounded-full" />
+        <Skeleton className="h-11 w-24 !rounded-full" />
+      </div>
+    </div>
+  );
+}
 
 /** The one thing to do next, as a big colour card. */
 function NextHero({ step }) {

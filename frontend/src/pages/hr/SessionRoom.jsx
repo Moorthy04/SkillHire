@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { ArrowLeft, Eye, Info, Loader2, LogOut, Mail, UserX, VideoOff } from "lucide-react";
+import { ArrowLeft, Eye, Info, LogOut, Mail, UserX, VideoOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -12,10 +12,11 @@ import {
   Button,
   EmptyState,
   Input,
-  PageSpinner,
   Segmented,
   Textarea,
   useConfirm,
+  Skeleton,
+  buttonClass,
 } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -85,10 +86,7 @@ function VideoStage({ room, onLeave }) {
       {state !== "ready" && (
         <div className="absolute inset-0 grid place-items-center text-center text-white/80">
           {state === "loading" ? (
-            <div className="flex flex-col items-center gap-3">
-              <Loader2 className="size-6 animate-spin" />
-              Connecting to the call…
-            </div>
+            <Connecting />
           ) : (
             <div className="flex max-w-xs flex-col items-center gap-3">
               <VideoOff className="size-8" />
@@ -242,7 +240,7 @@ export default function HrSessionRoom() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (isPending) return <PageSpinner />;
+  if (isPending) return <SessionRoomSkeleton />;
   if (error || !room) {
     return (
       <div className="grid min-h-dvh place-items-center">
@@ -408,6 +406,82 @@ export default function HrSessionRoom() {
           >
             Candidate didn't show up
           </Button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+/*
+ * The call's stage is always dark, whatever the app's appearance, so its placeholder carries its own light-on-dark
+ * skeleton and shimmer colours.
+ */
+const ON_DARK = {
+  "--skeleton": "rgb(255 255 255 / 0.08)",
+  "--skeleton-sheen": "rgb(255 255 255 / 0.1)",
+  "--ink": "rgb(255 255 255 / 0.95)",
+  "--ink-2": "rgb(255 255 255 / 0.7)",
+  "--ink-3": "rgb(255 255 255 / 0.4)",
+};
+
+/** The call warming up: where the other person's tile will be, and a quiet line saying what's happening. */
+function Connecting() {
+  return (
+    <div role="status" className="flex flex-col items-center gap-5" style={ON_DARK}>
+      <Skeleton className="size-24 !rounded-full" />
+      <Skeleton className="h-3.5 w-32 !rounded-full" />
+      <span className="text-shimmer text-[15px] font-medium">Connecting to the call</span>
+    </div>
+  );
+}
+
+/** The room before it arrives: the real Leave button and panel switch, the call connecting, and the candidate shimmering. */
+function SessionRoomSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="flex h-dvh flex-col bg-canvas lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col p-3 lg:p-4 lg:pr-2">
+        <div className="mb-3 flex items-center gap-3 px-1">
+          <Skeleton className="size-9 shrink-0 !rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-56 max-w-full !rounded-full" />
+            <Skeleton className="h-3 w-40 max-w-full !rounded-full" />
+          </div>
+          <span aria-hidden className={buttonClass("secondary", "sm")}>
+            <LogOut className="size-4" />
+            Leave
+          </span>
+        </div>
+        <div className="relative min-h-[320px] flex-1 overflow-hidden rounded-[24px] bg-[#111]">
+          <div className="absolute inset-0 grid place-items-center">
+            <Connecting />
+          </div>
+        </div>
+      </div>
+      <aside className="flex max-h-[55vh] w-full flex-col border-t border-hairline bg-surface lg:max-h-none lg:w-[400px] lg:border-t-0 lg:border-l">
+        <div className="border-b border-hairline p-5">
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-11 shrink-0 !rounded-full" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-36 !rounded-full" />
+              <Skeleton className="h-3 w-48 max-w-full !rounded-full" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <Segmented
+              value="task"
+              onChange={() => {}}
+              className="w-full [&>button]:flex-1 [&>button]:justify-center"
+              options={[
+                { value: "task", label: <Skeleton className="h-3 w-10 !rounded-full" /> },
+                { value: "score", label: "Scorecard" },
+              ]}
+            />
+          </div>
+        </div>
+        <div className="space-y-4 p-5">
+          <Skeleton className="h-4 w-16 !rounded-full" />
+          <Skeleton className="h-28 !rounded-2xl" />
+          <Skeleton className="h-10 w-full !rounded-full" />
         </div>
       </aside>
     </div>

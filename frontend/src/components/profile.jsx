@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useId, useRef } from "react";
 import { toast } from "sonner";
 
-import { Avatar, Button, Modal } from "@/components/ui";
+import { Avatar, Button, Modal, Skeleton } from "@/components/ui";
 import { api, ApiError, errorMessage, toFormData } from "@/lib/api";
 
 /* The building blocks both profile pages share: candidates' and recruiters'. */
@@ -79,8 +79,8 @@ export function AvatarPicker({ person, size = 80, onSaved }) {
     <div className="relative shrink-0">
       <Avatar name={person.full_name} src={person.avatar} size={size} />
       {upload.isPending && (
-        <span className="absolute inset-0 grid place-items-center rounded-full bg-black/40 text-white">
-          <Loader2 className="size-5 animate-spin" />
+        <span role="status" aria-label="Uploading photo" className="absolute inset-0 overflow-hidden rounded-full">
+          <Skeleton className="size-full !rounded-none !bg-black/30" />
         </span>
       )}
       <button

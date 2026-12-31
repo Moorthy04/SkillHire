@@ -16,6 +16,7 @@ import {
   PageHeader,
   SearchField,
   Skeleton,
+  SkeletonCircle,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
@@ -56,7 +57,7 @@ export default function HrJobs() {
         }
       />
       {jobs.isPending ? (
-        <Skeleton className="h-[360px] !rounded-card" />
+        <JobsSkeleton />
       ) : all.length === 0 ? (
         <Card>
           <EmptyState
@@ -264,5 +265,57 @@ function JobRow({ job }) {
         <ChevronRight className="ml-1 size-4 text-ink-3 transition-transform group-hover:translate-x-0.5 max-sm:hidden" />
       </div>
     </div>
+  );
+}
+
+/** The Live list before it arrives: the group heading, then rows with the same lanes as a real job row. */
+function JobsSkeleton() {
+  const rows = [
+    ["w-56", "w-72", "w-24"],
+    ["w-44", "w-64", "w-20"],
+    ["w-60", "w-80", "w-28"],
+    ["w-48", "w-60", "w-24"],
+  ];
+  return (
+    <section role="status" aria-label="Loading">
+      <h2 className="mb-3 flex items-baseline gap-2 px-1 text-title-3">
+        Live
+        <Skeleton className="h-3.5 w-3 self-center !rounded-full" />
+      </h2>
+      <Card className="overflow-hidden">
+        <ul className="divide-y divide-hairline">
+          {rows.map(([title, meta, stage], i) => (
+            <li key={i} className="flex items-center gap-3 py-4 pr-3 pl-5 sm:gap-5 sm:px-6">
+              <div className="min-w-0 flex-1 py-[3px]">
+                <Skeleton className={clsx("h-4 max-w-full !rounded-full", title)} />
+                <Skeleton className={clsx("mt-[9px] h-3 max-w-full !rounded-full", meta)} />
+              </div>
+              <div className="hidden w-52 shrink-0 md:block">
+                <div className="flex items-center gap-1">
+                  {[0, 1, 2].map((r) => (
+                    <Skeleton key={r} className="h-[5px] flex-1 !rounded-full" />
+                  ))}
+                </div>
+                <div className="mt-1.5 flex h-[18px] items-center gap-1.5">
+                  <Skeleton className="size-[18px] !rounded-md" />
+                  <Skeleton className={clsx("h-3 !rounded-full", stage)} />
+                </div>
+              </div>
+              <div className="flex w-16 shrink-0 flex-col items-end sm:w-20">
+                <Skeleton className="h-5 w-6 !rounded-md" />
+                <Skeleton className="mt-1.5 h-2.5 w-14 !rounded-full" />
+              </div>
+              <div className="hidden w-36 shrink-0 xl:block">
+                <Skeleton className="h-3 w-20 !rounded-full" />
+              </div>
+              <div className="flex shrink-0 items-center">
+                <SkeletonCircle size={32} className="opacity-60" />
+                <ChevronRight className="ml-1 size-4 text-ink-3 opacity-50 max-sm:hidden" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </section>
   );
 }

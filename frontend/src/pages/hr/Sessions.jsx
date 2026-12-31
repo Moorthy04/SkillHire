@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { RoundIcon, useTitle } from "@/components/domain";
-import { Avatar, Badge, ButtonLink, Card, EmptyState, PageHeader, Segmented, Skeleton, Switch } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, Card, EmptyState, PageHeader, Segmented, Skeleton, SkeletonCircle, Switch } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 
 const STATUS = {
@@ -74,11 +74,7 @@ export default function HrSessions() {
       </div>
 
       {isPending ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 rounded-card" />
-          ))}
-        </div>
+        <SessionsSkeleton />
       ) : !groups.length ? (
         <Card>
           <EmptyState
@@ -168,5 +164,50 @@ export default function HrSessions() {
         </div>
       )}
     </>
+  );
+}
+
+/* Two days: two sessions on the first, one on the second. Widths are name, round · job, interviewer. */
+const DAYS = [
+  ["w-20", [["w-24", "w-56", "w-20"], ["w-20", "w-60", "w-24"]]],
+  ["w-36", [["w-28", "w-52", "w-20"]]],
+];
+
+/** Day headings over cards of session rows, laid out in the same lanes as the real ones. */
+function SessionsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="space-y-8">
+      {DAYS.map(([day, rows], d) => (
+        <section key={d}>
+          <div className="mb-3 flex h-[19.5px] items-center">
+            <Skeleton className={clsx("h-3 !rounded-full", day)} />
+          </div>
+          <Card className="divide-y divide-hairline overflow-hidden">
+            {rows.map(([name, line, who], i) => (
+              <div key={i} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                <div className="w-20 shrink-0 space-y-2 py-0.5">
+                  <Skeleton className="h-4 w-12 !rounded-full" />
+                  <Skeleton className="h-2.5 w-14 !rounded-full" />
+                </div>
+                <Skeleton className="size-9 shrink-0 !rounded-[28%]" />
+                <div className="flex min-w-[200px] flex-1 items-center gap-3">
+                  <SkeletonCircle size={36} />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className={clsx("h-3.5 max-w-full !rounded-full", name)} />
+                    <Skeleton className={clsx("h-3 max-w-full !rounded-full", line)} />
+                  </div>
+                </div>
+                <span className="w-36">
+                  <Skeleton className={clsx("h-3 !rounded-full", who)} />
+                </span>
+                <div className="flex w-40 justify-end">
+                  <Skeleton className="h-8 w-[104px] !rounded-full" />
+                </div>
+              </div>
+            ))}
+          </Card>
+        </section>
+      ))}
+    </div>
   );
 }

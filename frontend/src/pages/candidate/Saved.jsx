@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bookmark } from "lucide-react";
 
-import { JobCard, JobCardSkeleton, useTitle } from "@/components/domain";
+import { JobCardOutline } from "@/components/candidate/outlines";
+import { JobCard, useTitle } from "@/components/domain";
 import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -16,9 +17,9 @@ export default function CandidateSaved() {
     <div>
       <PageHeader title="Saved jobs" />
       {query.isPending ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div role="status" aria-label="Loading" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <JobCardSkeleton key={i} />
+            <JobCardOutline key={i} index={i} />
           ))}
         </div>
       ) : jobs.length ? (

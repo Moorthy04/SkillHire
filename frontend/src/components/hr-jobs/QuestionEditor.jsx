@@ -14,7 +14,7 @@ import {
   Modal,
   Segmented,
   Select,
-  Spinner,
+  Skeleton,
   Textarea,
 } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
@@ -371,7 +371,11 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
             <div>
               <div className="mb-2 text-headline">Allowed languages</div>
               {languages.isPending ? (
-                <Spinner />
+                <div role="status" aria-label="Loading languages" className="flex flex-wrap gap-2">
+                  {["w-24", "w-28", "w-16", "w-12", "w-[72px]"].map((w) => (
+                    <Skeleton key={w} className={clsx("h-9 !rounded-full", w)} />
+                  ))}
+                </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {langOptions.map((lang) => {

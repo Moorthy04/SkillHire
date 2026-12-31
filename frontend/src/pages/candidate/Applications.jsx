@@ -30,18 +30,14 @@ export default function CandidateApplications() {
             value={tab}
             onChange={setTab}
             options={[
-              { value: "active", label: "Active", count: active.length },
-              { value: "closed", label: "Closed", count: closed.length },
+              { value: "active", label: "Active", count: query.isPending ? undefined : active.length },
+              { value: "closed", label: "Closed", count: query.isPending ? undefined : closed.length },
             ]}
           />
         }
       />
       {query.isPending ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-28 rounded-card" />
-          ))}
-        </div>
+        <ApplicationsSkeleton />
       ) : list.length === 0 ? (
         <Card>
           <EmptyState
@@ -87,6 +83,49 @@ export default function CandidateApplications() {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Application rows in outline: logo, title, company line, status badge, the four-stage rail and the chevron. */
+function ApplicationsSkeleton() {
+  const rows = [
+    ["w-1/2", "w-2/3", "w-20", "w-32"],
+    ["w-2/5", "w-3/5", "w-24", null],
+    ["w-3/5", "w-1/2", "w-20", "w-28"],
+  ];
+  return (
+    <div role="status" aria-label="Loading" className="space-y-3">
+      {rows.map(([title, meta, badge, round], i) => (
+        <div key={i} className="card grid gap-5 p-5 sm:grid-cols-[1fr_240px_auto] sm:items-center">
+          <div className="flex min-w-0 items-center gap-4">
+            <Skeleton className="size-12 shrink-0 !rounded-[22%]" />
+            <div className="min-w-0 flex-1">
+              <div className="flex h-5 items-center">
+                <Skeleton className={`h-3.5 ${title} !rounded-full`} />
+              </div>
+              <div className="flex h-[18px] items-center">
+                <Skeleton className={`h-3 ${meta} !rounded-full`} />
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <Skeleton className={`h-6 ${badge} !rounded-full`} />
+                {round && <Skeleton className={`h-3 ${round} !rounded-full`} />}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {[0, 1, 2, 3].map((s) => (
+              <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="h-1 rounded-full bg-fill-2" />
+                <span className="flex h-[15px] items-center">
+                  <Skeleton className="h-2 w-10 !rounded-full" />
+                </span>
+              </div>
+            ))}
+          </div>
+          <Skeleton className="hidden size-5 !rounded-md sm:block" />
+        </div>
+      ))}
     </div>
   );
 }

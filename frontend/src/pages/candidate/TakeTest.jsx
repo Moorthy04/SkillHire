@@ -9,13 +9,13 @@ import {
   Check,
   CheckCircle2,
   ClipboardX,
+  Cloud,
   CloudCheck,
   Eraser,
   Expand,
   Eye,
   Flag,
   LayoutGrid,
-  Loader2,
   Mic,
   MonitorX,
   ShieldCheck,
@@ -40,7 +40,7 @@ import { isAssessment } from "@/components/candidate/shared";
 import { RoundIcon, useTitle } from "@/components/domain";
 import { FocusHeader } from "@/components/layout/FocusHeader";
 import { LogoMark } from "@/components/layout/Logo";
-import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, PageSpinner } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Skeleton } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { ROUND_TYPE } from "@/lib/format";
 
@@ -402,9 +402,9 @@ function SaveState({ saving, error }) {
       </span>
     );
   return (
-    <span className="flex items-center gap-1.5 text-[13px] text-ink-3">
-      {saving ? <Loader2 className="size-3.5 animate-spin" /> : <CloudCheck className="size-3.5" />}
-      {saving ? "Saving…" : "Saved"}
+    <span className="flex items-center gap-1.5 text-[13px] text-ink-3" aria-live="polite">
+      {saving ? <Cloud className="size-3.5" /> : <CloudCheck className="size-3.5" />}
+      <span className={clsx("min-w-[3.4em]", saving && "text-shimmer")}>{saving ? "Saving" : "Saved"}</span>
     </span>
   );
 }
@@ -1223,7 +1223,7 @@ export default function CandidateTakeTest() {
     [stream, qc],
   );
 
-  if (query.isPending) return <PageSpinner />;
+  if (query.isPending) return <PreCheckSkeleton />;
   if (!query.data || !round || !isAssessment(round)) {
     return (
       <div className="grid min-h-dvh place-items-center">
@@ -1253,5 +1253,94 @@ export default function CandidateTakeTest() {
         setAttempt(a);
       }}
     />
+  );
+}
+
+/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
+function Line({ box, bar, className }) {
+  return (
+    <div className={clsx("flex items-center", box)}>
+      <Skeleton className={clsx("max-w-full !rounded-full", bar, className)} />
+    </div>
+  );
+}
+
+/**
+ * The pre-test check before the round loads, in the page's own wrappers. The rules card's heading, the rule every
+ * test has and the consent line are real; the round, its proctoring rules and the device checks shimmer.
+ */
+function PreCheckSkeleton() {
+  return (
+    <div role="status" aria-label="Loading" className="min-h-dvh bg-canvas">
+      <FocusHeader icon={<ShieldCheck className="text-success" />} label="Secure assessment" />
+      <div className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1fr_380px]">
+        <div>
+          <div className="flex items-center gap-4">
+            <Skeleton className="size-14 shrink-0 !rounded-[28%]" />
+            <div className="min-w-0 flex-1">
+              <Line box="h-[21px]" bar="h-2.5" className="w-48" />
+              <Line
+                box="h-[clamp(1.925rem,3.3vw,2.75rem)]"
+                bar="h-[clamp(1.25rem,2.15vw,1.8rem)] !rounded-xl"
+                className="w-[min(18rem,100%)]"
+              />
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Skeleton className="h-6 w-[6.5rem] !rounded-full" />
+            <Skeleton className="h-6 w-[6.75rem] !rounded-full" />
+          </div>
+          <Card className="mt-6 p-6">
+            <h2 className="text-headline flex items-center gap-2">
+              <ShieldCheck className="size-4 text-accent" />
+              Test rules
+            </h2>
+            <ul className="mt-4 space-y-3.5">
+              {["w-4/5", "w-3/5", "w-2/3", "w-3/4"].map((w) => (
+                <li key={w} className="flex items-start gap-3.5">
+                  <Skeleton className="size-8 shrink-0 !rounded-[10px]" />
+                  <div className="min-w-0 flex-1 pt-1">
+                    <Line box="h-[21px]" bar="h-2.5" className={w} />
+                  </div>
+                </li>
+              ))}
+              <li className="flex items-start gap-3.5 text-[14.5px] text-ink-2">
+                <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-fill text-ink-2 [&_svg]:size-4">
+                  <Timer />
+                </span>
+                <span className="pt-1">
+                  The timer can't be paused. Your answers are submitted automatically when time is up.
+                </span>
+              </li>
+            </ul>
+          </Card>
+        </div>
+
+        <aside className="space-y-4">
+          <Skeleton className="aspect-[4/3] !rounded-card" />
+          <Card className="divide-y divide-hairline px-5 py-2">
+            {["w-16", "w-24", "w-20"].map((w) => (
+              <div key={w} className="flex items-start gap-3 py-3">
+                <Skeleton className="mt-0.5 size-9 shrink-0 !rounded-xl" />
+                <div className="min-w-0 flex-1">
+                  <Line box="h-[22px]" bar="h-[11px]" className={w} />
+                  <Line box="h-[19px]" bar="h-[9px]" className="w-[min(13rem,100%)]" />
+                </div>
+              </div>
+            ))}
+          </Card>
+          <Card className="p-5">
+            <Checkbox
+              className="pointer-events-none"
+              checked={false}
+              onChange={() => {}}
+              label="I agree to the test rules"
+              description="I'll work alone, and I understand that the activity above is recorded and shared with the hiring team."
+            />
+            <Skeleton className="mt-5 h-12 !rounded-full" />
+          </Card>
+        </aside>
+      </div>
+    </div>
   );
 }

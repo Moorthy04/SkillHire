@@ -2,31 +2,40 @@ import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet } from "react-router";
 
 import { AdaptiveLayout, AppLayout, PublicLayout, RequireAuth } from "@/components/layout/Layouts";
-import { PageSpinner } from "@/components/ui";
+import { AuthSkeleton, PageSkeleton, ShellSkeleton } from "@/components/ui";
 
-function page(loader) {
+/* Full-window pages (tests, live rooms) have no shell, so their placeholder brings its own margins. */
+const BARE = <PageSkeleton className="mx-auto max-w-[1240px] px-5 py-8 sm:px-8" />;
+
+function page(loader, fallback = <PageSkeleton />) {
   const Component = lazy(loader);
   return (
-    <Suspense fallback={<PageSpinner />}>
+    <Suspense fallback={fallback}>
       <Component />
     </Suspense>
   );
 }
 
-function guarded(roles, element) {
-  return <RequireAuth roles={roles}>{element}</RequireAuth>;
+const auth = (loader) => page(loader, <AuthSkeleton />);
+
+function guarded(roles, element, fallback) {
+  return (
+    <RequireAuth roles={roles} fallback={fallback}>
+      {element}
+    </RequireAuth>
+  );
 }
 
-const app = (roles) => guarded(roles, <AppLayout />);
-const bare = (roles, element) => guarded(roles, element);
+const app = (roles) => guarded(roles, <AppLayout />, <ShellSkeleton />);
+const bare = (roles, element) => guarded(roles, element, BARE);
 
 export const router = createBrowserRouter([
-  { element: <PublicLayout />, children: [{ path: "/", element: page(() => import("@/pages/public/Landing")) }] },
-  { path: "/login", element: page(() => import("@/pages/public/Login")) },
-  { path: "/register", element: page(() => import("@/pages/public/Register")) },
-  { path: "/verify-email", element: page(() => import("@/pages/public/VerifyEmail")) },
-  { path: "/forgot-password", element: page(() => import("@/pages/public/ForgotPassword")) },
-  { path: "/reset-password", element: page(() => import("@/pages/public/ResetPassword")) },
+  { element: <PublicLayout />, children: [{ path: "/", element: page(() => import("@/pages/public/Landing"), <PageSkeleton className="mx-auto max-w-[1200px] px-5 py-16" />) }] },
+  { path: "/login", element: auth(() => import("@/pages/public/Login")) },
+  { path: "/register", element: auth(() => import("@/pages/public/Register")) },
+  { path: "/verify-email", element: auth(() => import("@/pages/public/VerifyEmail")) },
+  { path: "/forgot-password", element: auth(() => import("@/pages/public/ForgotPassword")) },
+  { path: "/reset-password", element: auth(() => import("@/pages/public/ResetPassword")) },
   {
     element: <AdaptiveLayout />,
     children: [
@@ -51,14 +60,14 @@ export const router = createBrowserRouter([
     path: "/test/:applicationId/:roundId",
     element: bare(
       ["candidate"],
-      page(() => import("@/pages/candidate/TakeTest")),
+      page(() => import("@/pages/candidate/TakeTest"), BARE),
     ),
   },
   {
     path: "/session/:id",
     element: bare(
       ["candidate"],
-      page(() => import("@/pages/candidate/LiveRoom")),
+      page(() => import("@/pages/candidate/LiveRoom"), BARE),
     ),
   },
   {
@@ -86,7 +95,7 @@ export const router = createBrowserRouter([
     path: "/hr/sessions/:id/room",
     element: bare(
       ["hr"],
-      page(() => import("@/pages/hr/SessionRoom")),
+      page(() => import("@/pages/hr/SessionRoom"), BARE),
     ),
   },
   {

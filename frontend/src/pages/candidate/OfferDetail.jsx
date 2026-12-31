@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { OFFER_STATUS } from "@/components/candidate/shared";
 import { useTitle } from "@/components/domain";
-import { Badge, Button, ButtonLink, Card, EmptyState, OrgLogo, PageSpinner, useConfirm } from "@/components/ui";
+import { Badge, Button, ButtonLink, buttonClass, Card, EmptyState, OrgLogo, Skeleton, useConfirm } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { date, money } from "@/lib/format";
 
@@ -78,7 +78,7 @@ export default function CandidateOfferDetail() {
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (query.isPending) return <PageSpinner />;
+  if (query.isPending) return <OfferSkeleton />;
   if (!query.data)
     return <EmptyState title="Offer not found" action={<ButtonLink to="/offers">Back to offers</ButtonLink>} />;
   const offer = query.data;
@@ -224,6 +224,110 @@ export default function CandidateOfferDetail() {
               Download PDF
             </a>
           )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
+function Line({ box, bar, className = "" }) {
+  return (
+    <div className={`flex items-center ${box}`}>
+      <Skeleton className={`max-w-full !rounded-full ${bar} ${className}`} />
+    </div>
+  );
+}
+
+/**
+ * The offer before it loads, in the page's own wrappers. The fixed words (the back link, "Offer of employment",
+ * the terms' labels, the buttons) are real; the company, the letter and the figures shimmer.
+ */
+function OfferSkeleton() {
+  return (
+    <div role="status" aria-label="Loading">
+      <Link
+        to="/offers"
+        className="mb-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2 transition-colors hover:text-ink"
+      >
+        <ArrowLeft className="size-4" />
+        Offers
+      </Link>
+      <header className="relative mb-8 overflow-hidden rounded-sheet bg-gradient-to-br from-[#e3f8ea] via-[#e8f1ff] to-[#f1e9ff] px-7 py-9 sm:px-10 dark:from-[#12301d] dark:via-[#16243a] dark:to-[#241c38]">
+        <div className="text-[14px] font-semibold text-success">You've got an offer</div>
+        <div className="mt-2">
+          <Line
+            box="h-[clamp(2.1rem,4.725vw,3.15rem)]"
+            bar="h-[clamp(1.45rem,3.25vw,2.15rem)] !rounded-xl"
+            className="w-[min(34rem,100%)]"
+          />
+        </div>
+        <div className="mt-3">
+          <Line box="h-[25px]" bar="h-3" className="w-[min(24rem,100%)]" />
+        </div>
+      </header>
+      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div className="card !rounded-[6px] px-8 py-12 sm:px-14 sm:py-16">
+          <div className="flex items-center justify-between gap-4 border-b border-hairline pb-6">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-11 shrink-0 !rounded-[22%]" />
+              <Line box="h-7" bar="h-[14px]" className="w-32" />
+            </div>
+            <Line box="h-[18px]" bar="h-2" className="w-20" />
+          </div>
+          <h1 className="mt-8 text-[13px] font-semibold tracking-[0.08em] text-accent uppercase">Offer of employment</h1>
+          <div className="mt-6 space-y-4">
+            {[2, 4, 3, 1].map((lines, i) => (
+              <div key={i}>
+                {Array.from({ length: lines }, (_, j) => (
+                  <Line
+                    key={j}
+                    box="h-[25.5px]"
+                    bar="h-[11px]"
+                    className={j === lines - 1 ? (i === 3 ? "w-40" : "w-3/5") : "w-full"}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <Card className="p-6">
+            <Skeleton className="h-6 w-20 !rounded-full" />
+            <div className="mt-4">
+              <Line box="h-6" bar="h-[14px]" className="w-48" />
+            </div>
+            <Line box="h-[21px]" bar="h-2.5" className="w-28" />
+            <dl className="mt-6 space-y-4 text-[14px] [&_svg]:size-4 [&_svg]:text-ink-3">
+              {[
+                [Wallet, "Annual CTC", "w-24"],
+                [CalendarDays, "Joining date", "w-28"],
+                [MapPin, "Location", "w-20"],
+                [Timer, "Respond by", "w-24"],
+              ].map(([Icon, label, w]) => (
+                <div key={label} className="flex items-center gap-3">
+                  <Icon />
+                  <div>
+                    <dt className="text-ink-2">{label}</dt>
+                    <dd>
+                      <Line box="h-[21px]" bar="h-2.5" className={w} />
+                    </dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+            <div aria-hidden className="pointer-events-none mt-6 grid gap-2 opacity-40">
+              <span className={buttonClass("primary", "lg")}>Accept offer</span>
+              <span className={buttonClass("secondary", "md")}>Decline</span>
+            </div>
+          </Card>
+          <div aria-hidden className="card flex items-center gap-3 p-4 text-[15px] font-medium">
+            <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+              <Download className="size-5" />
+            </span>
+            Download PDF
+          </div>
         </aside>
       </div>
     </div>

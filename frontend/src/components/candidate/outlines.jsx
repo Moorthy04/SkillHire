@@ -1,0 +1,103 @@
+import clsx from "clsx";
+
+import { Card, Skeleton } from "@/components/ui";
+
+/*
+ * Loading outlines for the cards candidates see most: the same shells, paddings and line boxes as the real
+ * cards, with a placeholder wherever data will land.
+ */
+
+const SKILLS = [
+  ["w-14", "w-[72px]", "w-12", "w-16"],
+  ["w-16", "w-12", "w-20"],
+  ["w-12", "w-[68px]", "w-14", "w-10"],
+];
+
+/**
+ * A JobCard on its way: logo and company, title, facts, salary, skill chips and the deadline. `bookmark` keeps
+ * the save button's slot, which only candidates see.
+ */
+export function JobCardOutline({ index = 0, bookmark = true, className }) {
+  const skills = SKILLS[index % SKILLS.length];
+  return (
+    <Card className={clsx("flex flex-col p-6", className)}>
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 shrink-0 !rounded-[22%]" />
+        <span className="min-w-0 flex-1">
+          <Skeleton className={clsx("h-3.5 !rounded-full", index % 2 ? "w-24" : "w-32")} />
+        </span>
+        {bookmark && (
+          <span className="-mr-2 grid size-9 place-items-center">
+            <Skeleton className="size-[18px] !rounded-md" />
+          </span>
+        )}
+      </div>
+      <div className="mt-4 flex h-6 items-center">
+        <Skeleton className={clsx("h-[18px] !rounded-full", index % 2 ? "w-3/5" : "w-4/5")} />
+      </div>
+      <div className="mt-1.5 flex h-5 items-center">
+        <Skeleton className="h-3.5 w-1/2 !rounded-full" />
+      </div>
+      <div className="mt-3 flex h-[22px] items-center">
+        <Skeleton className="h-3.5 w-32 !rounded-full" />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {skills.map((w, i) => (
+          <Skeleton key={i} className={clsx("h-[26px] !rounded-full", w)} />
+        ))}
+      </div>
+      <div className="mt-auto flex h-5 items-center pt-6">
+        <Skeleton className="h-3 w-20 !rounded-full" />
+      </div>
+    </Card>
+  );
+}
+
+/** An application card on its way: logo, title, company line, status badge and the round tracker. */
+export function ApplicationCardOutline({ steps = 4, index = 0 }) {
+  return (
+    <div className="card p-6 sm:p-7">
+      <div className="flex items-start gap-4">
+        <Skeleton className="size-12 shrink-0 !rounded-[22%]" />
+        <div className="min-w-0 flex-1">
+          <div className="flex h-6 items-center">
+            <Skeleton className={clsx("h-[17px] !rounded-full", index % 2 ? "w-2/5" : "w-1/2")} />
+          </div>
+          <div className="mt-0.5 flex h-5 items-center">
+            <Skeleton className={clsx("h-3.5 !rounded-full", index % 2 ? "w-1/3" : "w-2/5")} />
+          </div>
+        </div>
+        <Skeleton className="h-6 w-24 shrink-0 !rounded-full max-sm:hidden" />
+      </div>
+      <TrackerOutline steps={steps} className="mt-7" />
+    </div>
+  );
+}
+
+/** The Tracker's dots, connectors and step names, before the steps are known. */
+export function TrackerOutline({ steps = 4, className }) {
+  return (
+    <div className={className}>
+      <ol className="flex">
+        {Array.from({ length: steps }, (_, i) => {
+          const last = i === steps - 1;
+          return (
+            <li key={i} className={clsx("min-w-0", last ? "shrink-0 sm:flex-1" : "flex-1")}>
+              <div className="flex items-center">
+                <Skeleton className="size-6 shrink-0 !rounded-full" />
+                {!last && <span className="mx-1.5 h-[3px] flex-1 rounded-full bg-fill-2" />}
+              </div>
+              <div className="pr-3 max-sm:hidden">
+                <Skeleton className={clsx("mt-[15px] h-3 !rounded-full", i % 2 ? "w-16" : "w-20")} />
+                <Skeleton className="mt-2 h-2.5 w-12 !rounded-full" />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-3.5 flex h-5 items-center sm:hidden">
+        <Skeleton className="h-3.5 w-1/2 !rounded-full" />
+      </div>
+    </div>
+  );
+}

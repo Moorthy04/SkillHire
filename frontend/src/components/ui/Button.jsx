@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import { Loader2 } from "lucide-react";
 import { forwardRef } from "react";
 import { Link } from "react-router";
 
@@ -21,11 +20,12 @@ const sizes = {
   lg: "h-12 px-7 text-[17px] gap-2",
 };
 
-export function buttonClass(variant = "primary", size = "md", className) {
+export function buttonClass(variant = "primary", size = "md", className, pending = false) {
   return clsx(
     "inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium tracking-[-0.01em] whitespace-nowrap",
     "transition-[background-color,color,box-shadow,transform,filter] duration-150 ease-[var(--ease-apple)] focus-ring",
-    "active:scale-[0.97] active:duration-75 disabled:pointer-events-none disabled:opacity-40",
+    "active:scale-[0.97] active:duration-75 disabled:pointer-events-none",
+    pending ? "btn-pending" : "disabled:opacity-40",
     variants[variant],
     sizes[size],
     className,
@@ -52,12 +52,13 @@ export const Button = forwardRef(function Button(
       ref={ref}
       type={type}
       disabled={disabled || loading}
-      className={buttonClass(variant, size, className)}
+      aria-busy={loading || undefined}
+      className={buttonClass(variant, size, className, !!loading)}
       {...rest}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
+      {icon}
       {children}
-      {!loading && iconRight}
+      {iconRight}
     </button>
   );
 });

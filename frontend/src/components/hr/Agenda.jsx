@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { Timer } from "lucide-react";
 import { Link } from "react-router";
 
-import { Avatar, ButtonLink, IconTile } from "@/components/ui";
+import { Avatar, ButtonLink, IconTile, Skeleton, SkeletonCircle } from "@/components/ui";
 import { dayName, groupByDay, timeOfDay } from "@/lib/format";
 
 /** Apple Calendar's icon: the month on a red band, the day underneath. */
@@ -54,6 +54,41 @@ export function Agenda({ items, empty = "Nothing booked for the next two weeks."
                   ) : (
                     <ClosesRow item={item} />
                   )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The agenda before it arrives: date tiles down the side, a time, a face and two lines for each session. */
+export function AgendaSkeleton({ days = [2, 1] }) {
+  return (
+    <ol role="status" aria-label="Loading" className="space-y-5 px-6 pt-1 pb-6">
+      {days.map((count, d) => (
+        <li key={d} className="flex items-start gap-4">
+          <span className="mt-0.5 grid w-12 shrink-0 overflow-hidden rounded-[12px] bg-surface shadow-card dark:bg-elevated">
+            <span className="h-[18px] bg-[#ff3b30]/80" />
+            <span className="grid h-[30px] place-items-center">
+              <Skeleton className="h-4 w-5 !rounded-md" />
+            </span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <Skeleton className="mt-1 h-3 w-20 !rounded-full" />
+            <ul className="mt-2">
+              {Array.from({ length: count }, (_, i) => (
+                <li key={i} className="-mx-2 flex items-center gap-3 px-2 py-2">
+                  <span className="w-[66px] shrink-0">
+                    <Skeleton className="h-3.5 w-[54px] !rounded-full" />
+                  </span>
+                  <SkeletonCircle size={32} />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className={clsx("h-3.5 !rounded-full", i % 2 ? "w-28" : "w-36")} />
+                    <Skeleton className={clsx("h-3 !rounded-full", i % 2 ? "w-44" : "w-52", "max-w-full")} />
+                  </span>
                 </li>
               ))}
             </ul>

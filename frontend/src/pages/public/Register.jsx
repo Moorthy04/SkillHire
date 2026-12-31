@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useTitle } from "@/components/domain";
 import { AuthCard } from "@/components/layout/Layouts";
 import { PasswordStrength } from "@/components/site/PasswordStrength";
-import { Button, Input, PageSpinner, Select } from "@/components/ui";
+import { Button, buttonClass, Input, Select } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { HOME, useAuth } from "@/lib/auth";
 import { nestedError } from "@/lib/forms";
@@ -107,7 +107,7 @@ export default function PublicRegister() {
   });
   const password = watch("password") ?? "";
 
-  if (inviteToken && invite.isPending) return <PageSpinner />;
+  if (inviteToken && invite.isPending) return <InviteSkeleton />;
 
   const onSubmit = async (values) => {
     if (!role) return;
@@ -337,6 +337,49 @@ export default function PublicRegister() {
           </div>
         </form>
       )}
+      <p className="mt-8 text-center text-[14px]">
+        <Link to="/login" className="text-accent hover:underline">
+          Already have an account? Sign in
+        </Link>
+      </p>
+    </AuthCard>
+  );
+}
+
+/**
+ * The invitation form while the invitation loads: the real form with every label in place. Only the company in
+ * the title and the invited email are still to come.
+ */
+function InviteSkeleton() {
+  const field = { value: "", readOnly: true, tabIndex: -1 };
+  return (
+    <AuthCard
+      title={
+        <span role="status" aria-label="Loading" className="skeleton inline-block h-[25px] w-56 align-middle !rounded-xl" />
+      }
+    >
+      <div className="space-y-4">
+        <SectionTitle>About you</SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="First name" {...field} />
+          <Input label="Last name" {...field} />
+        </div>
+        <Input label="Work email" type="email" hint="Invitations are tied to this email." {...field} />
+        <Input label="Phone" type="tel" {...field} />
+        <div>
+          <Input label="Password" type="password" {...field} />
+          <PasswordStrength password="" />
+        </div>
+        <Input label="Confirm password" type="password" {...field} />
+      </div>
+      <p className="mt-6 text-[12px] leading-5 text-ink-2">
+        By continuing, you agree to webcam and microphone checks during proctored tests.
+      </p>
+      <div className="mt-6 flex items-center gap-3">
+        <span aria-hidden className={buttonClass("primary", "lg", "pointer-events-none flex-1 opacity-40")}>
+          Create account
+        </span>
+      </div>
       <p className="mt-8 text-center text-[14px]">
         <Link to="/login" className="text-accent hover:underline">
           Already have an account? Sign in

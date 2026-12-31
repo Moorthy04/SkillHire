@@ -72,11 +72,32 @@ export function SessionsPanel({ round, waiting, target, setTarget }) {
         )}
       </div>
       {sessions.isPending ? (
-        <div className="space-y-2 px-6 pb-6">
-          {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-14" />
+        <ul role="status" aria-label="Loading" className="divide-y divide-hairline border-t border-hairline">
+          {[
+            ["w-32", "w-56"],
+            ["w-28", "w-48"],
+            ["w-36", "w-52"],
+          ].map(([name, meta], i) => (
+            <li key={i} className="flex flex-wrap items-center gap-4 px-6 py-3.5">
+              <Skeleton className="size-9 shrink-0 !rounded-full" />
+              <div className="min-w-40 flex-1">
+                <div className="flex h-[22px] items-center">
+                  <Skeleton className={`h-3.5 ${name} !rounded-full`} />
+                </div>
+                <div className="flex h-[18px] items-center">
+                  <Skeleton className={`h-3 ${meta} max-w-full !rounded-full`} />
+                </div>
+              </div>
+              <Skeleton className="h-6 w-20 !rounded-full" />
+              {open && (
+                <>
+                  <Skeleton className="h-8 w-[108px] !rounded-full" />
+                  <Skeleton className="size-8 !rounded-full" />
+                </>
+              )}
+            </li>
           ))}
-        </div>
+        </ul>
       ) : list.length === 0 ? (
         <EmptyState
           icon={<CalendarClock className="size-6" />}
