@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useTheme } from "@/lib/theme";
-import { nextTint, setTint, TINTS, useTint } from "@/lib/tint";
+import { nameOf, nextTint, paperOf, setTint, TINTS, useTint } from "@/lib/tint";
 
 /** A single drop of ink, filled with the colour of the canvas it stands for. */
 function Drop({ color, className }) {
@@ -24,20 +24,20 @@ function centre(event) {
 }
 
 /**
- * The drop in the bottom-left corner. Each press moves the light-mode canvas on to its next tint, spreading out
- * from the drop. Desktop only, and hidden in dark mode, which has a single canvas. The same choice is in the
- * appearance menu, so phones aren't left out.
+ * The drop in the bottom-left corner. Each press moves the canvas on to its next tint, spreading out from the
+ * drop, in light mode and dark alike. Desktop only; the same choice is in the appearance menu, so phones
+ * aren't left out.
  */
 export function TintButton({ className }) {
-  const { theme } = useTheme();
+  const dark = useTheme().theme === "dark";
   const tint = useTint();
   const [ripple, setRipple] = useState(0);
-  if (theme === "dark") return null;
+  const name = nameOf(tint, dark);
   return (
     <div className={clsx("group fixed bottom-6 left-6 z-40 hidden items-center gap-2 lg:flex", className)}>
       <button
         type="button"
-        aria-label={`Canvas colour: ${tint.label}. Change it`}
+        aria-label={`Canvas colour: ${name}. Change it`}
         onClick={(e) => {
           setRipple((n) => n + 1);
           nextTint(centre(e));
@@ -71,14 +71,18 @@ export function TintButton({ className }) {
         </AnimatePresence>
       </button>
       <span className="pointer-events-none translate-x-[-4px] rounded-full bg-[var(--sheet-bg)] px-2.5 py-1 text-[12px] font-medium text-ink-2 opacity-0 shadow-[0_0_0_0.5px_var(--glass-rim),0_4px_12px_rgb(0_0_0/0.06)] backdrop-blur-xl transition-[opacity,translate] duration-200 group-hover:translate-x-0 group-hover:opacity-100">
-        {tint.label}
+        {name}
       </span>
     </div>
   );
 }
 
-/** The six canvases as swatches, for the appearance menu. Picking one leaves the menu open to try another. */
+/**
+ * The six canvases as swatches, for the appearance menu, each showing the paper of the current appearance.
+ * Picking one leaves the menu open to try another.
+ */
 export function TintSwatches() {
+  const dark = useTheme().theme === "dark";
   const tint = useTint();
   return (
     <div className="px-3 pt-1.5 pb-2">
@@ -92,14 +96,14 @@ export function TintSwatches() {
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={t.label}
-              title={t.label}
+              aria-label={nameOf(t, dark)}
+              title={nameOf(t, dark)}
               onClick={(e) => setTint(t.id, centre(e))}
               className={clsx(
                 "grid size-6 place-items-center rounded-full border transition-transform duration-150 hover:scale-110 focus-ring",
                 on && "ring-2 ring-accent ring-offset-2 ring-offset-[var(--sheet-bg)]",
               )}
-              style={{ background: t.canvas, borderColor: `${t.ink}66` }}
+              style={{ background: paperOf(t, dark), borderColor: `${t.ink}66` }}
             >
               <span className="size-2.5 rounded-full" style={{ background: t.ink }} />
             </button>

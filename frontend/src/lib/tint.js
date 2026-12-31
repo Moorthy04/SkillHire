@@ -1,23 +1,35 @@
 import { useSyncExternalStore } from "react";
 
 /*
- * The colour of the canvas in light mode: SkillHire's silver, or one of five pale tints. Everything else, cards,
- * glass, text, stays put; only the paper underneath changes. The choice lives in localStorage and index.html
- * applies it before the first paint. Dark mode has one canvas, so it ignores the tint.
+ * The colour of the canvas: SkillHire's silver, or one of five tints. Everything else, cards, glass, text, stays
+ * put; only the paper underneath changes. Each tint comes in two papers, pale for light mode and a near-black
+ * with the same hue for dark mode, so one choice carries across both. The choice lives in localStorage and
+ * index.html applies it before the first paint.
  */
 
 const KEY = "skillhire.tint";
 const listeners = new Set();
 
-/** `canvas` mirrors index.css, for the browser's toolbar colour; `ink` is the drop's colour on the button. */
+/*
+ * `canvas` and `night` mirror index.css's light and dark papers, for the browser's toolbar colour and the
+ * swatches; `ink` is the drop's colour on the button. The plain dark paper is black, so silver is named for it.
+ */
 export const TINTS = [
-  { id: "silver", label: "Silver", canvas: "#f5f5f7", ink: "#a1a1a6" },
-  { id: "mint", label: "Mint", canvas: "#eef8f1", ink: "#34b36a" },
-  { id: "lilac", label: "Lilac", canvas: "#f6f1fb", ink: "#a76ee0" },
-  { id: "peach", label: "Peach", canvas: "#fcf4ec", ink: "#eb8a3c" },
-  { id: "sky", label: "Sky", canvas: "#eff4fc", ink: "#4a8fe8" },
-  { id: "rose", label: "Rose", canvas: "#fcf0f1", ink: "#e5627a" },
+  { id: "silver", label: "Silver", nightLabel: "Black", canvas: "#f5f5f7", night: "#000000", ink: "#a1a1a6" },
+  { id: "mint", label: "Mint", canvas: "#eef8f1", night: "#04130b", ink: "#34b36a" },
+  { id: "lilac", label: "Lilac", canvas: "#f6f1fb", night: "#0f0818", ink: "#a76ee0" },
+  { id: "peach", label: "Peach", canvas: "#fcf4ec", night: "#150c04", ink: "#eb8a3c" },
+  { id: "sky", label: "Sky", canvas: "#eff4fc", night: "#040c1a", ink: "#4a8fe8" },
+  { id: "rose", label: "Rose", canvas: "#fcf0f1", night: "#16060a", ink: "#e5627a" },
 ];
+
+const isDark = () => document.documentElement.dataset.theme === "dark";
+
+/** The paper a tint lays down in the given appearance. */
+export const paperOf = (tint, dark = isDark()) => (dark ? tint.night : tint.canvas);
+
+/** What a tint is called in the given appearance. */
+export const nameOf = (tint, dark = isDark()) => (dark && tint.nightLabel) || tint.label;
 
 function current() {
   const saved = localStorage.getItem(KEY);
@@ -28,9 +40,7 @@ function paint(tint) {
   const root = document.documentElement;
   if (tint.id === "silver") delete root.dataset.tint;
   else root.dataset.tint = tint.id;
-  if (root.dataset.theme !== "dark") {
-    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", tint.canvas);
-  }
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", paperOf(tint));
 }
 
 /**
@@ -43,7 +53,7 @@ export function setTint(id, origin) {
   const root = document.documentElement;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const done = () => listeners.forEach((listener) => listener());
-  if (!origin || !document.startViewTransition || calm || root.dataset.theme === "dark") {
+  if (!origin || !document.startViewTransition || calm) {
     paint(tint);
     done();
     return;

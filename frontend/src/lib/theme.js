@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { TINTS } from "@/lib/tint";
+import { paperOf, TINTS } from "@/lib/tint";
 
 /*
  * Light, dark or whatever the system says. The choice lives in localStorage; index.html applies it before the
@@ -21,7 +21,7 @@ function resolved() {
   return pref === "system" ? (system.matches ? "dark" : "light") : pref;
 }
 
-const canvasOf = (id) => (TINTS.find((t) => t.id === id) ?? TINTS[0]).canvas;
+const canvasOf = (id, dark) => paperOf(TINTS.find((t) => t.id === id) ?? TINTS[0], dark);
 
 function apply() {
   const theme = resolved();
@@ -31,7 +31,7 @@ function apply() {
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-    meta.setAttribute("content", theme === "dark" ? "#000000" : canvasOf(localStorage.getItem("skillhire.tint")));
+    meta.setAttribute("content", canvasOf(localStorage.getItem("skillhire.tint"), theme === "dark"));
   }
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
   listeners.forEach((listener) => listener());

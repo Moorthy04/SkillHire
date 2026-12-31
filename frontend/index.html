@@ -17,15 +17,19 @@
           var theme = dark ? "dark" : "light";
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
-          /* The light-mode canvas tint (see src/lib/tint.js). */
-          var tints = { mint: "#eef8f1", lilac: "#f6f1fb", peach: "#fcf4ec", sky: "#eff4fc", rose: "#fcf0f1" };
+          /* The canvas tint, light and dark (see src/lib/tint.js). */
+          var tints = {
+            mint: ["#eef8f1", "#04130b"],
+            lilac: ["#f6f1fb", "#0f0818"],
+            peach: ["#fcf4ec", "#150c04"],
+            sky: ["#eff4fc", "#040c1a"],
+            rose: ["#fcf0f1", "#16060a"],
+          };
           var tint = localStorage.getItem("skillhire.tint");
           if (tints[tint]) {
             document.documentElement.dataset.tint = tint;
-            if (!dark) {
-              var metas = document.querySelectorAll('meta[name="theme-color"]');
-              for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", tints[tint]);
-            }
+            var metas = document.querySelectorAll('meta[name="theme-color"]');
+            for (var i = 0; i < metas.length; i++) metas[i].setAttribute("content", tints[tint][dark ? 1 : 0]);
           }
         } catch (e) {}
       })();

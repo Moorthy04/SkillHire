@@ -396,8 +396,9 @@
 }
 
 /*
- * Canvas tints for light mode (see src/lib/tint.js, which mirrors the canvas values for the browser toolbar).
- * Only the paper changes: the canvas, the lighter bands and the colour wash behind the glass.
+ * Canvas tints (see src/lib/tint.js, which mirrors the canvas values for the browser toolbar). Only the paper
+ * changes: the canvas, the lighter bands and the colour wash behind the glass. Each tint has a pale light-mode
+ * paper and, further down, a near-black dark-mode one with the same hue.
  */
 :root:not([data-theme="dark"])[data-tint="mint"] {
   --canvas: #eef8f1;
@@ -433,6 +434,43 @@
   --ambient-1: rgb(229 98 122 / 0.1);
   --ambient-2: rgb(255 140 160 / 0.1);
   --ambient-3: rgb(240 150 110 / 0.07);
+}
+
+/* The same tints at night: a black with a little of the hue in it, and a stronger wash behind the glass. */
+:root[data-theme="dark"][data-tint="mint"] {
+  --canvas: #04130b;
+  --surface-2: #0d1a13;
+  --ambient-1: rgb(52 179 106 / 0.2);
+  --ambient-2: rgb(40 160 120 / 0.12);
+  --ambient-3: rgb(60 170 190 / 0.12);
+}
+:root[data-theme="dark"][data-tint="lilac"] {
+  --canvas: #0f0818;
+  --surface-2: #17111f;
+  --ambient-1: rgb(167 110 224 / 0.22);
+  --ambient-2: rgb(230 120 200 / 0.12);
+  --ambient-3: rgb(120 120 240 / 0.12);
+}
+:root[data-theme="dark"][data-tint="peach"] {
+  --canvas: #150c04;
+  --surface-2: #1e150d;
+  --ambient-1: rgb(235 138 60 / 0.18);
+  --ambient-2: rgb(255 120 80 / 0.1);
+  --ambient-3: rgb(250 190 80 / 0.08);
+}
+:root[data-theme="dark"][data-tint="sky"] {
+  --canvas: #040c1a;
+  --surface-2: #0d1522;
+  --ambient-1: rgb(74 143 232 / 0.22);
+  --ambient-2: rgb(60 180 250 / 0.12);
+  --ambient-3: rgb(110 110 240 / 0.1);
+}
+:root[data-theme="dark"][data-tint="rose"] {
+  --canvas: #16060a;
+  --surface-2: #1f0f13;
+  --ambient-1: rgb(229 98 122 / 0.2);
+  --ambient-2: rgb(255 110 150 / 0.1);
+  --ambient-3: rgb(240 140 100 / 0.08);
 }
 
 /* A new tint spreads out from the drop that was clicked, over the old one, instead of cross-fading. */

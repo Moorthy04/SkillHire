@@ -13,8 +13,8 @@ const CHOICES = [
 ];
 
 /**
- * A sun or moon in the bar; it opens Light, Dark and Match system, with a tick on the current choice, and in
- * light mode the canvas colours as well.
+ * A sun or moon in the bar; it opens Light, Dark and Match system, with a tick on the current choice, and the
+ * canvas colours under them.
  */
 export function ThemeToggle({ className }) {
   const { preference, theme, setTheme } = useTheme();
@@ -48,7 +48,8 @@ export function ThemeToggle({ className }) {
       )}
       items={[
         ...CHOICES.map((c) => ({ ...c, checked: preference === c.value, onClick: () => setTheme(c.value) })),
-        ...(theme === "dark" ? [] : ["divider", { render: () => <TintSwatches /> }]),
+        "divider",
+        { render: () => <TintSwatches /> },
       ]}
     />
   );
