@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 
+import { TintSwatches } from "@/components/layout/TintButton";
 import { Menu } from "@/components/ui";
 import { useTheme } from "@/lib/theme";
 
@@ -11,7 +12,10 @@ const CHOICES = [
   { value: "system", label: "Match system", icon: <Monitor /> },
 ];
 
-/** A sun or moon in the bar; it opens Light, Dark and Match system, with a tick on the current choice. */
+/**
+ * A sun or moon in the bar; it opens Light, Dark and Match system, with a tick on the current choice, and in
+ * light mode the canvas colours as well.
+ */
 export function ThemeToggle({ className }) {
   const { preference, theme, setTheme } = useTheme();
   const Icon = theme === "dark" ? Moon : Sun;
@@ -42,7 +46,10 @@ export function ThemeToggle({ className }) {
           </AnimatePresence>
         </button>
       )}
-      items={CHOICES.map((c) => ({ ...c, checked: preference === c.value, onClick: () => setTheme(c.value) }))}
+      items={[
+        ...CHOICES.map((c) => ({ ...c, checked: preference === c.value, onClick: () => setTheme(c.value) })),
+        ...(theme === "dark" ? [] : ["divider", { render: () => <TintSwatches /> }]),
+      ]}
     />
   );
 }

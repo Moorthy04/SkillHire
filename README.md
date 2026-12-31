@@ -108,7 +108,7 @@ Candidates see these rules and agree to them before they start. Each event is re
 <tr>
 <td colspan="2" valign="top">
 
-**Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar.
+**Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar. In light mode, the ink drop in the corner (or the appearance menu) switches the canvas between six soft tints: silver, mint, lilac, peach, sky and rose. Pages load as skeletons shaped like their content.
 
 **Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and sees activity across the platform.
 

@@ -29,6 +29,7 @@ import { HOME, useAuth } from "@/lib/auth";
 import { Logo } from "./Logo";
 import { LiveNotices, NotificationBell } from "./Notifications";
 import { ThemeToggle } from "./ThemeToggle";
+import { TintButton } from "./TintButton";
 
 const NAV = {
   candidate: [
@@ -320,6 +321,7 @@ export function AppLayout({ children }) {
         </motion.div>
       </main>
       <LiveNotices />
+      <TintButton />
     </div>
   );
 }
@@ -475,6 +477,7 @@ export function PublicLayout({ children }) {
       <PublicNav />
       <main className="flex-1">{children ?? <Outlet />}</main>
       <Footer />
+      <TintButton />
     </div>
   );
 }
@@ -501,6 +504,7 @@ export function AuthCard({ title, subtitle, children, wide }) {
       <div className="absolute top-4 right-4 z-10 sm:top-6 sm:right-6">
         <ThemeToggle />
       </div>
+      <TintButton />
       <div
         aria-hidden
         className="pointer-events-none absolute top-0 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(94_92_230/0.13),transparent)]"

@@ -25,7 +25,7 @@ import { useRef } from "react";
 
 import { useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
-import { Avatar, ButtonLink } from "@/components/ui";
+import { Avatar, ButtonLink, Handnote, Marker, Scribble, Squiggle } from "@/components/ui";
 
 /* ------------------------------------------------------------------ small parts */
 
@@ -242,7 +242,7 @@ function Hero() {
           className="mx-auto mt-7 max-w-2xl text-[19px] leading-[1.5] text-ink-2 sm:text-[21px]"
         >
           Post the job, run every round and send the offer.
-          <br className="max-sm:hidden" /> One place for the whole hire.
+          <br className="max-sm:hidden" /> One place for the <Scribble delay={0.9}>whole hire</Scribble>.
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -264,7 +264,24 @@ function Hero() {
         transition={{ type: "spring", bounce: 0, duration: 1.1, delay: 0.25 }}
         className="relative mt-16 px-5 sm:mt-20"
       >
-        <ProductPreview />
+        <div className="relative mx-auto max-w-[1120px]">
+          <Handnote arrow="down-right" className="absolute bottom-[calc(100%-18px)] left-[2%] hidden lg:flex" delay={1.2}>
+            Your hiring board,
+            <br />
+            live
+          </Handnote>
+          <Handnote
+            arrow="up-right"
+            tilt={2}
+            className="absolute top-[calc(100%+6px)] right-[292px] hidden lg:flex"
+            delay={1.6}
+          >
+            Told the moment
+            <br />
+            it happens
+          </Handnote>
+          <ProductPreview />
+        </div>
       </motion.div>
     </section>
   );
@@ -491,7 +508,14 @@ function RoundsShelf() {
     <section id="how" className="scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto flex max-w-[1200px] items-end justify-between gap-6 px-5">
         <Reveal>
-          <SectionHeading lead="The rounds." rest="Every one of them runs right here." />
+          <SectionHeading
+            lead="The rounds."
+            rest={
+              <>
+                Every one of them runs <Scribble>right here</Scribble>.
+              </>
+            }
+          />
         </Reveal>
         <div className="hidden gap-2 sm:flex">
           <button
@@ -675,7 +699,14 @@ function ForCompanies() {
     <section id="companies" className="scroll-mt-20 bg-surface-2 py-24 sm:py-32">
       <div className="mx-auto max-w-[1200px] px-5">
         <Reveal>
-          <SectionHeading lead="For companies." rest="From the job post to the signed offer, without the tool juggling." />
+          <SectionHeading
+            lead="For companies."
+            rest={
+              <>
+                From the job post to the signed offer, <Marker>without the tool juggling.</Marker>
+              </>
+            }
+          />
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-6">
           <Tile
@@ -807,7 +838,14 @@ function ForCandidates() {
       <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-5 lg:grid-cols-2">
         <div>
           <Reveal>
-            <SectionHeading lead="For job seekers." rest="Always know what's next." />
+            <SectionHeading
+              lead="For job seekers."
+              rest={
+                <>
+                  Always know <Scribble>what's next</Scribble>.
+                </>
+              }
+            />
           </Reveal>
           <div className="mt-10 space-y-7">
             {points.map((p, i) => (
@@ -828,7 +866,12 @@ function ForCandidates() {
             </ButtonLink>
           </Reveal>
         </div>
-        <Reveal y={24}>
+        <Reveal y={24} className="relative">
+          <Handnote arrow="down-left" tilt={3} className="absolute -top-16 right-[2%] z-10 hidden xl:flex" delay={0.5}>
+            Every step,
+            <br />
+            as it happens
+          </Handnote>
           <ApplicationPhone />
         </Reveal>
       </div>
@@ -854,7 +897,10 @@ function FairByDesign() {
           <Reveal>
             <div className="text-[15px] font-semibold text-teal dark:text-[#64d2ff]">Proctoring</div>
             <h2 className="mt-3 text-section text-balance">
-              Fair by design. <span className="text-ink-3 dark:text-white/45">Flags inform people. They never decide.</span>
+              Fair by design.{" "}
+              <span className="text-ink-3 dark:text-white/45">
+                Flags inform people. <Marker>They never decide.</Marker>
+              </span>
             </h2>
           </Reveal>
           <Reveal delay={0.08}>
@@ -918,10 +964,12 @@ function Note() {
             feeling, and the person applying is left refreshing their inbox, wondering where they stand.
           </p>
           <p className="mt-5">
-            We built SkillHire so the whole hire lives in one place. You decide the rounds and the bar for each. Every
-            candidate gets the same fair shot, and everyone can see what happens next.
+            We built SkillHire so <Marker>the whole hire lives in one place</Marker>. You decide the rounds and the bar for
+            each. Every candidate gets the same fair shot, and everyone can see what happens next.
           </p>
-          <p className="mt-5">Hire on skill. That's the whole idea.</p>
+          <p className="mt-5">
+            <Scribble>Hire on skill.</Scribble> That's the whole idea.
+          </p>
           <p className="font-display mt-8 text-[30px] leading-none text-[#5e5ce6] italic">The SkillHire team</p>
         </article>
       </Reveal>
@@ -986,10 +1034,12 @@ export default function PublicLanding() {
   return (
     <>
       <Hero />
+      <Squiggle className="mt-10 -mb-8" />
       <RoundsShelf />
       <ForCompanies />
       <ForCandidates />
       <FairByDesign />
+      <Squiggle className="pt-20 sm:pt-24 -mb-8 sm:-mb-12" />
       <Note />
       <FinalCta />
     </>

@@ -1,12 +1,14 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource/instrument-serif/latin-400-italic.css";
+@import "@fontsource-variable/caveat/wght.css";
 
 /* Semantic tokens. Components use these names only, so light and dark stay in step. */
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable", "Segoe UI",
     Roboto, Helvetica, Arial, sans-serif;
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-hand: "Caveat Variable", "Caveat", "Bradley Hand", "Segoe Print", cursive;
   --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
 
   --color-canvas: var(--canvas);
@@ -98,6 +100,12 @@
   --teal: #0b7f86;
   --teal-soft: rgb(48 176 199 / 0.14);
 
+  /* Ink: a highlighter, a felt-tip underline and handwriting, for the few words that deserve them. */
+  --marker: rgb(255 214 92 / 0.62);
+  --marker-edge: rgb(255 200 60 / 0.85);
+  --scribble: #ffc93c;
+  --hand: #5b5b61;
+
   /* Glass: translucent surfaces over the ambient wash, with light catching their top edge. */
   --card-bg: rgb(255 255 255 / 0.8);
   --glass-bg: rgb(255 255 255 / 0.62);
@@ -158,6 +166,10 @@
   --thin-rim: rgb(255 255 255 / 0.12);
   --platter: rgb(255 255 255 / 0.07);
   --platter-hover: rgb(255 255 255 / 0.12);
+  --marker: rgb(255 204 64 / 0.3);
+  --marker-edge: rgb(255 204 64 / 0.42);
+  --scribble: #ffcf4a;
+  --hand: #a1a1a6;
 }
 
 @layer base {
@@ -330,6 +342,31 @@
     transform: translateX(-100%);
     animation: sheen 1.3s var(--ease-apple) infinite;
   }
+  /*
+   * A highlighter stroke: a band a little narrower than the line, denser at the ends where the felt tip sat
+   * longest, with uneven edges. The sweep itself is animated by <Marker>, through background-size.
+   */
+  .marker {
+    margin-inline: -0.14em;
+    padding-inline: 0.14em;
+    border-radius: 0.55em 0.25em 0.6em 0.3em / 0.35em 0.6em 0.3em 0.55em;
+    background-color: transparent;
+    background-image: linear-gradient(
+      100deg,
+      transparent 0.6%,
+      var(--marker-edge) 1.8%,
+      var(--marker) 7%,
+      var(--marker) 91%,
+      var(--marker-edge) 98.4%,
+      transparent 99.6%
+    );
+    background-repeat: no-repeat;
+    background-position: 0 62%;
+    background-size: 100% 78%;
+    color: var(--ink);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
   /* Words that are still happening, such as "Saving": the same sweep, through the letters. */
   .text-shimmer {
     background: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%);
@@ -353,6 +390,56 @@
     background: var(--surface);
     backdrop-filter: none;
   }
+}
+
+/*
+ * Canvas tints for light mode (see src/lib/tint.js, which mirrors the canvas values for the browser toolbar).
+ * Only the paper changes: the canvas, the lighter bands and the colour wash behind the glass.
+ */
+:root:not([data-theme="dark"])[data-tint="mint"] {
+  --canvas: #eef8f1;
+  --surface-2: #f6fbf8;
+  --ambient-1: rgb(52 179 106 / 0.1);
+  --ambient-2: rgb(120 205 160 / 0.1);
+  --ambient-3: rgb(60 170 190 / 0.08);
+}
+:root:not([data-theme="dark"])[data-tint="lilac"] {
+  --canvas: #f6f1fb;
+  --surface-2: #faf7fd;
+  --ambient-1: rgb(167 110 224 / 0.12);
+  --ambient-2: rgb(230 120 200 / 0.09);
+  --ambient-3: rgb(120 120 240 / 0.08);
+}
+:root:not([data-theme="dark"])[data-tint="peach"] {
+  --canvas: #fcf4ec;
+  --surface-2: #fdf9f5;
+  --ambient-1: rgb(235 138 60 / 0.1);
+  --ambient-2: rgb(255 170 120 / 0.1);
+  --ambient-3: rgb(250 200 90 / 0.08);
+}
+:root:not([data-theme="dark"])[data-tint="sky"] {
+  --canvas: #eff4fc;
+  --surface-2: #f7f9fd;
+  --ambient-1: rgb(74 143 232 / 0.11);
+  --ambient-2: rgb(110 190 250 / 0.1);
+  --ambient-3: rgb(120 120 240 / 0.07);
+}
+:root:not([data-theme="dark"])[data-tint="rose"] {
+  --canvas: #fcf0f1;
+  --surface-2: #fdf7f8;
+  --ambient-1: rgb(229 98 122 / 0.1);
+  --ambient-2: rgb(255 140 160 / 0.1);
+  --ambient-3: rgb(240 150 110 / 0.07);
+}
+
+/* A new tint spreads out from the drop that was clicked, over the old one, instead of cross-fading. */
+html.tinting::view-transition-old(root),
+html.tinting::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.tinting::view-transition-new(root) {
+  z-index: 1;
 }
 
 /* Appearance changes swap every colour at once instead of letting each element fade on its own. */

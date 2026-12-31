@@ -179,6 +179,8 @@ export function Menu({ trigger, items, align = "right" }) {
             {items.map((item, i) =>
               item === "divider" ? (
                 <div key={i} className="my-1 h-px bg-hairline" />
+              ) : item.render ? (
+                <div key={i}>{item.render()}</div>
               ) : (
                 <button
                   key={i}

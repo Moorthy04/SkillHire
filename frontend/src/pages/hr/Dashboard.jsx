@@ -9,7 +9,7 @@ import { JobBoardCard } from "@/components/hr/JobBoardCard";
 import { Briefing, Numbers, NumbersSkeleton } from "@/components/hr/Briefing";
 import { NeedsYou } from "@/components/hr/NeedsShelf";
 import { SectionHeading, TextLink } from "@/components/layout/Masthead";
-import { ButtonLink, Card, IconTile, Skeleton, SkeletonCircle, SkeletonRow } from "@/components/ui";
+import { ButtonLink, Card, IconTile, Scribble, Skeleton, SkeletonCircle, SkeletonRow } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 
@@ -184,7 +184,9 @@ function FirstJob() {
           size={64}
           className="relative mx-auto shadow-float"
         />
-        <h2 className="relative mt-6 text-title-1">Post your first job</h2>
+        <h2 className="relative mt-6 text-title-1">
+          Post your <Scribble>first job</Scribble>
+        </h2>
         <p className="relative mx-auto mt-3 max-w-md text-[17px] leading-[1.5] text-ink-2">
           Describe the role, plan its rounds and publish. SkillHire runs the rest.
         </p>

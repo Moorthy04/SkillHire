@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { TINTS } from "@/lib/tint";
+
 /*
  * Light, dark or whatever the system says. The choice lives in localStorage; index.html applies it before the
  * first paint so a page never flashes the wrong theme. The resolved theme sits on <html data-theme>.
@@ -19,6 +21,8 @@ function resolved() {
   return pref === "system" ? (system.matches ? "dark" : "light") : pref;
 }
 
+const canvasOf = (id) => (TINTS.find((t) => t.id === id) ?? TINTS[0]).canvas;
+
 function apply() {
   const theme = resolved();
   const root = document.documentElement;
@@ -27,7 +31,7 @@ function apply() {
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
-    meta.setAttribute("content", theme === "dark" ? "#000000" : "#f5f5f7");
+    meta.setAttribute("content", theme === "dark" ? "#000000" : canvasOf(localStorage.getItem("skillhire.tint")));
   }
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
   listeners.forEach((listener) => listener());

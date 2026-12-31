@@ -10,6 +10,7 @@
     "lint": "eslint src"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^6.0.2",
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource/instrument-serif": "^6.0.0",
     "@hookform/resolvers": "^7.1.1",
