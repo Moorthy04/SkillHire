@@ -83,7 +83,7 @@ Candidates see these rules and agree to them before they start. Each event is re
 <td width="50%" valign="top">
 
 **Job seekers**
-- One profile with résumé, skills, education and experience
+- One profile with résumé, skills, experience, education, achievements, featured work and links to any platform (GitHub, LinkedIn, LeetCode and more)
 - Search and filter jobs, and save them for later
 - Apply through each company's own form
 - Clear progress on every application

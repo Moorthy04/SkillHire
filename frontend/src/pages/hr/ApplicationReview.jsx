@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileSignature,
   FileText,
-  Globe,
   Mail,
   MapPin,
   PauseCircle,
@@ -23,7 +22,13 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 
-import { EducationList, ExperienceList } from "@/components/candidate/ProfileSections";
+import {
+  AchievementList,
+  EducationList,
+  ExperienceList,
+  FeaturedGrid,
+  LinkList,
+} from "@/components/candidate/ProfileSections";
 import { RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import { AttemptReview } from "@/components/hr/AttemptReview";
 import { OfferCard } from "@/components/hr/OfferCard";
@@ -185,6 +190,8 @@ export default function HrApplicationReview() {
     );
 
   const profile = app.profile;
+  // The GitHub link sent with this application comes first, then the rest of the candidate's links.
+  const links = [...new Set([app.github_url, ...(profile?.links ?? [])].filter(Boolean))];
   const progressByRound = new Map(app.progress.map((p) => [p.round, p]));
   const attemptByRound = new Map(app.attempts.map((a) => [a.round, a]));
   const sessionByRound = new Map(app.sessions.map((s) => [s.round, s]));
@@ -279,6 +286,11 @@ export default function HrApplicationReview() {
                 <p className="whitespace-pre-wrap text-[15px] leading-6 text-ink-2">{profile.about}</p>
               </Section>
             )}
+            {(profile?.resume || profile?.featured?.length > 0) && (
+              <Section title="Featured">
+                <FeaturedGrid items={profile.featured ?? []} resume={profile.resume} />
+              </Section>
+            )}
             <Section title="Experience">
               {profile?.experience?.length ? (
                 <ExperienceList items={profile.experience} />
@@ -297,6 +309,11 @@ export default function HrApplicationReview() {
                 <p className="text-[15px] text-ink-3">No education listed.</p>
               )}
             </Section>
+            {profile?.achievements?.length > 0 && (
+              <Section title="Achievements">
+                <AchievementList items={profile.achievements} />
+              </Section>
+            )}
           </div>
           <div className="space-y-6">
             <Section title="Skills">
@@ -312,17 +329,9 @@ export default function HrApplicationReview() {
                 <p className="text-[15px] text-ink-3">No skills listed.</p>
               )}
             </Section>
-            {(profile?.github_url || profile?.linkedin_url || profile?.portfolio_url || app.github_url) && (
+            {links.length > 0 && (
               <Section title="Links">
-                <div className="flex flex-wrap gap-2">
-                  {(app.github_url || profile?.github_url) && (
-                    <LinkPill href={app.github_url || profile.github_url} icon={<Code />} label="GitHub" />
-                  )}
-                  {profile?.linkedin_url && <LinkPill href={profile.linkedin_url} icon={<Globe />} label="LinkedIn" />}
-                  {profile?.portfolio_url && (
-                    <LinkPill href={profile.portfolio_url} icon={<Globe />} label="Portfolio" />
-                  )}
-                </div>
+                <LinkList links={links} />
               </Section>
             )}
           </div>

@@ -162,7 +162,28 @@ PROFILES = {
         "about": "I build backend systems that stay calm in production: clear data models, honest metrics and "
                  "runbooks written before the incident. Lately I've been deep in Postgres performance and "
                  "event-driven billing.",
-        "portfolio_url": "https://riyasharma.dev",
+        "links": ["https://github.com/riyasharma", "https://linkedin.com/in/riyasharma",
+                  "https://leetcode.com/u/riyasharma", "https://riyasharma.dev"],
+        "featured": [
+            {"title": "pg-invoice-bench", "url": "https://github.com/riyasharma/pg-invoice-bench",
+             "summary": "Benchmarks for batching three million invoices a month through Postgres."},
+            {"title": "LeetCode profile", "url": "https://leetcode.com/u/riyasharma",
+             "summary": "640 problems solved · Knight badge · contest rating 1,986."},
+            {"title": "Runbooks before incidents", "url": "https://riyasharma.dev/writing/runbooks",
+             "summary": "A talk from PyCon India on writing the runbook first."},
+        ],
+        "achievements": [
+            {"kind": "certification", "title": "AWS Certified Solutions Architect – Associate",
+             "issuer": "Amazon Web Services", "date": "2025-03", "url": "https://aws.amazon.com/verification",
+             "summary": ""},
+            {"kind": "competition", "title": "Knight, LeetCode weekly contests", "issuer": "LeetCode",
+             "date": "2024-11", "url": "", "summary": "Top 5% of contest ratings worldwide."},
+            {"kind": "award", "title": "Spot award for the billing migration", "issuer": "Northwind Payments",
+             "date": "2024-08", "url": "",
+             "summary": "Moved every invoice to the new ledger with zero downtime and no missed sends."},
+            {"kind": "publication", "title": "Runbooks before incidents", "issuer": "PyCon India",
+             "date": "2023-09", "url": "https://riyasharma.dev/writing/runbooks", "summary": ""},
+        ],
         "experience": [
             {"company": "Northwind Payments", "title": "Software Engineer II", "start": "2024", "end": "Present",
              "summary": "Own the invoicing service (Django, Celery, Postgres), which sends three million invoices a month."},
@@ -526,7 +547,7 @@ class Command(BaseCommand):
         }
         profile = CandidateProfile.objects.create(
             user=user, headline=headline, location=city, experience_years=years, skills=skills,
-            github_url=f"https://github.com/{handle}", linkedin_url=f"https://linkedin.com/in/{handle}", **details)
+            **{"links": [f"https://github.com/{handle}", f"https://linkedin.com/in/{handle}"], **details})
         profile.resume.save("resume.pdf", resume_pdf(f"{first} {last}", headline))
         return user
 

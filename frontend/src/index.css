@@ -164,6 +164,23 @@
   .text-caption {
     @apply text-[12px] leading-[1.33] tracking-[0] text-ink-2;
   }
+  /* A tile tinted by the brand it stands for: set --brand inline. The mark stays readable in dark mode. */
+  .brand-tile {
+    background: color-mix(in oklab, var(--brand) 11%, var(--surface));
+    color: var(--brand);
+  }
+  .brand-mark {
+    color: var(--brand);
+  }
+  @media (prefers-color-scheme: dark) {
+    .brand-tile {
+      background: color-mix(in oklab, var(--brand) 24%, var(--surface));
+      color: color-mix(in oklab, var(--brand) 62%, white);
+    }
+    .brand-mark {
+      color: color-mix(in oklab, var(--brand) 62%, white);
+    }
+  }
   .glass {
     @apply bg-surface/72 backdrop-blur-2xl backdrop-saturate-[1.8];
   }

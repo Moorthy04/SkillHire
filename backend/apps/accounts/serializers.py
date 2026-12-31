@@ -151,20 +151,76 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     password = serializers.CharField()
 
 
+def web_url(value):
+    """Accepts "github.com/riya" as well as a full address; always stores an https URL."""
+    value = value.strip()
+    if value and "://" not in value:
+        value = f"https://{value}"
+    return serializers.URLField(max_length=500).run_validation(value) if value else ""
+
+
+class AchievementSerializer(serializers.Serializer):
+    KINDS = ["award", "certification", "competition", "publication", "other"]
+
+    kind = serializers.ChoiceField(choices=KINDS, default="award")
+    title = serializers.CharField(max_length=160)
+    issuer = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
+    date = serializers.RegexField(r"^(\d{4}(-\d{2})?)?$", required=False, allow_blank=True, default="")
+    url = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
+    summary = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+    def validate_url(self, value):
+        return web_url(value)
+
+    def validate(self, attrs):
+        # PATCH is partial, which skips field defaults; every stored item still has every key.
+        return {"kind": "award", "issuer": "", "date": "", "url": "", "summary": "", **attrs}
+
+
+class FeaturedSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=120)
+    url = serializers.CharField(max_length=500)
+    summary = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+
+    def validate_url(self, value):
+        url = web_url(value)
+        if not url:
+            raise serializers.ValidationError("Add the link.")
+        return url
+
+    def validate(self, attrs):
+        return {"summary": "", **attrs}
+
+
 class CandidateProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     first_name = serializers.CharField(write_only=True, required=False)
     last_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
     phone = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    links = serializers.ListField(child=serializers.CharField(max_length=500, allow_blank=True), max_length=12, required=False)
+    achievements = AchievementSerializer(many=True, required=False, max_length=30)
+    featured = FeaturedSerializer(many=True, required=False, max_length=8)
+    github_url = serializers.CharField(read_only=True)
     completion = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = CandidateProfile
         fields = [
             "user", "first_name", "last_name", "phone", "headline", "location", "about", "skills",
-            "experience_years", "resume", "github_url", "linkedin_url", "portfolio_url", "education",
-            "experience", "completion",
+            "experience_years", "resume", "links", "github_url", "education", "experience", "achievements",
+            "featured", "completion",
         ]
+
+    def validate_links(self, values):
+        urls = []
+        for value in values:
+            try:
+                url = web_url(value)
+            except serializers.ValidationError:
+                raise serializers.ValidationError(f"“{value}” isn't a web address.")
+            if url and url.rstrip("/").lower() not in [u.rstrip("/").lower() for u in urls]:
+                urls.append(url)
+        return urls
 
     def update(self, profile, data):
         user_fields = {k: data.pop(k) for k in ("first_name", "last_name", "phone") if k in data}
@@ -172,4 +228,8 @@ class CandidateProfileSerializer(serializers.ModelSerializer):
             for key, value in user_fields.items():
                 setattr(profile.user, key, value)
             profile.user.save(update_fields=list(user_fields))
+        # JSON lists validated by nested serializers; DRF won't write nested data itself.
+        for key in ("achievements", "featured"):
+            if key in data:
+                setattr(profile, key, [dict(item) for item in data.pop(key)])
         return super().update(profile, data)

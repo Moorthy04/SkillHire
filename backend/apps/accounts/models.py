@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
@@ -77,21 +79,29 @@ class CandidateProfile(TimeStampedModel):
     skills = models.JSONField(default=list, blank=True)
     experience_years = models.DecimalField(max_digits=4, decimal_places=1, default=0)
     resume = models.FileField(upload_to="resumes/", blank=True)
-    github_url = models.URLField(blank=True)
-    linkedin_url = models.URLField(blank=True)
-    portfolio_url = models.URLField(blank=True)
+    # Profile URLs on any platform (GitHub, LinkedIn, LeetCode, a personal site…), in the order the candidate chose.
+    links = models.JSONField(default=list, blank=True)
     education = models.JSONField(default=list, blank=True)
     experience = models.JSONField(default=list, blank=True)
+    # Awards, certifications, contests and publications: {kind, title, issuer, date, url, summary}.
+    achievements = models.JSONField(default=list, blank=True)
+    # Work the candidate wants seen first, LinkedIn-style: {title, url, summary}.
+    featured = models.JSONField(default=list, blank=True)
 
     def __str__(self):
         return f"Profile of {self.user}"
+
+    @property
+    def github_url(self):
+        """The candidate's GitHub link, which applications carry along."""
+        return next((url for url in self.links if urlparse(url).hostname in ("github.com", "www.github.com")), "")
 
     @property
     def completion(self):
         """Percentage of the profile a recruiter would expect to see filled in."""
         checks = [
             bool(self.headline), bool(self.location), bool(self.skills), bool(self.resume),
-            bool(self.github_url or self.linkedin_url or self.portfolio_url), bool(self.education),
+            bool(self.links), bool(self.education),
             bool(self.user.phone),
         ]
         return round(100 * sum(checks) / len(checks))
