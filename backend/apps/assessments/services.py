@@ -15,9 +15,10 @@ from apps.applications.services import change_status
 from apps.notifications.services import notify, reply_to_for
 
 from .models import (
-    ASSESSMENT_TYPES, FLAGGED_KINDS, VIOLATION_KINDS, Answer, Attempt, AttemptStatus, CutoffType, Question,
+    ASSESSMENT_TYPES, FLAGGED_KINDS, PROBLEM_KINDS, VIOLATION_KINDS, Answer, Attempt, AttemptStatus, CutoffType, Question,
     QuestionKind, Round, RoundStatus, ScheduleMode, TestCase,
 )
+from .data_runner import run_data_against
 from .runner import run_against
 
 FINISHED = (ProgressStatus.QUALIFIED, ProgressStatus.NOT_QUALIFIED, ProgressStatus.ABSENT)
@@ -264,13 +265,17 @@ def grade_attempt(attempt):
 
 
 def _grade(question, answer):
-    if question.kind == QuestionKind.CODING:
+    if question.kind in PROBLEM_KINDS:
         if not answer.code.strip() or not answer.language:
             answer.test_results = []
             return Decimal(0)
-        results = run_against(answer.language, answer.code, list(question.test_cases.all()), question.time_limit_seconds)
+        cases = list(question.test_cases.all())
+        if question.kind == QuestionKind.DATABASE:
+            results = run_data_against(answer.language, answer.code, question, cases)
+        else:
+            results = run_against(answer.language, answer.code, cases, question.time_limit_seconds)
         answer.test_results = [_public_result(r) for r in results]
-        weight = sum(c.weight for c in question.test_cases.all()) or 1
+        weight = sum(c.weight for c in cases) or 1
         passed = sum(r["weight"] for r in results if r["passed"])
         return (question.marks * Decimal(passed) / Decimal(weight)).quantize(Decimal("0.01"))
     if not answer.selected_options:

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, CheckCircle2, Clock, Eye, EyeOff, Play, Plus, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Clock, Eye, EyeOff, Play, Plus, Trash2, XCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -81,12 +81,24 @@ export function useLanguages() {
   });
 }
 
+/** Which languages this server's code runner can execute now (GET /runner/). */
+export function useRunnerStatus() {
+  return useQuery({
+    queryKey: ["hr", "runner"],
+    queryFn: () => api.get("/runner/"),
+    staleTime: 60_000,
+  });
+}
+
 export function QuestionEditor({ open, onClose, roundId, question, kind, readOnly }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState(() => blank(kind));
   const [errors, setErrors] = useState({});
   const [starterLang, setStarterLang] = useState("python");
   const languages = useLanguages();
+  const runner = useRunnerStatus();
+  const runnable = runner.data?.languages;
+  const cantRun = runnable ? draft.languages.filter((l) => runnable[l] === false) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -422,12 +434,28 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
                       >
                         {on && <Check className="size-3.5" strokeWidth={3} />}
                         {lang.label}
+                        {runnable?.[lang.value] === false && (
+                          <span
+                            title="This server's code runner can't run it yet"
+                            aria-label="(can't run on this server yet)"
+                            className="size-1.5 rounded-full bg-warning"
+                          />
+                        )}
                       </button>
                     );
                   })}
                 </div>
               )}
               {errors.languages && <p className="mt-2 text-[13px] text-danger">{errors.languages}</p>}
+              {cantRun.length > 0 && (
+                <p className="mt-3 flex gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-[13px] leading-5 text-ink">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+                  <span>
+                    {runner.data.error ||
+                      `This server has no code runner yet, so ${cantRun.length === 1 ? "one allowed language" : `${cantRun.length} allowed languages`} (marked with a dot) can't run. Your administrator can start SkillHire's bundled runner to enable every language.`}
+                  </span>
+                </p>
+              )}
             </div>
 
             {draft.languages.length > 0 && (

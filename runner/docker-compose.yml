@@ -1,0 +1,117 @@
+# SkillHire's code runner: the sandboxed execution service that runs candidate code, the way LeetCode or HackerRank
+# run it on their servers. Start one of the profiles below, then point SkillHire at it in the root .env.
+#
+#   docker compose --profile judge0 up -d     Judge0 CE, every language preinstalled (needs cgroup v1, see README)
+#   docker compose --profile piston up -d     Piston, works on cgroup v2; install languages with ./install-piston.py
+#   docker compose --profile sql up -d        PostgreSQL, MySQL, SQL Server and Oracle sandboxes for SQL questions
+#   docker compose --profile pandas up -d     the pandas sandbox for pandas questions
+#
+# Profiles combine: `docker compose --profile judge0 --profile sql up -d`.
+name: skillhire-runner
+
+services:
+  # ---------- Judge0 CE (https://github.com/judge0/judge0) ----------
+  judge0:
+    profiles: [judge0]
+    image: judge0/judge0:1.13.1
+    volumes: ["./judge0.conf:/judge0.conf:ro"]
+    ports: ["127.0.0.1:2358:2358"]
+    privileged: true
+    restart: unless-stopped
+    depends_on: [judge0-db, judge0-redis]
+
+  judge0-workers:
+    profiles: [judge0]
+    image: judge0/judge0:1.13.1
+    command: ["./scripts/workers"]
+    volumes: ["./judge0.conf:/judge0.conf:ro"]
+    privileged: true
+    restart: unless-stopped
+    depends_on: [judge0-db, judge0-redis]
+
+  judge0-db:
+    profiles: [judge0]
+    image: postgres:16
+    env_file: judge0.conf
+    volumes: [judge0-db:/var/lib/postgresql/data/]
+    restart: unless-stopped
+
+  judge0-redis:
+    profiles: [judge0]
+    image: redis:7
+    command: ["bash", "-c", 'docker-entrypoint.sh --appendonly no --requirepass "$$REDIS_PASSWORD"']
+    env_file: judge0.conf
+    restart: unless-stopped
+
+  # ---------- Piston (https://github.com/engineer-man/piston) ----------
+  piston:
+    profiles: [piston]
+    image: ghcr.io/engineer-man/piston
+    ports: ["127.0.0.1:2000:2000"]
+    privileged: true
+    tmpfs: ["/piston/jobs:exec,uid=1000,gid=1000,mode=711", "/tmp:exec"]
+    volumes: [piston-packages:/piston/packages]
+    environment:
+      PISTON_RUN_TIMEOUT: "15000"
+      PISTON_COMPILE_TIMEOUT: "30000"
+      PISTON_OUTPUT_MAX_SIZE: "65536"
+      PISTON_DISABLE_NETWORKING: "true"
+    restart: unless-stopped
+
+  # ---------- SQL sandboxes: dedicated servers holding throwaway data only, never your real databases ----------
+  # SkillHire logs in as the administrator below, and for each submission creates a throwaway user and schema,
+  # runs the candidate's query as that user, then drops both. Ports listen on this machine only.
+  sql-postgres:
+    profiles: [sql]
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${SANDBOX_PASSWORD:-Change-me-9}
+    ports: ["127.0.0.1:5434:5432"]
+    restart: unless-stopped
+
+  sql-mysql:
+    profiles: [sql]
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${SANDBOX_PASSWORD:-Change-me-9}
+    ports: ["127.0.0.1:3307:3306"]
+    restart: unless-stopped
+
+  sql-mssql:
+    profiles: [sql]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express  # free for production use
+      MSSQL_SA_PASSWORD: ${SANDBOX_PASSWORD:-Change-me-9}
+    ports: ["127.0.0.1:1434:1433"]
+    restart: unless-stopped
+
+  sql-oracle:
+    profiles: [sql]
+    image: gvenzl/oracle-free:23-slim
+    environment:
+      ORACLE_PASSWORD: ${SANDBOX_PASSWORD:-Change-me-9}
+    ports: ["127.0.0.1:1522:1521"]
+    restart: unless-stopped
+
+  # ---------- pandas sandbox (runner/pandas) ----------
+  # No network at all: SkillHire reaches it through a Unix socket in ./pandas/run, shared with this machine.
+  pandas:
+    profiles: [pandas]
+    build: ./pandas
+    # Runs as the user who owns ./pandas/run (usually you), so it can create the socket there. Not root either way.
+    user: "${SANDBOX_UID:-1000}:${SANDBOX_GID:-1000}"
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    volumes: ["./pandas/run:/run/skillhire"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 4g
+    restart: unless-stopped
+
+volumes:
+  judge0-db:
+  piston-packages:

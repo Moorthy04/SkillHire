@@ -9,6 +9,7 @@ the intern job has interviews booked for tomorrow, Product Designer is down to a
 with one offer out, and Developer Advocate closed with a hire.
 """
 
+import json
 import io
 from contextlib import contextmanager
 from datetime import datetime, time, timedelta
@@ -77,6 +78,31 @@ TECH_MCQ = [
         "None by default", "Every view", "Only admin views", "Only GET requests"], [0]),
     ("Time complexity of binary search on a sorted array?", ["O(n)", "O(log n)", "O(n log n)", "O(1)"], [1]),
 ]
+
+# A database problem: the same tables and answer on MySQL, PostgreSQL, SQL Server, Oracle, SQLite and pandas.
+SQL_PROBLEM = {
+    "title": "Top Earner per Department",
+    "body": "Find the highest-paid employee in each department.\n\n"
+            "Return department (the department's name), employee (the employee's name) and salary. "
+            "If two people share the top salary, return both. Departments with no employees are left out.",
+    "schema": [
+        {"name": "departments", "columns": [{"name": "id", "type": "integer"}, {"name": "name", "type": "text"}]},
+        {"name": "employees", "columns": [
+            {"name": "id", "type": "integer"}, {"name": "name", "type": "text"},
+            {"name": "salary", "type": "decimal"}, {"name": "department_id", "type": "integer"},
+        ]},
+    ],
+    # (departments, employees, expected rows, shown to candidates)
+    "cases": [
+        ([[1, "Engineering"], [2, "Sales"]],
+         [[1, "Asha", 95000, 1], [2, "Ravi", 120000, 1], [3, "Meena", 70000, 2], [4, "Joe", 88000, 2]],
+         [["Engineering", "Ravi", "120000"], ["Sales", "Joe", "88000"]], True),
+        ([[1, "Engineering"], [2, "Sales"], [3, "Legal"]],
+         [[1, "Asha", 120000, 1], [2, "Ravi", 120000, 1], [3, "Meena", 91000.5, 2]],
+         [["Engineering", "Asha", "120000"], ["Engineering", "Ravi", "120000"], ["Sales", "Meena", "91000.5"]], False),
+        ([[1, "Support"]], [], [], False),
+    ],
+}
 
 CODING = [
     {
@@ -588,13 +614,22 @@ class Command(BaseCommand):
                 correct_options=[chr(97 + a) for a in answers],
             )
         coding = Round.objects.create(job=job, order=3, title="Coding challenge", round_type="test", duration_minutes=60,
-                                      cutoff_value=50, instructions="Two problems. Hidden test cases decide your score.")
+                                      cutoff_value=50, instructions="Two coding problems and one SQL problem. Hidden test cases decide your score.")
         for i, problem in enumerate(CODING):
             q = Question.objects.create(round=coding, kind=QuestionKind.CODING, title=problem["title"], body=problem["body"],
                                         marks=10, order=i, languages=["python", "javascript"],
                                         starter_code=problem["starter"])
             for inp, out, sample in problem["cases"]:
                 TestCase.objects.create(question=q, input=inp, expected_output=out, is_sample=sample)
+        sql = Question.objects.create(
+            round=coding, kind=QuestionKind.DATABASE, title=SQL_PROBLEM["title"], body=SQL_PROBLEM["body"], marks=10,
+            order=len(CODING), languages=["mysql", "postgresql", "mssql", "oracle", "sqlite", "pandas"],
+            schema=SQL_PROBLEM["schema"])
+        for departments, employees, rows, sample in SQL_PROBLEM["cases"]:
+            TestCase.objects.create(
+                question=sql, is_sample=sample,
+                input=json.dumps({"tables": {"departments": departments, "employees": employees}}),
+                expected_output=json.dumps({"columns": ["department", "employee", "salary"], "rows": rows}))
         Round.objects.create(job=job, order=4, title="Pair programming", round_type="live_practical",
                              duration_minutes=45, cutoff_value=60,
                              instructions="Share your screen and build a small feature while we pair with you.",

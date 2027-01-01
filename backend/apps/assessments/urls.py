@@ -9,4 +9,8 @@ router.register("hr/questions", views.HRQuestionViewSet, basename="hr-question")
 router.register("hr/attempts", views.HRAttemptViewSet, basename="hr-attempt")
 router.register("attempts", views.AttemptViewSet, basename="attempt")
 
-urlpatterns = [path("languages/", views.LanguagesView.as_view()), *router.urls]
+urlpatterns = [
+    path("languages/", views.LanguagesView.as_view()),
+    path("runner/", views.RunnerStatusView.as_view()),
+    *router.urls,
+]

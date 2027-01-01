@@ -177,7 +177,7 @@ skillhire/
 
 ## Run it locally
 
-You need Python 3.12 or newer and Node.js 20 or newer. SQLite, inline background tasks and the local code runner are the defaults, so nothing else is required.
+You need Python 3.12 or newer and Node.js 20 or newer. SQLite, inline background tasks and the local code runner are the defaults, so nothing else is required. To run every language and SQL engine, start the sandboxed runner in [runner/](runner/README.md).
 
 **1. Backend**, in one terminal:
 

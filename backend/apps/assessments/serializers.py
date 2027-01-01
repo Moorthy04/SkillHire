@@ -5,8 +5,8 @@ from rest_framework import serializers
 from apps.organizations.views import company_of
 
 from .models import (
-    LIVE_TYPES, Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, RoundType, ScheduleMode,
-    TestCase,
+    LIVE_TYPES, PROBLEM_KINDS, Answer, Attempt, ProctorEvent, Question, QuestionKind, Round, RoundStatus, RoundType,
+    ScheduleMode, TestCase,
 )
 
 DEFAULT_RUBRIC = {
@@ -22,7 +22,8 @@ DEFAULT_RUBRIC = {
         {"name": "Communication", "max": 10},
     ],
 }
-from .runner import available_languages
+from .data_runner import engine_labels, engine_status, parse_case_input, parse_expected, validate_schema
+from .runner import available_languages, runner_status
 from .services import violation_count
 
 
@@ -41,7 +42,7 @@ class QuestionSerializer(serializers.ModelSerializer):
         model = Question
         fields = [
             "id", "round", "kind", "title", "body", "options", "correct_options", "marks", "negative_marks",
-            "languages", "starter_code", "time_limit_seconds", "order", "test_cases",
+            "languages", "starter_code", "schema", "order_matters", "time_limit_seconds", "order", "test_cases",
         ]
 
     def validate_round(self, rnd):
@@ -63,6 +64,8 @@ class QuestionSerializer(serializers.ModelSerializer):
             if unknown:
                 raise serializers.ValidationError({"languages": f"Not available: {', '.join(sorted(unknown))}"})
             return data
+        if kind == QuestionKind.DATABASE:
+            return self._validate_database(data)
         options = data.get("options", getattr(self.instance, "options", []))
         correct = data.get("correct_options", getattr(self.instance, "correct_options", []))
         ids = [o.get("id") for o in options]
@@ -74,6 +77,25 @@ class QuestionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"correct_options": "Mark the correct answer."})
         if kind == QuestionKind.MCQ_SINGLE and len(correct) != 1:
             raise serializers.ValidationError({"correct_options": "Single-answer questions have exactly one correct option."})
+        return data
+
+    def _validate_database(self, data):
+        engines = data.get("languages", getattr(self.instance, "languages", []))
+        if not engines:
+            raise serializers.ValidationError({"languages": "Allow at least one database."})
+        unknown = set(engines) - set(engine_labels())
+        if unknown:
+            raise serializers.ValidationError({"languages": f"Not supported: {', '.join(sorted(unknown))}"})
+        schema = data.get("schema", getattr(self.instance, "schema", []))
+        problems = validate_schema(schema)
+        if problems:
+            raise serializers.ValidationError({"schema": problems[0]})
+        for number, case in enumerate(data.get("test_cases") or [], 1):
+            try:
+                parse_case_input(schema, case.get("input", ""))
+                parse_expected(case.get("expected_output", ""))
+            except ValueError as exc:
+                raise serializers.ValidationError({"test_cases": f"Test {number}: {exc}"}) from exc
         return data
 
     @transaction.atomic
@@ -127,7 +149,7 @@ class RoundSerializer(serializers.ModelSerializer):
 
     def get_question_mix(self, rnd):
         kinds = [q.kind for q in rnd.questions.all()]
-        return {"choice": sum(k != QuestionKind.CODING for k in kinds), "coding": kinds.count(QuestionKind.CODING)}
+        return {"choice": sum(k not in PROBLEM_KINDS for k in kinds), "coding": sum(k in PROBLEM_KINDS for k in kinds)}
 
     def validate_title(self, title):
         title = title.strip()
@@ -231,7 +253,17 @@ class CandidateQuestionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Question
         fields = ["id", "kind", "title", "body", "options", "marks", "negative_marks", "languages", "starter_code",
-                  "time_limit_seconds", "sample_cases", "hidden_case_count", "multiple"]
+                  "schema", "order_matters", "time_limit_seconds", "sample_cases", "hidden_case_count", "multiple"]
+
+    def to_representation(self, q):
+        data = super().to_representation(q)
+        # Offer only what this server can run, so nobody picks a language that fails on test day. If none of a
+        # question's choices can run, keep them all: the candidate then sees why instead of an empty picker.
+        runnable = self.context.get("runnable")
+        if runnable is not None:
+            usable = [key for key in data["languages"] if key in runnable]
+            data["languages"] = usable or data["languages"]
+        return data
 
     def get_sample_cases(self, q):
         return [{"input": c.input, "expected_output": c.expected_output} for c in q.test_cases.all() if c.is_sample]
@@ -268,7 +300,10 @@ class CandidateAttemptSerializer(serializers.ModelSerializer):
         if not attempt.is_open:
             return []
         by_id = {q.id: q for q in Question.objects.filter(id__in=attempt.question_order).prefetch_related("test_cases")}
-        return CandidateQuestionSerializer([by_id[i] for i in attempt.question_order if i in by_id], many=True).data
+        runnable = {k for k, ok in runner_status()["languages"].items() if ok} | {
+            k for k, ok in engine_status().items() if ok}
+        return CandidateQuestionSerializer([by_id[i] for i in attempt.question_order if i in by_id], many=True,
+                                           context={"runnable": runnable}).data
 
     def get_round(self, attempt):
         r = attempt.round
@@ -285,7 +320,7 @@ class CandidateAttemptSerializer(serializers.ModelSerializer):
         return timezone.now()
 
     def get_language_labels(self, attempt):
-        return available_languages()
+        return {**available_languages(), **engine_labels()}
 
 
 class ProctorEventSerializer(serializers.ModelSerializer):

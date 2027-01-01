@@ -101,15 +101,18 @@ All settings are read from `.env` in the project root. It is not in the reposito
 | `FRONTEND_URL` | `http://localhost:5173` | Used for links in emails |
 | `CELERY_TASK_ALWAYS_EAGER` | `True` | `False` sends background work through Redis to a Celery worker |
 | `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Used when `CELERY_TASK_ALWAYS_EAGER=False` |
-| `CODE_RUNNER` | `local` | `local` runs candidate code directly on the server and is for development only. Use `judge0` anywhere else |
-| `JUDGE0_URL`, `JUDGE0_API_KEY` | — | A Judge0 CE instance for sandboxed code execution |
+| `CODE_RUNNER` | `auto` | `auto` uses Judge0 if `JUDGE0_URL` is set, else Piston if `PISTON_URL` is set, else `local`. `local` runs candidate code directly on the server and is for development only |
+| `JUDGE0_URL`, `JUDGE0_API_KEY` | — | A Judge0 CE server from `runner/`, or `https://judge0-ce.p.rapidapi.com` with a RapidAPI key |
+| `PISTON_URL`, `PISTON_API_KEY` | — | A Piston server from `runner/`, for hosts where Judge0 can't run (cgroup v2) |
+| `SQL_POSTGRES_URL`, `SQL_MYSQL_URL`, `SQL_MSSQL_URL`, `SQL_ORACLE_URL` | — | Admin URLs of the dedicated SQL sandboxes from `runner/`. SQLite problems need nothing |
+| `PANDAS_RUNNER_URL` | — | The pandas sandbox from `runner/`, e.g. `unix:///path/to/runner/pandas/run/pandas.sock` |
 | `JITSI_DOMAIN` | `meet.jit.si` | The public server asks the first participant to sign in. Self-host Jitsi or use JaaS in production |
 | `EMAIL_BACKEND`, `EMAIL_*` | console | Any SMTP provider |
 
 ## Deploying
 
 - Use PostgreSQL, Redis, a Celery worker and Celery beat (or the `send_reminders` cron above). Set `DEBUG=False` and a strong `SECRET_KEY`, and serve everything over HTTPS.
-- Run candidate code through Judge0. Never use `CODE_RUNNER=local` on a public server.
+- Start the code runner in `runner/` (see [runner/README.md](../runner/README.md)) and point SkillHire at it. Every language and database is offered whatever the server has installed; the runner is what executes them. Never use `CODE_RUNNER=local` on a public server.
 - Use a self-hosted Jitsi server or a JaaS account for live rounds.
 - Keep résumés, webcam snapshots and offer letters in object storage such as S3.
 - Run `python manage.py collectstatic`, build the frontend with `npm run build`, and serve `frontend/dist` from a web server or CDN.

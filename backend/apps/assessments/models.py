@@ -146,6 +146,11 @@ class QuestionKind(models.TextChoices):
     MCQ_SINGLE = "mcq_single", "Single correct answer"
     MCQ_MULTI = "mcq_multi", "Multiple correct answers"
     CODING = "coding", "Coding problem"
+    DATABASE = "database", "Database problem (SQL or pandas)"
+
+
+# Kinds answered in the code editor and graded on test cases, rather than by picking options.
+PROBLEM_KINDS = {QuestionKind.CODING, QuestionKind.DATABASE}
 
 
 class Question(TimeStampedModel):
@@ -159,6 +164,10 @@ class Question(TimeStampedModel):
     negative_marks = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     languages = models.JSONField(default=list, blank=True)
     starter_code = models.JSONField(default=dict, blank=True)
+    # Database problems: the tables, as [{"name": "employees", "columns": [{"name": "id", "type": "integer"}]}],
+    # and whether the result's row order is part of the answer (only when the problem asks for an ORDER BY).
+    schema = models.JSONField(default=list, blank=True)
+    order_matters = models.BooleanField(default=False)
     time_limit_seconds = models.PositiveIntegerField(default=5)
     order = models.PositiveIntegerField(default=0)
 

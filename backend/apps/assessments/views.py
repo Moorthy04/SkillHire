@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from django.db import transaction
 from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
@@ -16,8 +18,9 @@ from apps.core.permissions import IsCandidate, IsHR
 from apps.organizations.views import company_of
 
 from . import services
-from .models import Attempt, Question, QuestionKind, Round, RoundStatus
-from .runner import available_languages, run_against, run_code
+from .models import PROBLEM_KINDS, Attempt, Question, QuestionKind, Round, RoundStatus
+from .data_runner import engine_labels, engine_status, run_data_against, validate_schema
+from .runner import available_languages, run_against, run_code, runner_status
 from .serializers import (
     CandidateAttemptSerializer, HRAttemptSerializer, HRRoundDetailSerializer, ProctorEventSerializer,
     QuestionSerializer, RoundSerializer,
@@ -27,6 +30,15 @@ from .serializers import (
 class LanguagesView(APIView):
     def get(self, request):
         return Response(available_languages())
+
+
+class RunnerStatusView(APIView):
+    """Which languages this server's code runner can execute now, so HR isn't surprised on test day."""
+
+    permission_classes = [IsHR]
+
+    def get(self, request):
+        return Response({**runner_status(), "engines": engine_status(), "engine_labels": engine_labels()})
 
 
 # ---------- HR ----------
@@ -207,9 +219,9 @@ class HRQuestionViewSet(viewsets.ModelViewSet):
         if request.query_params.get("exclude_round"):
             qs = qs.exclude(round_id=request.query_params["exclude_round"])
         if request.query_params.get("kind") == "coding":
-            qs = qs.filter(kind=QuestionKind.CODING)
+            qs = qs.filter(kind__in=PROBLEM_KINDS)
         elif request.query_params.get("kind") == "choice":
-            qs = qs.exclude(kind=QuestionKind.CODING)
+            qs = qs.exclude(kind__in=PROBLEM_KINDS)
         term = (request.query_params.get("search") or "").strip()
         if term:
             qs = qs.filter(Q(body__icontains=term) | Q(title__icontains=term))
@@ -225,10 +237,29 @@ class HRQuestionViewSet(viewsets.ModelViewSet):
                 break
         return Response(rows)
 
+    @action(detail=False, methods=["post"], url_path="run-database")
+    def run_database(self, request):
+        """Run a reference answer on a database problem that isn't saved yet, so HR can fill in expected results."""
+        schema = request.data.get("schema") or []
+        problems = validate_schema(schema)
+        if problems:
+            raise ValidationError({"schema": problems[0]})
+        draft = SimpleNamespace(schema=schema, order_matters=bool(request.data.get("order_matters")),
+                                time_limit_seconds=min(max(int(request.data.get("time_limit_seconds") or 5), 1), 15))
+        cases = [SimpleNamespace(id=i, input=c.get("input", ""), expected_output=c.get("expected_output", ""),
+                                 is_sample=bool(c.get("is_sample")), weight=int(c.get("weight") or 1))
+                 for i, c in enumerate(request.data.get("test_cases") or [])][:50]
+        results = run_data_against(request.data.get("language"), request.data.get("code", ""), draft, cases)
+        return Response({"results": results, "passed": sum(r["passed"] for r in results), "total": len(results)})
+
     @action(detail=True, methods=["post"])
     def run(self, request, pk=None):
         """Let HR check a reference solution against every test case."""
         question = self.get_object()
+        if question.kind == QuestionKind.DATABASE:
+            results = run_data_against(request.data.get("language"), request.data.get("code", ""), question,
+                                       list(question.test_cases.all()))
+            return Response({"results": results, "passed": sum(r["passed"] for r in results), "total": len(results)})
         if question.kind != QuestionKind.CODING:
             raise ValidationError({"detail": "Only coding problems can be run."})
         results = run_against(request.data.get("language"), request.data.get("code", ""),
@@ -294,12 +325,17 @@ class AttemptViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         if language not in (question.languages or []):
             raise ValidationError({"detail": "That language isn't allowed for this problem."})
         services.save_answer(attempt, question.id, code=code, language=language)
+        samples = [c for c in question.test_cases.all() if c.is_sample]
+        if question.kind == QuestionKind.DATABASE:
+            results = run_data_against(language, code, question, samples)
+            for r, case in zip(results, samples):
+                r["input"], r["expected_output"] = case.input, case.expected_output
+            return Response({"results": results})
         custom = request.data.get("custom_input")
         if custom is not None:
             result = run_code(language, code, custom, question.time_limit_seconds)
             return Response({"custom": {"status": result.status, "stdout": result.stdout, "stderr": result.stderr,
                                         "time_ms": result.time_ms}})
-        samples = [c for c in question.test_cases.all() if c.is_sample]
         results = run_against(language, code, samples, question.time_limit_seconds)
         for r, case in zip(results, samples):
             r["input"], r["expected_output"] = case.input, case.expected_output

@@ -119,6 +119,17 @@ func main() {
 // Read the input with readLine() and print the answer with print.
 `,
   },
+  dart: {
+    monaco: "dart",
+    template: `import 'dart:io';
+
+void main() {
+  final line = stdin.readLineSync();
+
+  // Read the input with stdin.readLineSync() and print the answer with print.
+}
+`,
+  },
   rust: {
     monaco: "rust",
     template: `use std::io::{self, Read};
@@ -205,12 +216,158 @@ my @lines = <STDIN>;
 read -r line
 `,
   },
+  objectivec: {
+    monaco: "objective-c",
+    template: `#import <Foundation/Foundation.h>
+#include <stdio.h>
+
+int main(int argc, const char *argv[]) {
+    @autoreleasepool {
+        // Read the input with scanf and print the answer with printf.
+    }
+    return 0;
+}
+`,
+  },
+  fsharp: {
+    monaco: "fsharp",
+    template: `open System
+
+let input = Console.In.ReadToEnd()
+
+// Read the input and print the answer with printfn.
+`,
+  },
+  groovy: {
+    monaco: "java",
+    template: `def input = System.in.newReader()
+
+// Read the input with input.readLine() and print the answer with println.
+`,
+  },
+  clojure: {
+    monaco: "clojure",
+    template: `;; Read the input with (read-line) and print the answer with println.
+(let [line (read-line)]
+  )
+`,
+  },
+  erlang: {
+    monaco: "plaintext",
+    template: `%% Run with escript: main/1 is the entry point.
+main(_) ->
+    Line = io:get_line(""),
+    %% Read the input with io:get_line and print the answer with io:format.
+    ok.
+`,
+  },
+  ocaml: {
+    monaco: "fsharp",
+    template: `let () =
+  let line = input_line stdin in
+  (* Read the input with input_line and print the answer with print_endline. *)
+  ignore line
+`,
+  },
+  fortran: {
+    monaco: "plaintext",
+    template: `program main
+  implicit none
+
+  ! Read the input with read(*, *) and print the answer with print *.
+
+end program main
+`,
+  },
+  pascal: {
+    monaco: "pascal",
+    template: `program Main;
+
+var
+  line: string;
+
+begin
+  ReadLn(line);
+  { Read the input with ReadLn and print the answer with WriteLn. }
+end.
+`,
+  },
+  vbnet: {
+    monaco: "vb",
+    template: `Imports System
+
+Module Main
+    Sub Main()
+        Dim line As String = Console.ReadLine()
+
+        ' Read the input with Console.ReadLine and print the answer with Console.WriteLine.
+    End Sub
+End Module
+`,
+  },
+  d: {
+    monaco: "cpp",
+    template: `import std.stdio;
+
+void main() {
+    // Read the input with readln and print the answer with writeln.
+    auto line = readln();
+}
+`,
+  },
+  octave: {
+    monaco: "plaintext",
+    template: `% Read the input with fgetl(stdin) and print the answer with disp or printf.
+line = fgetl(stdin);
+`,
+  },
+  lisp: {
+    monaco: "scheme",
+    template: `;; Read the input with (read-line) and print the answer with format.
+(let ((line (read-line *standard-input* nil)))
+  (declare (ignorable line)))
+`,
+  },
 };
 
-export const monacoLanguage = (key) => LANGUAGES[key]?.monaco ?? "plaintext";
+/**
+ * Database problems (backend/apps/assessments/data_runner.py): the same tables on every engine. SQL engines start from
+ * a comment; pandas starts from a solve() whose parameters are the problem's tables, as on LeetCode.
+ */
+export const ENGINES = {
+  mysql: { monaco: "mysql", comment: "MySQL" },
+  postgresql: { monaco: "pgsql", comment: "PostgreSQL" },
+  mssql: { monaco: "sql", comment: "SQL Server (T-SQL)" },
+  oracle: { monaco: "sql", comment: "Oracle (no trailing semicolon needed)" },
+  sqlite: { monaco: "sql", comment: "SQLite" },
+  pandas: { monaco: "python" },
+};
+
+export const isProblem = (question) => question?.kind === "coding" || question?.kind === "database";
+
+function engineStarter(question, key) {
+  if (key === "pandas") {
+    const params = (question.schema ?? []).map((t) => `${t.name}: pd.DataFrame`).join(", ");
+    return `import pandas as pd
+
+
+def solve(${params}) -> pd.DataFrame:
+    # Return the result table as a DataFrame.
+    ...
+`;
+  }
+  return `-- ${ENGINES[key]?.comment ?? "SQL"}: write one query that returns the result table.
+
+SELECT
+`;
+}
+
+export const monacoLanguage = (key) => LANGUAGES[key]?.monaco ?? ENGINES[key]?.monaco ?? "plaintext";
 
 /** The code a candidate starts from: HR's starter code for the language, or the language's own template. */
-export const starterFor = (question, key) => question.starter_code?.[key] || LANGUAGES[key]?.template || "";
+export const starterFor = (question, key) =>
+  question.starter_code?.[key] ||
+  (question.kind === "database" ? engineStarter(question, key) : LANGUAGES[key]?.template || "");
 
 /** `keys` in the order the server lists languages, so every picker shows them the same way. */
 export function inCatalogOrder(keys, labels) {

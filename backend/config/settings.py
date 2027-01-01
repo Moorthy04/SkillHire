@@ -13,7 +13,7 @@ env = environ.Env(
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
     CORS_ALLOWED_ORIGINS=(list, ["http://localhost:5173", "http://127.0.0.1:5173"]),
     CELERY_TASK_ALWAYS_EAGER=(bool, True),
-    CODE_RUNNER=(str, "local"),
+    CODE_RUNNER=(str, "auto"),
 )
 environ.Env.read_env(PROJECT_ROOT / ".env")
 
@@ -139,10 +139,22 @@ CELERY_BEAT_SCHEDULE = {
     "deadline-reminders": {"task": "apps.assessments.tasks.send_deadline_reminders", "schedule": 300},
 }
 
-# Code execution for coding rounds: "judge0" in production, "local" only for development.
+# Code execution for coding rounds (apps/assessments/runner.py). "auto" uses Judge0 when JUDGE0_URL is set, else
+# Piston when PISTON_URL is set, else local processes (development only). runner/ starts Judge0 or Piston.
 CODE_RUNNER = env("CODE_RUNNER")
 JUDGE0_URL = env("JUDGE0_URL", default="")
 JUDGE0_API_KEY = env("JUDGE0_API_KEY", default="")
+PISTON_URL = env("PISTON_URL", default="")
+PISTON_API_KEY = env("PISTON_API_KEY", default="")
+
+# Database problems (apps/assessments/data_runner.py). SQLite always works. Each URL is an administrator account on a
+# dedicated sandbox server (runner/ starts them): SkillHire creates a throwaway user and schema per submission there.
+SQL_POSTGRES_URL = env("SQL_POSTGRES_URL", default="")  # postgresql://postgres:pw@localhost:5434/postgres
+SQL_MYSQL_URL = env("SQL_MYSQL_URL", default="")  # mysql://root:pw@localhost:3307/
+SQL_MSSQL_URL = env("SQL_MSSQL_URL", default="")  # mssql://sa:pw@localhost:1434/
+SQL_ORACLE_URL = env("SQL_ORACLE_URL", default="")  # oracle://system:pw@localhost:1522/FREEPDB1
+# The pandas sandbox from runner/pandas: unix:///path/to/runner/pandas/run/pandas.sock or http://host:port.
+PANDAS_RUNNER_URL = env("PANDAS_RUNNER_URL", default="")
 
 JITSI_DOMAIN = env("JITSI_DOMAIN", default="meet.jit.si")
 

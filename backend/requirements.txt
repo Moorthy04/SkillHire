@@ -10,3 +10,9 @@ pillow==13.0.0
 redis==8.2.1
 reportlab==5.2.0
 requests==2.34.2
+# Database problems (apps/assessments/data_runner.py). Each driver is loaded only when its sandbox URL is set.
+# psycopg also lets SkillHire itself run on PostgreSQL (DATABASE_URL=postgres://...).
+oracledb>=2.0
+psycopg[binary]>=3.2
+pymssql>=2.3
+PyMySQL>=1.1

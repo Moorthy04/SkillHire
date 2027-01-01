@@ -9,6 +9,7 @@ import { api, errorMessage } from "@/lib/api";
 import { plural } from "@/lib/format";
 
 import { LIBRARY } from "./library";
+import { isProblem } from "@/lib/languages";
 
 const KIND = { mcq_single: "Single answer", mcq_multi: "Multiple answers", coding: "Coding" };
 const IDS = "abcdefghijklmnopqrstuvwxyz";
@@ -237,7 +238,7 @@ export function ImportModal({ open, onClose, roundId, onImported }) {
 }
 
 function answerSummary(q) {
-  if (q.kind === "coding") return `${q.languages.join(", ")} · ${plural(q.test_cases.length, "test")}`;
+  if (isProblem(q)) return `${q.languages.join(", ")} · ${plural(q.test_cases.length, "test")}`;
   const correct = q.options.filter((o) => q.correct_options.includes(o.id)).map((o) => o.text);
   return `Answer: ${correct.join(", ")}`;
 }
@@ -269,7 +270,7 @@ export function BankModal({ open, onClose, roundId, onAdded }) {
     }
     const term = search.trim().toLowerCase();
     return (mine.data ?? [])
-      .filter((q) => kind === "all" || (kind === "coding" ? q.kind === "coding" : q.kind !== "coding"))
+      .filter((q) => kind === "all" || (kind === "coding" ? isProblem(q) : !isProblem(q)))
       .filter((q) => !term || `${q.title} ${q.body}`.toLowerCase().includes(term))
       .map((q) => ({ key: `mine-${q.id}`, question: q, source: `${q.source.job} · ${q.source.round}` }));
   }, [tab, setKey, mine.data, search, kind]);

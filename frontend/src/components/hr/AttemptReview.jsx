@@ -23,6 +23,7 @@ import { useState } from "react";
 import { Badge, EmptyState, Modal, Segmented, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
+import { isProblem } from "@/lib/languages";
 
 const EVENT = {
   tab_hidden: { label: "Left the test tab", icon: <EyeOff /> },
@@ -132,7 +133,7 @@ export function AttemptReview({ attemptId, onClose }) {
                         </Badge>
                       </div>
 
-                      {q.kind === "coding" ? (
+                      {isProblem(q) ? (
                         <div className="mt-4 space-y-3">
                           {a.code ? (
                             <pre className="max-h-72 overflow-auto rounded-xl bg-[#1d1d1f] p-4 font-mono text-[12.5px] leading-5 text-[#f5f5f7] scrollbar-thin">

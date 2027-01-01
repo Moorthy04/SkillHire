@@ -21,6 +21,7 @@ import {
 import { Badge, Modal, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
+import { isProblem } from "@/lib/languages";
 
 const EVENT = {
   tab_hidden: { label: "Left the test tab", icon: <AppWindow />, flag: true },
@@ -112,7 +113,7 @@ export function AttemptReview({ attemptId, onClose }) {
                         {Number(ans.score)} / {Number(q.marks)}
                       </Badge>
                     </div>
-                    {q.kind === "coding" ? (
+                    {isProblem(q) ? (
                       <>
                         <div className="mb-1.5 text-[12px] text-ink-2">{ans.language || "No language chosen"}</div>
                         <pre className="max-h-72 overflow-auto rounded-xl bg-fill p-3 font-mono text-[12px] leading-5 scrollbar-thin">

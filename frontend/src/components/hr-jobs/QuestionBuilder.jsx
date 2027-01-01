@@ -6,6 +6,7 @@ import {
   ClipboardPaste,
   Code2,
   Copy,
+  Database,
   GripVertical,
   Library,
   ListChecks,
@@ -21,21 +22,29 @@ import { toast } from "sonner";
 import { Button, IconButton, Input, Segmented, Textarea, useConfirm } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { plural } from "@/lib/format";
+import { isProblem } from "@/lib/languages";
 
 import { BankModal, ImportModal } from "./QuestionImport";
+import { DatabaseQuestionEditor } from "./DatabaseQuestionEditor";
 import { QuestionEditor } from "./QuestionEditor";
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 const MAX_OPTIONS = 10;
 const MOD_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
-export const KIND_LABEL = { mcq_single: "Single answer", mcq_multi: "Multiple answers", coding: "Coding" };
+export const KIND_LABEL = {
+  mcq_single: "Single answer",
+  mcq_multi: "Multiple answers",
+  coding: "Coding",
+  database: "Database",
+};
 
 const ADD = [
   { kind: "mcq_single", label: "Single answer", icon: CircleDot },
   { kind: "mcq_multi", label: "Multiple answers", icon: ListChecks },
   { kind: "true_false", label: "True or false", icon: ToggleLeft },
   { kind: "coding", label: "Coding problem", icon: Code2 },
+  { kind: "database", label: "SQL / pandas problem", icon: Database },
 ];
 
 function blankChoice(kind) {
@@ -129,8 +138,8 @@ export function QuestionBuilder({ round, locked }) {
   });
 
   const add = (kind) => {
-    if (kind === "coding") {
-      setCoding({ question: null });
+    if (kind === "coding" || kind === "database") {
+      setCoding({ question: null, kind });
       return;
     }
     setEditing(null);
@@ -139,7 +148,7 @@ export function QuestionBuilder({ round, locked }) {
   };
 
   const totalMarks = round.questions.reduce((sum, q) => sum + Number(q.marks), 0);
-  const codingCount = round.questions.filter((q) => q.kind === "coding").length;
+  const codingCount = round.questions.filter(isProblem).length;
 
   return (
     <section>
@@ -186,7 +195,7 @@ export function QuestionBuilder({ round, locked }) {
               editing={editing === q.id}
               roundId={round.id}
               onEdit={() => {
-                if (q.kind === "coding") setCoding({ question: q });
+                if (isProblem(q)) setCoding({ question: q, kind: q.kind });
                 else if (!locked) {
                   setAdding(null);
                   setEditing(q.id);
@@ -240,7 +249,16 @@ export function QuestionBuilder({ round, locked }) {
         <p className="rounded-card bg-fill/60 p-6 text-center text-[14px] text-ink-2">This round has no questions.</p>
       )}
 
-      {coding && (
+      {coding?.kind === "database" && (
+        <DatabaseQuestionEditor
+          open
+          onClose={() => setCoding(null)}
+          roundId={round.id}
+          question={coding.question}
+          readOnly={locked}
+        />
+      )}
+      {coding && coding.kind !== "database" && (
         <QuestionEditor
           open
           onClose={() => setCoding(null)}
@@ -268,20 +286,20 @@ function AddBar({ onAdd, empty }) {
         <>
           <p className="text-headline">Add the first question</p>
           <p className="mx-auto mt-1 mb-5 max-w-md text-[14px] text-ink-2">
-            Mix single and multiple answer questions with coding problems in the same test.
+            Mix choice questions with coding, SQL and pandas problems in the same test.
           </p>
         </>
       )}
-      <div className={clsx("grid grid-cols-2 gap-1.5 sm:grid-cols-4", empty && "mx-auto max-w-2xl")}>
+      <div className={clsx("flex flex-wrap gap-1.5", empty && "mx-auto max-w-3xl justify-center")}>
         {ADD.map(({ kind, label, icon: Icon }) => (
           <button
             key={kind}
             type="button"
             onClick={() => onAdd(kind)}
-            className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-fill/60 px-3 text-[14px] font-medium text-ink transition-colors hover:bg-fill-2 active:scale-[0.98]"
+            className="flex h-11 grow items-center justify-center gap-2 rounded-[14px] bg-fill/60 px-4 text-[14px] font-medium whitespace-nowrap text-ink transition-colors hover:bg-fill-2 active:scale-[0.98] sm:grow-0"
           >
             <Icon className="size-4 shrink-0" />
-            <span className="truncate">{label}</span>
+            <span>{label}</span>
           </button>
         ))}
       </div>
@@ -327,7 +345,7 @@ function QuestionItem({ question, index, locked, editing, roundId, onEdit, onDon
 }
 
 function QuestionPreview({ question: q, number, locked, onEdit, onDuplicate, onDelete, onGrab }) {
-  const isCoding = q.kind === "coding";
+  const isCoding = isProblem(q);
   const samples = isCoding ? q.test_cases.filter((c) => c.is_sample).length : 0;
   return (
     <article className="group relative rounded-card bg-surface shadow-card transition-shadow hover:shadow-lift">

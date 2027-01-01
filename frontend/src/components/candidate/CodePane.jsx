@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { CheckCircle2, Maximize2, Minimize2, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { DataTable, InputTables, parseResult, SchemaView } from "@/components/candidate/DataTable";
 import { LanguagePicker } from "@/components/candidate/LanguagePicker";
 import { SplitHandle, useSplit } from "@/components/candidate/Split";
 import { Button, EditorSkeleton, Segmented, Textarea, useConfirm } from "@/components/ui";
@@ -48,7 +49,56 @@ function Block({ label, children, tone }) {
   );
 }
 
+function DatabaseStatement({ question }) {
+  const pandas = question.languages.includes("pandas");
+  const sql = question.languages.some((l) => l !== "pandas");
+  return (
+    <>
+      <div className="mt-6 text-headline">Tables</div>
+      <div className="mt-2">
+        <SchemaView schema={question.schema} />
+      </div>
+      {question.sample_cases.map((c, i) => {
+        const expected = parseResult(c.expected_output);
+        return (
+          <div key={i} className="mt-6 space-y-3">
+            <div className="text-headline">Example {i + 1}</div>
+            <InputTables schema={question.schema} raw={c.input} />
+            {expected && <DataTable caption="Expected result" columns={expected.columns} rows={expected.rows} />}
+          </div>
+        );
+      })}
+      <p className="mt-6 text-[13px] text-ink-2">
+        {[
+          sql && "Write one SQL query that returns the result table.",
+          pandas && "In pandas, return the result from solve() as a DataFrame.",
+          question.order_matters
+            ? "Rows must come in the order shown."
+            : "Rows can come in any order.",
+          `Time limit ${question.time_limit_seconds}s per test.`,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        {question.hidden_case_count > 0 &&
+          ` Your answer is also checked on ${question.hidden_case_count} hidden test${question.hidden_case_count === 1 ? "" : "s"}.`}
+      </p>
+    </>
+  );
+}
+
 export function StatementPane({ question, index, total }) {
+  if (question.kind === "database") {
+    return (
+      <div className="h-full overflow-y-auto px-6 py-6 scrollbar-thin lg:px-8">
+        <div className="text-[13px] text-ink-2">
+          Problem {index + 1} of {total} · {Number(question.marks)} marks
+        </div>
+        <h2 className="text-title-2 mt-1">{question.title || "Database problem"}</h2>
+        <div className="mt-5 whitespace-pre-wrap text-[15px] leading-[1.65]">{question.body}</div>
+        <DatabaseStatement question={question} />
+      </div>
+    );
+  }
   return (
     <div className="h-full overflow-y-auto px-6 py-6 scrollbar-thin lg:px-8">
       <div className="text-[13px] text-ink-2">
@@ -87,6 +137,7 @@ export function EditorPane({
 }) {
   const dark = useTheme().theme === "dark";
   const confirm = useConfirm();
+  const database = question.kind === "database";
   const [mode, setMode] = useState("samples");
   const [input, setInput] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -172,27 +223,31 @@ export function EditorPane({
       />
       <div style={{ height: `${resultsHeight}%` }} className="flex min-h-24 shrink-0 flex-col bg-surface-2">
         <div className="flex h-12 shrink-0 items-center justify-between gap-3 px-4">
-          <Segmented
-            size="sm"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "samples", label: "Sample tests" },
-              { value: "custom", label: "Custom input" },
-            ]}
-          />
+          {database ? (
+            <span className="text-[13px] font-medium text-ink-2">Sample tests</span>
+          ) : (
+            <Segmented
+              size="sm"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "samples", label: "Sample tests" },
+                { value: "custom", label: "Custom input" },
+              ]}
+            />
+          )}
           <Button
             size="sm"
             variant="secondary"
             loading={running}
             icon={<Play className="size-3.5" />}
-            onClick={() => onRun(mode === "custom" ? input : undefined)}
+            onClick={() => onRun(mode === "custom" && !database ? input : undefined)}
           >
             Run
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 scrollbar-thin">
-          {mode === "custom" ? (
+          {mode === "custom" && !database ? (
             <div className="grid gap-3 md:grid-cols-2">
               <Textarea
                 label="Input"
@@ -245,7 +300,8 @@ export function EditorPane({
                     Example {i + 1} · {RUN_STATUS[r.status] ?? r.status}
                     <span className="ml-auto font-normal text-ink-3">{r.time_ms} ms</span>
                   </div>
-                  {!r.passed && (
+                  {!r.passed && database && <DatabaseResult result={r} />}
+                  {!r.passed && !database && (
                     <div className="mt-3 grid gap-3 md:grid-cols-3">
                       <Block label="Input">{r.input ?? ""}</Block>
                       <Block label="Expected">{r.expected_output ?? ""}</Block>
@@ -264,6 +320,27 @@ export function EditorPane({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A failed database test: why, then the expected table beside the candidate's. */
+function DatabaseResult({ result }) {
+  const expected = parseResult(result.expected_output);
+  const actual = parseResult(result.stdout);
+  return (
+    <div className="mt-3 space-y-3">
+      {result.stderr && (
+        <p className={clsx("text-[13px]", result.status === "wrong_answer" ? "text-ink" : "font-mono text-danger")}>
+          {result.stderr}
+        </p>
+      )}
+      {(expected || actual) && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {expected && <DataTable caption="Expected" columns={expected.columns} rows={expected.rows} tone="success" />}
+          {actual && <DataTable caption="Your result" columns={actual.columns} rows={actual.rows} tone="danger" />}
+        </div>
+      )}
     </div>
   );
 }

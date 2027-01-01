@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from apps.assessments.models import QuestionKind, Round, RoundStatus
+from apps.assessments.models import PROBLEM_KINDS, Round, RoundStatus
 from apps.core.permissions import IsHR
 from apps.organizations.views import company_of
 
@@ -89,9 +89,9 @@ def publish_problems(job):
             if not questions:
                 problems.append(f"Round {rnd.order} ({rnd.title}) has no questions yet.")
             for q in questions:
-                if q.kind == QuestionKind.CODING and not q.test_cases.exists():
+                if q.kind in PROBLEM_KINDS and not q.test_cases.exists():
                     problems.append(f"A coding problem in round {rnd.order} has no test cases.")
-                if q.kind != QuestionKind.CODING and not q.correct_options:
+                if q.kind not in PROBLEM_KINDS and not q.correct_options:
                     problems.append(f"A question in round {rnd.order} has no correct answer marked.")
     if job.deadline <= timezone.now():
         problems.append("The application deadline has passed. Pick a new one.")

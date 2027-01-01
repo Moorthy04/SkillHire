@@ -48,7 +48,7 @@ import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Scribble,
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { ROUND_TYPE, timeOfDay } from "@/lib/format";
-import { starterFor } from "@/lib/languages";
+import { isProblem, starterFor } from "@/lib/languages";
 
 /* ------------------------------------------------------------------ pre-check */
 
@@ -342,7 +342,7 @@ function initialAnswers(attempt) {
 
 function isAnswered(q, a) {
   if (!a) return false;
-  if (q.kind !== "coding") return a.selected.length > 0;
+  if (!isProblem(q)) return a.selected.length > 0;
   const code = a.codes[a.language] ?? "";
   return code.trim() !== "" && code.trim() !== starterFor(q, a.language).trim();
 }
@@ -934,7 +934,7 @@ function Exam({ attempt, stream, onDone }) {
 
   const question = questions[current];
   const answer = answers[question?.id];
-  const coding = question?.kind === "coding";
+  const coding = isProblem(question);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(STATUS_ORDER.map((k) => [k, 0]));
