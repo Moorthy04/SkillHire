@@ -40,7 +40,7 @@ In development, emails are printed in the Django terminal instead of being sent.
 
 ## Demo data
 
-`seed_demo` creates two companies, four jobs and a handful of candidates. One aptitude test is already open. Every demo account uses the password `SkillHire@2026`.
+`seed_demo` creates three companies (Lumen Labs, Kestrel Mobility and Orbit Systems), nine jobs (one a draft, one closed) and 20 candidates. One aptitude test is already open. Every demo account uses the password `SkillHire@2026`.
 
 | Email | Role | Try this |
 |---|---|---|
