@@ -108,7 +108,7 @@ export default function HrCandidates() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left">
+            <table className="w-full min-w-[760px] text-left [&_td:not(:first-child)]:whitespace-nowrap [&_th]:whitespace-nowrap">
               <Head />
               <tbody className="divide-y divide-hairline">
                 {list.data.results.map((a) => {
@@ -217,7 +217,7 @@ const ROWS = [
 function CandidatesSkeleton() {
   return (
     <div role="status" aria-label="Loading" className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-left">
+      <table className="w-full min-w-[760px] text-left [&_td:not(:first-child)]:whitespace-nowrap [&_th]:whitespace-nowrap">
         <Head />
         <tbody className="divide-y divide-hairline">
           {ROWS.map(([name, line, stage, score, when], i) => (

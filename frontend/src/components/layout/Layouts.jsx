@@ -64,6 +64,9 @@ const ROLE_LABEL = {
   hr: "Recruiter",
   super_admin: "Super Admin",
 };
+const MEMBER_LABEL = { owner: "Owner", recruiter: "Recruiter", interviewer: "Interviewer" };
+const roleLabel = (user) =>
+  (user.role === "hr" && MEMBER_LABEL[user.company?.member_role]) || ROLE_LABEL[user.role];
 
 export function RequireAuth({ roles, children, fallback = <ShellSkeleton /> }) {
   const { user, loading } = useAuth();
@@ -120,7 +123,7 @@ function UserMenu({ user }) {
           <Avatar name={user.full_name} src={user.avatar} size={32} />
           <span className="hidden text-left sm:block">
             <span className="block text-[13px] font-medium leading-4">{user.first_name}</span>
-            <span className="block text-[11px] leading-4 text-ink-2">{ROLE_LABEL[user.role]}</span>
+            <span className="block text-[11px] leading-4 text-ink-2">{roleLabel(user)}</span>
           </span>
         </button>
       )}

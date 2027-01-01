@@ -144,7 +144,7 @@ export default function AdminJobs() {
                         target="_blank"
                         className="inline-flex items-center gap-1 font-medium hover:text-accent"
                       >
-                        {j.title} <ExternalLink className="size-3.5 text-ink-3" />
+                        {j.title} <ExternalLink className="size-3.5 shrink-0 text-ink-3" />
                       </Link>
                     ) : (
                       <span className="font-medium">{j.title}</span>

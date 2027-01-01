@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, CheckCircle2, Info, Lock, ShieldAlert } from "lucide-react";
 
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { jobPlace, RoundIcon, useSaveJob, useTitle } from "@/components/domain";
@@ -173,6 +174,48 @@ function ApplyPanel({ job }) {
   );
 }
 
+/**
+ * On a phone the apply panel sits below the whole description, so a bar pinned to the bottom of the screen carries
+ * the salary and the Apply button until the panel itself scrolls into view.
+ */
+function MobileApplyBar({ job, panel }) {
+  const { user } = useAuth();
+  const [panelVisible, setPanelVisible] = useState(false);
+  useEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    // Once the panel is on screen, or scrolled past it into the footer, the bar steps aside.
+    const observer = new IntersectionObserver(([entry]) => setPanelVisible(entry.isIntersecting || entry.boundingClientRect.top < 0), { threshold: 0.2 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [panel]);
+
+  const canApply =
+    job.accepting_applications &&
+    (!user || (user.role === "candidate" && !job.has_applied && job.eligibility.eligible));
+  if (!canApply) return null;
+  const salary = job.show_salary ? salaryRange(job) : null;
+  const to = user ? `/jobs/${job.slug}/apply` : `/login?next=${encodeURIComponent(`/jobs/${job.slug}/apply`)}`;
+
+  return (
+    <div
+      aria-hidden={panelVisible}
+      className={clsx(
+        "glass fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--hairline)] transition-transform duration-300 lg:hidden",
+        panelVisible && "pointer-events-none translate-y-full",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-semibold tabular-nums">{salary ?? job.title}</div>
+        <div className="truncate text-[12px] text-ink-2">{untilDeadline(job.deadline)}</div>
+      </div>
+      <ButtonLink to={to} tabIndex={panelVisible ? -1 : undefined} iconRight={<ArrowRight className="size-4" />}>
+        Apply
+      </ButtonLink>
+    </div>
+  );
+}
+
 /** Bars standing in for a paragraph, each on the real line box so the text lands where the bars were. */
 function Lines({ widths, box = "h-[27px]", bar = "h-[13px]" }) {
   return widths.map((w, i) => (
@@ -290,6 +333,7 @@ export default function PublicJobDetail() {
     queryFn: () => api.get(`/jobs/${slug}/`),
   });
   const job = query.data;
+  const panel = useRef(null);
   useTitle(job ? `${job.title} at ${job.company.name}` : "Job");
 
   if (query.isPending) return <DetailSkeleton />;
@@ -409,10 +453,11 @@ export default function PublicJobDetail() {
             </Section>
           </Card>
         </Reveal>
-        <div className="lg:sticky lg:top-28">
+        <div ref={panel} className="lg:sticky lg:top-28">
           <ApplyPanel job={job} />
         </div>
       </div>
+      <MobileApplyBar job={job} panel={panel} />
     </div>
   );
 }

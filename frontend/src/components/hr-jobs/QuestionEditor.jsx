@@ -18,16 +18,12 @@ import {
   Textarea,
 } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
+import { inCatalogOrder, LANGUAGES, starterFor } from "@/lib/languages";
+import { LanguagePicker } from "@/components/candidate/LanguagePicker";
 
 import { CodeEditor } from "./CodeEditor";
 
-const STARTER = {
-  python: "def solve():\n    data = input().split()\n    # Write your solution here\n\n\nsolve()\n",
-  javascript: "const lines = require('fs').readFileSync(0, 'utf8').trim().split('\\n');\n// Write your solution here\n",
-  cpp: "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // Write your solution here\n    return 0;\n}\n",
-  c: "#include <stdio.h>\n\nint main(void) {\n    // Write your solution here\n    return 0;\n}\n",
-  java: "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        // Write your solution here\n    }\n}\n",
-};
+const STARTER = Object.fromEntries(Object.entries(LANGUAGES).map(([key, lang]) => [key, lang.template]));
 
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
@@ -49,7 +45,7 @@ function blank(kind) {
     marks: kind === "coding" ? "10" : "1",
     negative_marks: "0",
     languages: kind === "coding" ? ["python"] : [],
-    starter_code: kind === "coding" ? { python: STARTER.python } : {},
+    starter_code: {},
     time_limit_seconds: "5",
     test_cases:
       kind === "coding"
@@ -99,6 +95,13 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
     setErrors({});
     setStarterLang(d.languages[0] ?? "python");
   }, [open, question, kind]);
+
+  // A new coding question allows every language the server can run, until HR narrows it down.
+  const available = languages.data;
+  useEffect(() => {
+    if (!open || question || kind !== "coding" || !available) return;
+    setDraft((d) => (d.languages.length === 1 && d.languages[0] === "python" ? { ...d, languages: Object.keys(available) } : d));
+  }, [open, question, kind, available]);
 
   const set = (key, value) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -369,7 +372,27 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
         {isCoding && (
           <>
             <div>
-              <div className="mb-2 text-headline">Allowed languages</div>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-headline">Allowed languages</span>
+                {!languages.isPending && !readOnly && (
+                  <span className="flex gap-1 text-[13px]">
+                    <button
+                      type="button"
+                      className="rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft focus-ring"
+                      onClick={() => set("languages", langOptions.map((l) => l.value))}
+                    >
+                      Allow all
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-fill focus-ring"
+                      onClick={() => set("languages", [])}
+                    >
+                      Clear
+                    </button>
+                  </span>
+                )}
+              </div>
               {languages.isPending ? (
                 <div role="status" aria-label="Loading languages" className="flex flex-wrap gap-2">
                   {["w-24", "w-28", "w-16", "w-12", "w-[72px]"].map((w) => (
@@ -389,8 +412,6 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
                             ? draft.languages.filter((l) => l !== lang.value)
                             : [...draft.languages, lang.value];
                           set("languages", next);
-                          if (!on && !draft.starter_code[lang.value])
-                            set("starter_code", { ...draft.starter_code, [lang.value]: STARTER[lang.value] ?? "" });
                           if (!on) setStarterLang(lang.value);
                           else if (starterLang === lang.value) setStarterLang(next[0] ?? "python");
                         }}
@@ -413,18 +434,21 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
               <div>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-headline">Starter code</span>
-                  <Segmented
-                    size="sm"
+                  <LanguagePicker
                     value={draft.languages.includes(starterLang) ? starterLang : draft.languages[0]}
                     onChange={setStarterLang}
-                    options={draft.languages.map((l) => ({ value: l, label: languages.data?.[l] ?? l }))}
+                    options={inCatalogOrder(draft.languages, languages.data).map((l) => ({
+                      value: l,
+                      label: languages.data?.[l] ?? l,
+                    }))}
                   />
                 </div>
                 <CodeEditor
                   language={draft.languages.includes(starterLang) ? starterLang : draft.languages[0]}
-                  value={
-                    draft.starter_code[draft.languages.includes(starterLang) ? starterLang : draft.languages[0]] ?? ""
-                  }
+                  value={(() => {
+                    const l = draft.languages.includes(starterLang) ? starterLang : draft.languages[0];
+                    return draft.starter_code[l] || STARTER[l] || "";
+                  })()}
                   onChange={(v) =>
                     set("starter_code", {
                       ...draft.starter_code,
@@ -536,7 +560,7 @@ function TestCases({ cases, onChange, error }) {
 
 function SolutionTester({ question, langOptions }) {
   const [language, setLanguage] = useState(question.languages[0] ?? "python");
-  const [code, setCode] = useState(question.starter_code[question.languages[0]] ?? "");
+  const [code, setCode] = useState(starterFor(question, question.languages[0]));
   const run = useMutation({
     mutationFn: () => api.post(`/hr/questions/${question.id}/run/`, { language, code }),
     onError: (e) => toast.error(errorMessage(e)),
@@ -549,7 +573,16 @@ function SolutionTester({ question, langOptions }) {
           <p className="text-[13px] text-ink-2">Runs the saved test cases, so save changes to cases first.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Select label="Language" value={language} onChange={setLanguage} options={langOptions} className="w-44" />
+          <Select
+            label="Language"
+            value={language}
+            onChange={(l) => {
+              if (code.trim() === starterFor(question, language).trim()) setCode(starterFor(question, l));
+              setLanguage(l);
+            }}
+            options={langOptions}
+            className="w-44"
+          />
           <Button icon={<Play className="size-4" />} loading={run.isPending} onClick={() => run.mutate()}>
             Run
           </Button>

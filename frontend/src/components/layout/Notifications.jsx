@@ -188,7 +188,7 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-            className="material-thin absolute right-0 z-50 mt-2 w-[400px] max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden rounded-[28px]"
+            className="material-thin fixed inset-x-3 top-16 z-50 origin-top overflow-hidden rounded-[28px] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[400px] sm:origin-top-right"
           >
             <div className="flex items-center justify-between px-5 pt-4 pb-2.5">
               <h3 className="text-[17px] font-semibold tracking-[-0.02em]">Notifications</h3>

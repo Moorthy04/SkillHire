@@ -1,12 +1,27 @@
 import Editor from "@monaco-editor/react";
 import clsx from "clsx";
-import { CheckCircle2, Play, Terminal, XCircle } from "lucide-react";
-import { useState } from "react";
+import { CheckCircle2, Maximize2, Minimize2, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-import { Button, EditorSkeleton, Segmented, Textarea } from "@/components/ui";
+import { LanguagePicker } from "@/components/candidate/LanguagePicker";
+import { SplitHandle, useSplit } from "@/components/candidate/Split";
+import { Button, EditorSkeleton, Segmented, Textarea, useConfirm } from "@/components/ui";
+import { inCatalogOrder, monacoLanguage, starterFor } from "@/lib/languages";
 import { useTheme } from "@/lib/theme";
 
-const MONACO_LANG = { python: "python", javascript: "javascript", cpp: "cpp", c: "c", java: "java" };
+function IconButton({ label, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="grid size-8 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-fill hover:text-ink focus-ring [&>svg]:size-4"
+    >
+      {children}
+    </button>
+  );
+}
 
 export const RUN_STATUS = {
   accepted: "Passed",
@@ -71,32 +86,58 @@ export function EditorPane({
   saving,
 }) {
   const dark = useTheme().theme === "dark";
+  const confirm = useConfirm();
   const [mode, setMode] = useState("samples");
   const [input, setInput] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const pane = useRef(null);
+  const [resultsHeight, setResultsHeight] = useSplit("skillhire.split.results", 34, 14, 75);
   const passed = results?.filter((r) => r.passed).length ?? 0;
+  const options = inCatalogOrder(question.languages, labels).map((l) => ({ value: l, label: labels[l] ?? l }));
+  const starter = starterFor(question, language);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const esc = (e) => e.key === "Escape" && setExpanded(false);
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [expanded]);
+
+  const reset = async () => {
+    if (code.trim() === starter.trim()) return;
+    const ok = await confirm({
+      title: "Reset to the starter code?",
+      body: `Your ${labels[language] ?? language} code for this problem will be replaced. This can't be undone.`,
+      confirm: "Reset code",
+      danger: true,
+    });
+    if (ok) onCode(starter);
+  };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-hairline px-4">
-        {question.languages.length > 1 ? (
-          <Segmented
-            size="sm"
-            value={language}
-            onChange={onLanguage}
-            options={question.languages.map((l) => ({ value: l, label: labels[l] ?? l }))}
-          />
-        ) : (
-          <span className="text-[13px] font-medium text-ink-2">{labels[language] ?? language}</span>
-        )}
-        <span className={clsx("text-[12px]", saving ? "text-shimmer" : "text-ink-3")}>{saving ? "Saving" : "Saved automatically"}</span>
+    <div ref={pane} className={clsx("flex min-h-0 flex-col bg-surface", expanded ? "fixed inset-0 z-40" : "h-full")}>
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-hairline pr-2 pl-2.5">
+        <LanguagePicker value={language} options={options} onChange={onLanguage} />
+        <div className="ml-auto flex items-center gap-0.5">
+          <IconButton label="Reset to starter code" onClick={reset}>
+            <RotateCcw />
+          </IconButton>
+          <IconButton label={expanded ? "Exit full editor (Esc)" : "Expand editor"} onClick={() => setExpanded((x) => !x)}>
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
+        </div>
       </div>
       <div className="min-h-0 flex-1">
         <Editor
           key={`${question.id}-${language}`}
-          language={MONACO_LANG[language] ?? "plaintext"}
+          language={monacoLanguage(language)}
           value={code}
           theme={dark ? "vs-dark" : "light"}
           onChange={(v) => onCode(v ?? "")}
+          onMount={(editor) => {
+            editor.onDidChangeCursorPosition((e) => setCursor({ line: e.position.lineNumber, column: e.position.column }));
+          }}
           loading={<EditorSkeleton className="size-full" lines={14} />}
           options={{
             minimap: { enabled: false },
@@ -113,7 +154,23 @@ export function EditorPane({
           }}
         />
       </div>
-      <div className="flex h-64 shrink-0 flex-col border-t border-hairline bg-surface-2">
+      <div className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-hairline px-3.5 text-[12px] text-ink-3">
+        <span className={clsx(saving && "text-shimmer")}>{saving ? "Saving" : "Saved"}</span>
+        <span className="tabular-nums">
+          Ln {cursor.line}, Col {cursor.column}
+        </span>
+      </div>
+      <SplitHandle
+        label="Resize the editor and the test results"
+        value={resultsHeight}
+        onChange={setResultsHeight}
+        reset={34}
+        min={14}
+        max={75}
+        container={pane}
+        className="-my-1"
+      />
+      <div style={{ height: `${resultsHeight}%` }} className="flex min-h-24 shrink-0 flex-col bg-surface-2">
         <div className="flex h-12 shrink-0 items-center justify-between gap-3 px-4">
           <Segmented
             size="sm"

@@ -1,14 +1,8 @@
 import Editor from "@monaco-editor/react";
 import { EditorSkeleton } from "@/components/ui";
+import { monacoLanguage } from "@/lib/languages";
 import { useTheme } from "@/lib/theme";
 
-const MONACO_LANGUAGE = {
-  python: "python",
-  javascript: "javascript",
-  cpp: "cpp",
-  c: "c",
-  java: "java",
-};
 
 export function CodeEditor({ language, value, onChange, height = 260, readOnly }) {
   const dark = useTheme().theme === "dark";
@@ -16,7 +10,7 @@ export function CodeEditor({ language, value, onChange, height = 260, readOnly }
     <div className="overflow-hidden rounded-field border border-field/50 bg-surface">
       <Editor
         height={height}
-        language={MONACO_LANGUAGE[language] ?? "plaintext"}
+        language={monacoLanguage(language)}
         value={value}
         theme={dark ? "vs-dark" : "light"}
         onChange={(v) => onChange?.(v ?? "")}

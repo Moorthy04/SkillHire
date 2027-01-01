@@ -246,15 +246,29 @@ export function useProctoring({
     setFaceStatus("loading");
     (async () => {
       try {
+        // MediaPipe's loader script is UMD: when it sees the code editor's AMD loader (define.amd) it registers
+        // itself as an anonymous AMD module instead of a global, which breaks face detection and throws inside the
+        // editor. Let the editor finish loading if it has started, then hide only the define.amd marker while MediaPipe
+        // loads; define itself stays, so editor modules that load meanwhile still work.
+        if (document.querySelector('script[src*="/vs/loader.js"]')) {
+          const { loader } = await import("@monaco-editor/react");
+          await loader.init().catch(() => {});
+        }
         const vision = await import("@mediapipe/tasks-vision");
-        const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
-        const make = (delegate) =>
-          vision.FaceDetector.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: FACE_MODEL, delegate },
-            runningMode: "VIDEO",
-            minDetectionConfidence: 0.5,
-          });
-        detector = await make("GPU").catch(() => make("CPU"));
+        const amd = typeof window.define === "function" ? window.define.amd : undefined;
+        if (amd) window.define.amd = undefined;
+        try {
+          const fileset = await vision.FilesetResolver.forVisionTasks(WASM_URL);
+          const make = (delegate) =>
+            vision.FaceDetector.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+              runningMode: "VIDEO",
+              minDetectionConfidence: 0.5,
+            });
+          detector = await make("GPU").catch(() => make("CPU"));
+        } finally {
+          if (amd && typeof window.define === "function" && !window.define.amd) window.define.amd = amd;
+        }
         if (cancelled) return detector.close();
         let misses = 0;
         faceTimer = window.setInterval(() => {

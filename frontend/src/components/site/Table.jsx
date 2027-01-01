@@ -8,7 +8,7 @@ export function Table({ head, children, className }) {
         <thead>
           <tr className="border-b border-hairline text-[12px] font-medium text-ink-2">
             {head.map((h, i) => (
-              <th key={i} className="px-6 py-3 font-medium first:pl-6 last:pr-6 last:text-right">
+              <th key={i} className="px-6 py-3 font-medium whitespace-nowrap first:pl-6 last:pr-6 last:text-right">
                 {h}
               </th>
             ))}
@@ -21,7 +21,7 @@ export function Table({ head, children, className }) {
 }
 
 export function Td({ children, className }) {
-  return <td className={clsx("px-6 py-4 align-middle last:text-right", className)}>{children}</td>;
+  return <td className={clsx("px-6 py-4 align-middle whitespace-nowrap first:whitespace-normal last:text-right", className)}>{children}</td>;
 }
 
 /* Widths cycle by row, so placeholder rows read like different entries rather than one row repeated. */

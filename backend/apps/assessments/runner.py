@@ -16,20 +16,48 @@ from dataclasses import asdict, dataclass
 import requests
 from django.conf import settings
 
+# Every language SkillHire can grade, in the order candidates see them. judge0_id is the language's id on a
+# Judge0 CE server (GET /languages on yours lists them). "binary" is what must be installed for CODE_RUNNER=local;
+# a language whose binary is missing is simply not offered on that machine.
 LANGUAGES = {
+    "cpp": {"label": "C++", "judge0_id": 54, "file": "main.cpp",
+            "compile": ["g++", "-O2", "-std=c++17", "-o", "main", "main.cpp"], "run": ["./main"], "binary": "g++"},
+    "java": {"label": "Java", "judge0_id": 62, "file": "Main.java", "run": ["java", "Main.java"], "binary": "java"},
     "python": {"label": "Python 3", "judge0_id": 71, "file": "main.py", "run": ["python3", "-I", "main.py"],
                "binary": "python3"},
-    "javascript": {"label": "JavaScript (Node.js)", "judge0_id": 63, "file": "main.js", "run": ["node", "main.js"],
+    "javascript": {"label": "JavaScript", "judge0_id": 63, "file": "main.js", "run": ["node", "main.js"],
                    "binary": "node"},
-    "cpp": {"label": "C++ 17", "judge0_id": 54, "file": "main.cpp",
-            "compile": ["g++", "-O2", "-std=c++17", "-o", "main", "main.cpp"], "run": ["./main"], "binary": "g++"},
+    "typescript": {"label": "TypeScript", "judge0_id": 74, "file": "main.ts",
+                   "compile": ["tsc", "--target", "es2020", "--module", "commonjs", "--types", "node", "main.ts"],
+                   "run": ["node", "main.js"], "binary": "tsc"},
+    "csharp": {"label": "C#", "judge0_id": 51, "file": "main.cs", "compile": ["mcs", "-out:main.exe", "main.cs"],
+               "run": ["mono", "main.exe"], "binary": "mcs"},
     "c": {"label": "C", "judge0_id": 50, "file": "main.c", "compile": ["gcc", "-O2", "-o", "main", "main.c", "-lm"],
           "run": ["./main"], "binary": "gcc"},
-    "java": {"label": "Java", "judge0_id": 62, "file": "Main.java", "run": ["java", "Main.java"], "binary": "java"},
+    "go": {"label": "Go", "judge0_id": 60, "file": "main.go", "compile": ["go", "build", "-o", "main", "main.go"],
+           "run": ["./main"], "binary": "go"},
+    "kotlin": {"label": "Kotlin", "judge0_id": 78, "file": "main.kt",
+               "compile": ["kotlinc", "main.kt", "-include-runtime", "-d", "main.jar"],
+               "run": ["java", "-jar", "main.jar"], "binary": "kotlinc"},
+    "swift": {"label": "Swift", "judge0_id": 83, "file": "main.swift",
+              "compile": ["swiftc", "-O", "-o", "main", "main.swift"], "run": ["./main"], "binary": "swiftc"},
+    "rust": {"label": "Rust", "judge0_id": 73, "file": "main.rs", "compile": ["rustc", "-O", "-o", "main", "main.rs"],
+             "run": ["./main"], "binary": "rustc"},
+    "ruby": {"label": "Ruby", "judge0_id": 72, "file": "main.rb", "run": ["ruby", "main.rb"], "binary": "ruby"},
+    "php": {"label": "PHP", "judge0_id": 68, "file": "main.php", "run": ["php", "main.php"], "binary": "php"},
+    "scala": {"label": "Scala", "judge0_id": 81, "file": "Main.scala", "compile": ["scalac", "Main.scala"],
+              "run": ["scala", "Main"], "binary": "scalac"},
+    "haskell": {"label": "Haskell", "judge0_id": 61, "file": "main.hs", "compile": ["ghc", "-O", "-o", "main", "main.hs"],
+                "run": ["./main"], "binary": "ghc"},
+    "elixir": {"label": "Elixir", "judge0_id": 57, "file": "main.exs", "run": ["elixir", "main.exs"], "binary": "elixir"},
+    "r": {"label": "R", "judge0_id": 80, "file": "main.r", "run": ["Rscript", "main.r"], "binary": "Rscript"},
+    "perl": {"label": "Perl", "judge0_id": 85, "file": "main.pl", "run": ["perl", "main.pl"], "binary": "perl"},
+    "lua": {"label": "Lua", "judge0_id": 64, "file": "main.lua", "run": ["lua", "main.lua"], "binary": "lua"},
+    "bash": {"label": "Bash", "judge0_id": 46, "file": "main.sh", "run": ["bash", "main.sh"], "binary": "bash"},
 }
 
-# Node and the JVM reserve large virtual address ranges, so an address-space cap breaks them.
-_MEMORY_CAPPED = {"python", "cpp", "c"}
+# Node, the JVM, Go, .NET and GHC reserve large virtual address ranges, so an address-space cap breaks them.
+_MEMORY_CAPPED = {"python", "cpp", "c", "rust", "ruby", "php", "perl", "lua", "bash"}
 _MEMORY_LIMIT = 512 * 1024 * 1024
 _OUTPUT_LIMIT = 64 * 1024
 

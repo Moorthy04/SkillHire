@@ -67,7 +67,6 @@ export default function CandidateProfilePage() {
   const open = (kind, index = -1, options = null) => setSheet((s) => ({ kind, index, options, stamp: s.stamp + 1 }));
   const close = () => setSheet((s) => ({ ...s, kind: null }));
   const sheetProps = (kind) => ({
-    key: `${kind}-${sheet.stamp}`,
     open: sheet.kind === kind,
     profile,
     index: sheet.index,
@@ -150,15 +149,15 @@ export default function CandidateProfilePage() {
         </div>
       </div>
 
-      <BasicsSheet {...sheetProps("basics")} onSwitch={open} />
-      <LinksSheet {...sheetProps("links")} />
-      <AboutSheet {...sheetProps("about")} />
-      <SkillsSheet {...sheetProps("skills")} />
-      <ResumeSheet {...sheetProps("resume")} />
-      <FeaturedSheet {...sheetProps("featured")} />
-      <ExperienceSheet {...sheetProps("experience")} />
-      <EducationSheet {...sheetProps("education")} />
-      <AchievementSheet {...sheetProps("achievement")} />
+      <BasicsSheet key={`basics-${sheet.stamp}`} {...sheetProps("basics")} onSwitch={open} />
+      <LinksSheet key={`links-${sheet.stamp}`} {...sheetProps("links")} />
+      <AboutSheet key={`about-${sheet.stamp}`} {...sheetProps("about")} />
+      <SkillsSheet key={`skills-${sheet.stamp}`} {...sheetProps("skills")} />
+      <ResumeSheet key={`resume-${sheet.stamp}`} {...sheetProps("resume")} />
+      <FeaturedSheet key={`featured-${sheet.stamp}`} {...sheetProps("featured")} />
+      <ExperienceSheet key={`experience-${sheet.stamp}`} {...sheetProps("experience")} />
+      <EducationSheet key={`education-${sheet.stamp}`} {...sheetProps("education")} />
+      <AchievementSheet key={`achievement-${sheet.stamp}`} {...sheetProps("achievement")} />
     </div>
   );
 }

@@ -29,6 +29,8 @@ import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
 import { EditorPane, StatementPane } from "@/components/candidate/CodePane";
+import { CameraPreview } from "@/components/candidate/CameraPreview";
+import { SplitHandle, useSplit } from "@/components/candidate/Split";
 import {
   enterFullscreen,
   exitFullscreen,
@@ -46,6 +48,7 @@ import { Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Modal, Scribble,
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { ROUND_TYPE, timeOfDay } from "@/lib/format";
+import { starterFor } from "@/lib/languages";
 
 /* ------------------------------------------------------------------ pre-check */
 
@@ -330,7 +333,7 @@ function initialAnswers(attempt) {
       const a = saved.get(q.id);
       const language = a?.language && q.languages.includes(a.language) ? a.language : (q.languages[0] ?? "");
       const codes = {};
-      for (const lang of q.languages) codes[lang] = q.starter_code?.[lang] ?? "";
+      for (const lang of q.languages) codes[lang] = starterFor(q, lang);
       if (a?.code && a.language) codes[a.language] = a.code;
       return [q.id, { selected: a?.selected_options ?? [], codes, language, marked: !!a?.marked }];
     }),
@@ -341,7 +344,7 @@ function isAnswered(q, a) {
   if (!a) return false;
   if (q.kind !== "coding") return a.selected.length > 0;
   const code = a.codes[a.language] ?? "";
-  return code.trim() !== "" && code.trim() !== (q.starter_code?.[a.language] ?? "").trim();
+  return code.trim() !== "" && code.trim() !== starterFor(q, a.language).trim();
 }
 
 function formatClock(ms) {
@@ -779,6 +782,8 @@ function Exam({ attempt, stream, onDone }) {
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState({});
   const [customRuns, setCustomRuns] = useState({});
+  const splitBox = useRef(null);
+  const [statementWidth, setStatementWidth] = useSplit("skillhire.split.statement", 42, 22, 70);
   const [submitting, setSubmitting] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [filter, setFilter] = useState(null);
@@ -960,7 +965,7 @@ function Exam({ attempt, stream, onDone }) {
   };
 
   const setLanguage = (lang) => {
-    const code = answer.codes[lang] ?? "";
+    const code = answer.codes[lang] ?? starterFor(question, lang);
     setAnswers((a) => ({ ...a, [question.id]: { ...a[question.id], language: lang } }));
     queueSave(question.id, { question: question.id, code, language: lang });
   };
@@ -1071,11 +1076,26 @@ function Exam({ attempt, stream, onDone }) {
       <div className="flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col">
           {question && coding ? (
-            <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:overflow-hidden">
-              <div className="min-h-0 border-b border-hairline lg:border-r lg:border-b-0">
+            <div
+              ref={splitBox}
+              style={{ "--statement": `${statementWidth}%` }}
+              className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
+            >
+              <div className="min-h-0 shrink-0 border-b border-hairline lg:w-[var(--statement)] lg:border-b-0">
                 <StatementPane question={question} index={current} total={questions.length} />
               </div>
-              <div className="h-[640px] lg:h-auto lg:min-h-0">
+              <SplitHandle
+                vertical
+                label="Resize the problem and the editor"
+                value={statementWidth}
+                onChange={setStatementWidth}
+                reset={42}
+                min={22}
+                max={70}
+                container={splitBox}
+                className="hidden lg:flex"
+              />
+              <div className="h-[640px] min-w-0 shrink-0 lg:h-auto lg:min-h-0 lg:flex-1">
                 <EditorPane
                   question={question}
                   language={answer.language}
@@ -1109,7 +1129,7 @@ function Exam({ attempt, stream, onDone }) {
             </div>
           ) : null}
 
-          <footer className="glass flex h-[72px] shrink-0 items-center gap-3 px-4 shadow-[0_-1px_0_var(--hairline)] sm:px-6">
+          <footer className="glass flex h-[72px] shrink-0 items-center gap-2 px-3 shadow-[0_-1px_0_var(--hairline)] sm:gap-3 sm:px-6">
             <Button
               variant="secondary"
               icon={<ArrowLeft className="size-4" />}
@@ -1131,7 +1151,7 @@ function Exam({ attempt, stream, onDone }) {
               type="button"
               onClick={() => setPaletteOpen(true)}
               className={clsx(
-                "mx-auto flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-ink-2 tabular-nums transition-colors hover:bg-fill",
+                "mx-auto flex h-10 shrink-0 items-center gap-2 rounded-full px-3 text-[14px] font-medium whitespace-nowrap text-ink-2 tabular-nums transition-colors hover:bg-fill sm:px-4",
                 docked && "pointer-events-none",
               )}
             >
@@ -1149,12 +1169,14 @@ function Exam({ attempt, stream, onDone }) {
               )}
             </button>
             {last ? (
-              <Button onClick={() => setReviewing(true)} iconRight={<CheckCircle2 className="size-4" />}>
-                Review & submit
+              <Button onClick={() => setReviewing(true)} iconRight={<CheckCircle2 className="size-4" />} className="shrink-0">
+                <span className="sm:hidden">Review</span>
+                <span className="hidden sm:inline">Review & submit</span>
               </Button>
             ) : (
-              <Button iconRight={<ArrowRight className="size-4" />} onClick={() => go(current + 1)}>
-                {coding ? "Next problem" : "Save & next"}
+              <Button iconRight={<ArrowRight className="size-4" />} onClick={() => go(current + 1)} className="shrink-0">
+                <span className="sm:hidden">Next</span>
+                <span className="hidden sm:inline">{coding ? "Next problem" : "Save & next"}</span>
               </Button>
             )}
           </footer>
@@ -1177,20 +1199,12 @@ function Exam({ attempt, stream, onDone }) {
 
       {/* One persistent video drives snapshots and face detection; it shows as a corner preview when the palette isn't docked. */}
       {rules.webcam && stream && (
-        <div
-          className={clsx(
-            "fixed right-4 bottom-24 z-30 w-40 overflow-hidden rounded-2xl bg-black shadow-float ring-1 ring-white/10",
-            docked && "pointer-events-none opacity-0",
-          )}
-          aria-hidden={docked}
-        >
-          <video ref={video} autoPlay muted playsInline className="aspect-[4/3] w-full -scale-x-100 object-cover" />
-          <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-            <span className={clsx("size-1.5 rounded-full", (FACE[faceStatus] ?? FACE.off).dot)} />
-            <Eye className="size-3" />
-            {faceStatus === "missing" ? "No face" : faceStatus === "multiple" ? "2+ faces" : "Live"}
-          </span>
-        </div>
+        <CameraPreview
+          video={video}
+          hidden={docked}
+          status={(FACE[faceStatus] ?? FACE.off).dot}
+          label={faceStatus === "missing" ? "No face" : faceStatus === "multiple" ? "2+ faces" : "Live"}
+        />
       )}
 
       <Modal

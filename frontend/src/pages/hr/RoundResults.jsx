@@ -278,7 +278,7 @@ export default function HrRoundResults() {
                   {live
                     ? `${plural(pendingLive.length, "candidate")} still need a scorecard or a no-show.`
                     : stillTaking > 0
-                      ? `${plural(stillTaking, "candidate")} are still taking the test.`
+                      ? `${plural(stillTaking, "candidate")} ${stillTaking === 1 ? "is" : "are"} still taking the test.`
                       : `${plural(extensions, "candidate")} ${extensions === 1 ? "has" : "have"} extra time until ${dateTime(data.extensions_until)}.`}
                 </p>
               )}
@@ -404,12 +404,12 @@ export default function HrRoundResults() {
                             {overridden && <span className="text-[12px] font-medium text-accent">Manual</span>}
                           </div>
                         ) : (
-                          <span className="text-[12px] text-ink-3">
+                          <span className="text-[12px] whitespace-nowrap text-ink-3">
                             {live ? "Awaiting scorecard" : "Not submitted"}
                           </span>
                         )}
                       </td>
-                      <td className="pr-5 text-right">
+                      <td className="pr-5 text-right whitespace-nowrap">
                         {row.attempt_id && (
                           <Button
                             size="sm"
