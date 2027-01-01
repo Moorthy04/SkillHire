@@ -23,7 +23,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { Avatar, ButtonLink, Menu, ShellSkeleton } from "@/components/ui";
+import { Avatar, ButtonLink, Menu, ShellSkeleton, Skeleton } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { HOME, useAuth } from "@/lib/auth";
 
@@ -340,7 +340,9 @@ const PUBLIC_LINKS = [
 ];
 
 function OpenRoles() {
-  const { data } = useQuery({ queryKey: ["public-stats"], queryFn: () => api.get("/stats/"), staleTime: 60_000 });
+  const { data, isPending } = useQuery({ queryKey: ["public-stats"], queryFn: () => api.get("/stats/"), staleTime: 60_000 });
+  // Hold the chip's place while the count loads, so the links beside it don't slide when it lands.
+  if (isPending) return <Skeleton className="h-3.5 w-[164px] shrink-0 !rounded-full" />;
   if (!data?.open_jobs) return null;
   return (
     <Link to="/jobs" className="group flex items-center gap-2 text-ink">

@@ -8,11 +8,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { useTitle } from "@/components/domain";
-import { Button, Card, FieldShell, Input, OrgLogo, PageHeader, Select, Skeleton, Textarea } from "@/components/ui";
+import { Button, Card, Input, OrgLogo, PageHeader, Select, Textarea } from "@/components/ui";
 import { api, toFormData } from "@/lib/api";
 import { useAuth, useUser } from "@/lib/auth";
 import { date } from "@/lib/format";
 import { applyServerErrors } from "@/lib/forms";
+import { CompanySettingsSkeleton } from "@/skeletons/hr";
 
 const schema = z.object({
   name: z.string().min(2, "Enter your company's name."),
@@ -253,96 +254,5 @@ export default function HrCompanySettings() {
         </div>
       </div>
     </>
-  );
-}
-
-/** A real outlined field with its real label and hint, and a shimmer where the saved value will be. */
-function FieldSkeleton({ label, width = "w-32", lines = 0, hint }) {
-  return (
-    <FieldShell label={label} floated multiline={lines > 0} hint={hint}>
-      {lines > 0 ? (
-        <div className="flex-1 space-y-2.5 px-4 pt-5 pb-4">
-          {Array.from({ length: lines }, (_, i) => (
-            <Skeleton key={i} className={i === lines - 1 ? "h-3.5 w-1/2 !rounded-full" : "h-3.5 w-full !rounded-full"} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex-1 px-4">
-          <Skeleton className={`h-3.5 ${width} !rounded-full`} />
-        </div>
-      )}
-    </FieldShell>
-  );
-}
-
-/** The company form before it arrives: the real headings, labels and hints, with the company's own details shimmering. */
-function CompanySettingsSkeleton() {
-  return (
-    <div role="status" aria-label="Loading">
-      <PageHeader title="Company" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Card className="p-6 sm:p-8">
-          <div className="space-y-5">
-            <div className="flex items-center gap-5">
-              <Skeleton className="size-[72px] shrink-0 !rounded-[22%]" />
-              <div>
-                <Skeleton className="h-8 w-32 !rounded-full" />
-                <p className="mt-1.5 text-[12px] text-ink-3">Square PNG or JPG, at least 256 × 256.</p>
-              </div>
-            </div>
-            <FieldSkeleton label="Company name" width="w-40" />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FieldSkeleton label="Website" width="w-36" />
-              <FieldSkeleton label="Industry" width="w-28" />
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FieldSkeleton label="Company size" width="w-20" />
-              <FieldSkeleton
-                label="Registration number"
-                width="w-36"
-                hint="CIN, GSTIN or equivalent — helps verification."
-              />
-            </div>
-            <FieldSkeleton label="About the company" lines={4} hint="Shown on every job you post." />
-            <div className="grid gap-5 sm:grid-cols-3">
-              <FieldSkeleton label="City" width="w-20" />
-              <FieldSkeleton label="State" width="w-24" />
-              <FieldSkeleton label="Country" width="w-16" />
-            </div>
-          </div>
-          <div className="mt-8 flex justify-end border-t border-hairline pt-5">
-            <Skeleton className="h-10 w-36 !rounded-full" />
-          </div>
-        </Card>
-        <div className="space-y-6">
-          <Card className="p-6">
-            <div className="flex items-start gap-4">
-              <Skeleton className="size-12 shrink-0 !rounded-2xl" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-6 w-24 !rounded-lg" />
-                <Skeleton className="mt-2 h-3.5 w-full !rounded-full" />
-                <Skeleton className="mt-1.5 h-3.5 w-2/3 !rounded-full" />
-              </div>
-            </div>
-            <dl className="mt-5 space-y-3 border-t border-hairline pt-5 text-[14px]">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-ink-2">
-                  <AtSign className="size-4" />
-                  Email domain
-                </dt>
-                <Skeleton className="h-3.5 w-28 !rounded-full" />
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="flex items-center gap-2 text-ink-2">
-                  <Building2 className="size-4" />
-                  Team
-                </dt>
-                <Skeleton className="h-3.5 w-20 !rounded-full" />
-              </div>
-            </dl>
-          </Card>
-        </div>
-      </div>
-    </div>
   );
 }

@@ -5,22 +5,15 @@ import { toast } from "sonner";
 
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
-import { Table, TableSkeleton, Td } from "@/components/site/Table";
+import { Table, Td } from "@/components/site/Table";
 import { Avatar, Badge, Button, Card, EmptyState, Marker, PageHeader, SearchField, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { ago, date, spell } from "@/lib/format";
+import { USER_HEAD, UserTableSkeleton } from "@/skeletons/admin";
+import { SubtitleSkeleton } from "@/skeletons/shared";
 
 const ROLE_LABEL = { candidate: "Candidate", hr: "Recruiter", super_admin: "Super Admin" };
 const ROLE_TONE = { candidate: "accent", hr: "violet", super_admin: "neutral" };
-
-const HEAD = ["Person", "Role", "Company", "Joined", ""];
-const SKELETON = [
-  { kind: "person", avatar: 36, w: ["w-28", "w-32", "w-24", "w-36"], w2: ["w-44", "w-40", "w-48", "w-36"] },
-  { kind: "pill", w: ["w-[84px]", "w-[92px]"] },
-  { kind: "text", w: ["w-24", "w-4", "w-28", "w-20"] },
-  { kind: "text", w: "w-24" },
-  { kind: "button", w: "w-[98px]" },
-];
 
 export default function AdminUsers() {
   useTitle("Users");
@@ -86,7 +79,7 @@ export default function AdminUsers() {
         title="Users"
         subtitle={
           stats.isPending ? (
-            <span aria-hidden className="skeleton inline-block h-4 w-72 max-w-full align-middle !rounded-full" />
+            <SubtitleSkeleton w="w-72" />
           ) : joined ? (
             <>
               <Marker>
@@ -102,6 +95,7 @@ export default function AdminUsers() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
+            loading={stats.isPending}
             value={role}
             onChange={(v) => {
               setRole(v);
@@ -117,7 +111,7 @@ export default function AdminUsers() {
           <SearchField value={text} onChange={setText} placeholder="Search name or email" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
-          <TableSkeleton head={HEAD} cols={SKELETON} />
+          <UserTableSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<UsersIcon className="size-6" />}
@@ -131,7 +125,7 @@ export default function AdminUsers() {
           />
         ) : (
           <>
-            <Table head={HEAD}>
+            <Table head={USER_HEAD}>
               {rows.map((u) => (
                 <tr key={u.id} className={u.is_active ? "" : "opacity-60"}>
                   <Td>

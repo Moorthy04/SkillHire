@@ -2,21 +2,31 @@ import { lazy, Suspense } from "react";
 import { createBrowserRouter, Outlet } from "react-router";
 
 import { AdaptiveLayout, AppLayout, PublicLayout, RequireAuth } from "@/components/layout/Layouts";
-import { AuthSkeleton, PageSkeleton, ShellSkeleton } from "@/components/ui";
+import { AuthSkeleton, ShellSkeleton } from "@/components/ui";
+import * as Admin from "@/skeletons/admin";
+import * as Candidate from "@/skeletons/candidate";
+import * as Hr from "@/skeletons/hr";
+import * as Jobs from "@/skeletons/jobs";
+import { LandingSkeleton, NotFoundSkeleton } from "@/skeletons/public";
+import * as Shared from "@/skeletons/shared";
 
-/* Full-window pages (tests, live rooms) have no shell, so their placeholder brings its own margins. */
-const BARE = <PageSkeleton className="mx-auto max-w-[1240px] px-5 py-8 sm:px-8" />;
-
-function page(loader, fallback = <PageSkeleton />) {
+/*
+ * Every page names the placeholder drawn in its shape. It shows while the page's code loads, and the route keeps
+ * it in `handle` so a shell that loads first (the signed-in window, the job pages) can draw it too. The pages
+ * draw the same placeholder while their data loads, so the wait is one shape from the first frame to the last.
+ */
+function page(loader, Shape) {
   const Component = lazy(loader);
   return (
-    <Suspense fallback={fallback}>
+    <Suspense fallback={<Shape />}>
       <Component />
     </Suspense>
   );
 }
 
-const auth = (loader) => page(loader, <AuthSkeleton />);
+const route = (path, loader, Shape) => ({ path, element: page(loader, Shape), handle: { skeleton: Shape } });
+
+const auth = (path, loader, variant) => ({ path, element: page(loader, () => <AuthSkeleton variant={variant} />) });
 
 function guarded(roles, element, fallback) {
   return (
@@ -27,92 +37,76 @@ function guarded(roles, element, fallback) {
 }
 
 const app = (roles) => guarded(roles, <AppLayout />, <ShellSkeleton />);
-const bare = (roles, element) => guarded(roles, element, BARE);
+
+/* Full-window pages (tests, live rooms) have no shell: their placeholder is the whole window, signed in or not. */
+const bare = (roles, path, loader, Shape) => ({ path, element: guarded(roles, page(loader, Shape), <Shape />) });
 
 export const router = createBrowserRouter([
-  { element: <PublicLayout />, children: [{ path: "/", element: page(() => import("@/pages/public/Landing"), <PageSkeleton className="mx-auto max-w-[1200px] px-5 py-16" />) }] },
-  { path: "/login", element: auth(() => import("@/pages/public/Login")) },
-  { path: "/register", element: auth(() => import("@/pages/public/Register")) },
-  { path: "/verify-email", element: auth(() => import("@/pages/public/VerifyEmail")) },
-  { path: "/forgot-password", element: auth(() => import("@/pages/public/ForgotPassword")) },
-  { path: "/reset-password", element: auth(() => import("@/pages/public/ResetPassword")) },
+  { element: <PublicLayout />, children: [route("/", () => import("@/pages/public/Landing"), LandingSkeleton)] },
+  auth("/login", () => import("@/pages/public/Login"), "login"),
+  auth("/register", () => import("@/pages/public/Register"), "register"),
+  auth("/verify-email", () => import("@/pages/public/VerifyEmail"), "verify"),
+  auth("/forgot-password", () => import("@/pages/public/ForgotPassword"), "forgot"),
+  auth("/reset-password", () => import("@/pages/public/ResetPassword"), "reset"),
   {
     element: <AdaptiveLayout />,
     children: [
-      { path: "/jobs", element: page(() => import("@/pages/public/Jobs")) },
-      { path: "/jobs/:slug", element: page(() => import("@/pages/public/JobDetail")) },
+      route("/jobs", () => import("@/pages/public/Jobs"), Jobs.JobsSkeleton),
+      route("/jobs/:slug", () => import("@/pages/public/JobDetail"), Jobs.JobDetailSkeleton),
     ],
   },
   {
     element: app(["candidate"]),
     children: [
-      { path: "/home", element: page(() => import("@/pages/candidate/Home")) },
-      { path: "/jobs/:slug/apply", element: page(() => import("@/pages/candidate/Apply")) },
-      { path: "/applications", element: page(() => import("@/pages/candidate/Applications")) },
-      { path: "/applications/:id", element: page(() => import("@/pages/candidate/ApplicationDetail")) },
-      { path: "/saved", element: page(() => import("@/pages/candidate/Saved")) },
-      { path: "/offers", element: page(() => import("@/pages/candidate/Offers")) },
-      { path: "/offers/:id", element: page(() => import("@/pages/candidate/OfferDetail")) },
-      { path: "/profile", element: page(() => import("@/pages/candidate/Profile")) },
+      route("/home", () => import("@/pages/candidate/Home"), Candidate.HomeSkeleton),
+      route("/jobs/:slug/apply", () => import("@/pages/candidate/Apply"), Candidate.ApplySkeleton),
+      route("/applications", () => import("@/pages/candidate/Applications"), Candidate.ApplicationsSkeleton),
+      route("/applications/:id", () => import("@/pages/candidate/ApplicationDetail"), Candidate.ApplicationSkeleton),
+      route("/saved", () => import("@/pages/candidate/Saved"), Candidate.SavedSkeleton),
+      route("/offers", () => import("@/pages/candidate/Offers"), Candidate.OffersSkeleton),
+      route("/offers/:id", () => import("@/pages/candidate/OfferDetail"), Candidate.OfferSkeleton),
+      route("/profile", () => import("@/pages/candidate/Profile"), Candidate.ProfileSkeleton),
     ],
   },
-  {
-    path: "/test/:applicationId/:roundId",
-    element: bare(
-      ["candidate"],
-      page(() => import("@/pages/candidate/TakeTest"), BARE),
-    ),
-  },
-  {
-    path: "/session/:id",
-    element: bare(
-      ["candidate"],
-      page(() => import("@/pages/candidate/LiveRoom"), BARE),
-    ),
-  },
+  bare(["candidate"], "/test/:applicationId/:roundId", () => import("@/pages/candidate/TakeTest"), Candidate.PreCheckSkeleton),
+  bare(["candidate"], "/session/:id", () => import("@/pages/candidate/LiveRoom"), Candidate.LobbySkeleton),
   {
     element: app(["hr"]),
     children: [
-      { path: "/hr", element: page(() => import("@/pages/hr/Dashboard")) },
-      { path: "/hr/jobs", element: page(() => import("@/pages/hr/Jobs")) },
-      { path: "/hr/jobs/new", element: page(() => import("@/pages/hr/JobEditor")) },
-      { path: "/hr/jobs/:id", element: page(() => import("@/pages/hr/JobPipeline")) },
-      { path: "/hr/jobs/:id/pipeline", element: page(() => import("@/pages/hr/JobPipeline")) },
-      { path: "/hr/jobs/:id/edit", element: page(() => import("@/pages/hr/JobEditor")) },
-      { path: "/hr/rounds/:id", element: page(() => import("@/pages/hr/RoundEditor")) },
-      { path: "/hr/rounds/:id/results", element: page(() => import("@/pages/hr/RoundResults")) },
-      { path: "/hr/candidates", element: page(() => import("@/pages/hr/Candidates")) },
-      { path: "/hr/applications/:id", element: page(() => import("@/pages/hr/ApplicationReview")) },
-      { path: "/hr/sessions", element: page(() => import("@/pages/hr/Sessions")) },
-      { path: "/hr/offers", element: page(() => import("@/pages/hr/Offers")) },
-      { path: "/hr/offers/templates", element: page(() => import("@/pages/hr/OfferTemplates")) },
-      { path: "/hr/team", element: page(() => import("@/pages/hr/Team")) },
-      { path: "/hr/settings", element: page(() => import("@/pages/hr/CompanySettings")) },
-      { path: "/hr/profile", element: page(() => import("@/pages/hr/Profile")) },
+      route("/hr", () => import("@/pages/hr/Dashboard"), Hr.DashboardSkeleton),
+      route("/hr/jobs", () => import("@/pages/hr/Jobs"), Hr.JobsSkeleton),
+      route("/hr/jobs/new", () => import("@/pages/hr/JobEditor"), Hr.JobEditorSkeleton),
+      route("/hr/jobs/:id", () => import("@/pages/hr/JobPipeline"), Hr.JobPipelineSkeleton),
+      route("/hr/jobs/:id/pipeline", () => import("@/pages/hr/JobPipeline"), Hr.JobPipelineSkeleton),
+      route("/hr/jobs/:id/edit", () => import("@/pages/hr/JobEditor"), Hr.JobEditorSkeleton),
+      route("/hr/rounds/:id", () => import("@/pages/hr/RoundEditor"), Hr.RoundEditorSkeleton),
+      route("/hr/rounds/:id/results", () => import("@/pages/hr/RoundResults"), Hr.RoundResultsSkeleton),
+      route("/hr/candidates", () => import("@/pages/hr/Candidates"), Hr.CandidatesSkeleton),
+      route("/hr/applications/:id", () => import("@/pages/hr/ApplicationReview"), Hr.ApplicationReviewSkeleton),
+      route("/hr/sessions", () => import("@/pages/hr/Sessions"), Hr.SessionsSkeleton),
+      route("/hr/offers", () => import("@/pages/hr/Offers"), Hr.OffersSkeleton),
+      route("/hr/offers/templates", () => import("@/pages/hr/OfferTemplates"), Hr.OfferTemplatesSkeleton),
+      route("/hr/team", () => import("@/pages/hr/Team"), Hr.TeamSkeleton),
+      route("/hr/settings", () => import("@/pages/hr/CompanySettings"), Hr.CompanySettingsSkeleton),
+      route("/hr/profile", () => import("@/pages/hr/Profile"), Hr.ProfileSkeleton),
     ],
   },
-  {
-    path: "/hr/sessions/:id/room",
-    element: bare(
-      ["hr"],
-      page(() => import("@/pages/hr/SessionRoom"), BARE),
-    ),
-  },
+  bare(["hr"], "/hr/sessions/:id/room", () => import("@/pages/hr/SessionRoom"), Hr.SessionRoomSkeleton),
   {
     element: app(["super_admin"]),
     children: [
-      { path: "/admin", element: page(() => import("@/pages/admin/Overview")) },
-      { path: "/admin/companies", element: page(() => import("@/pages/admin/Companies")) },
-      { path: "/admin/users", element: page(() => import("@/pages/admin/Users")) },
-      { path: "/admin/jobs", element: page(() => import("@/pages/admin/Jobs")) },
-      { path: "/admin/activity", element: page(() => import("@/pages/admin/Activity")) },
+      route("/admin", () => import("@/pages/admin/Overview"), Admin.OverviewSkeleton),
+      route("/admin/companies", () => import("@/pages/admin/Companies"), Admin.CompaniesSkeleton),
+      route("/admin/users", () => import("@/pages/admin/Users"), Admin.UsersSkeleton),
+      route("/admin/jobs", () => import("@/pages/admin/Jobs"), Admin.JobsSkeleton),
+      route("/admin/activity", () => import("@/pages/admin/Activity"), Admin.ActivitySkeleton),
     ],
   },
   {
     element: app(),
     children: [
-      { path: "/notifications", element: page(() => import("@/pages/shared/Notifications")) },
-      { path: "/account", element: page(() => import("@/pages/shared/Account")) },
+      route("/notifications", () => import("@/pages/shared/Notifications"), Shared.NotificationsSkeleton),
+      route("/account", () => import("@/pages/shared/Account"), Shared.AccountSkeleton),
     ],
   },
   {
@@ -121,6 +115,6 @@ export const router = createBrowserRouter([
         <Outlet />
       </PublicLayout>
     ),
-    children: [{ path: "*", element: page(() => import("@/pages/public/NotFound")) }],
+    children: [route("*", () => import("@/pages/public/NotFound"), NotFoundSkeleton)],
   },
 ]);

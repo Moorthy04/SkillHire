@@ -3,15 +3,16 @@ import { ArrowRight, Sparkles, UserPlus } from "lucide-react";
 import { Link } from "react-router";
 
 import { useTitle } from "@/components/domain";
-import { ActivityFeed, ActivityFeedSkeleton } from "@/components/hr/ActivityFeed";
-import { Agenda, AgendaSkeleton } from "@/components/hr/Agenda";
+import { ActivityFeed } from "@/components/hr/ActivityFeed";
+import { Agenda } from "@/components/hr/Agenda";
 import { JobBoardCard } from "@/components/hr/JobBoardCard";
 import { Briefing, Numbers, NumbersSkeleton } from "@/components/hr/Briefing";
 import { NeedsYou } from "@/components/hr/NeedsShelf";
 import { CardHead, SectionHeading, TextLink } from "@/components/layout/Masthead";
-import { ButtonLink, Card, IconTile, Scribble, Skeleton, SkeletonCircle, SkeletonRow } from "@/components/ui";
+import { ButtonLink, Card, IconTile, Scribble } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
+import { DashboardBodySkeleton } from "@/skeletons/hr";
 
 export default function HrDashboard() {
   useTitle("Dashboard");
@@ -32,7 +33,7 @@ export default function HrDashboard() {
         {ready ? <Numbers data={data} /> : isPending && <NumbersSkeleton />}
       </div>
       {isPending ? (
-        <DashboardSkeleton />
+        <DashboardBodySkeleton />
       ) : fresh ? (
         <FirstJob />
       ) : (
@@ -84,78 +85,6 @@ function JobBoards({ jobs }) {
 }
 
 /* ------------------------------------------------------------------ the rest */
-
-/** The dashboard below the greeting, in outline: the shelf of things waiting, the job cards and the two lists. */
-function DashboardSkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="space-y-16 sm:space-y-20">
-      <section>
-        <h2 className="text-section">Needs you.</h2>
-        <div className="mt-6 flex gap-5 overflow-hidden">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="card flex h-[372px] w-[296px] shrink-0 flex-col !rounded-[28px] p-7 sm:w-[316px]">
-              <Skeleton className="size-12 !rounded-[14px]" />
-              <Skeleton className="mt-6 h-3 w-24 !rounded-full" />
-              <Skeleton className="mt-3 h-6 w-[85%] !rounded-lg" />
-              <Skeleton className="mt-2 h-6 w-1/2 !rounded-lg" />
-              <Skeleton className="mt-3 h-3.5 w-2/3 !rounded-full" />
-              <div className="mt-auto flex items-end justify-between">
-                <div className="space-y-2.5">
-                  <SkeletonRow avatar={24} wide="w-24" narrow="hidden" />
-                  <SkeletonRow avatar={24} wide="w-28" narrow="hidden" />
-                </div>
-                <SkeletonCircle size={36} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section>
-        <SectionHeading lead="Your jobs." rest="Where everyone stands." action={<TextLink to="/hr/jobs">All jobs</TextLink>} />
-        <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="card p-6 sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 space-y-2.5">
-                  <Skeleton className="h-6 w-3/5 !rounded-lg" />
-                  <Skeleton className="h-3.5 w-2/5 !rounded-full" />
-                </div>
-                <Skeleton className="h-9 w-10 !rounded-lg" />
-              </div>
-              <Skeleton className="mt-6 h-3 w-full !rounded-full" />
-              <div className="mt-3 flex gap-5">
-                <Skeleton className="h-3 w-24 !rounded-full" />
-                <Skeleton className="h-3 w-20 !rounded-full" />
-              </div>
-              <div className="mt-6 flex items-center gap-3.5 border-t border-hairline pt-5">
-                <SkeletonCircle size={44} />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-2.5 w-10 !rounded-full" />
-                  <Skeleton className="h-3.5 w-36 !rounded-full" />
-                </div>
-                <div className="flex -space-x-1.5">
-                  <SkeletonCircle size={26} />
-                  <SkeletonCircle size={26} />
-                  <SkeletonCircle size={26} />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHead title="Coming up" to="/hr/sessions" label="All sessions" />
-          <AgendaSkeleton />
-        </Card>
-        <Card>
-          <CardHead title="Latest" to="/hr/candidates" label="All candidates" />
-          <ActivityFeedSkeleton />
-        </Card>
-      </section>
-    </div>
-  );
-}
 
 function FirstJob() {
   return (

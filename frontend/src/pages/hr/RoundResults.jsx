@@ -19,17 +19,16 @@ import {
   Card,
   Circled,
   EmptyState,
-  FieldShell,
   Input,
   Segmented,
   Skeleton,
   StatStrip,
   Switch,
-  buttonClass,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { dateTime, plural, roundTypeIfNew, shortDateTime } from "@/lib/format";
+import { RoundResultsSkeleton } from "@/skeletons/hr";
 
 const PROGRESS = {
   invited: { label: "Not started", tone: "neutral" },
@@ -454,144 +453,5 @@ export default function HrRoundResults() {
       <AttemptReview attemptId={reviewing} onClose={() => setReviewing(null)} />
       <ExtendModal round={round} row={extending} onClose={() => setExtending(null)} />
     </>
-  );
-}
-
-/** A real outlined field with its real label, and a shimmer where the value will be. */
-function FieldSkeleton({ label, width = "w-10", className }) {
-  return (
-    <FieldShell label={label} floated className={className}>
-      <div className="flex-1 px-4">
-        <Skeleton className={`h-3.5 ${width} !rounded-full`} />
-      </div>
-    </FieldShell>
-  );
-}
-
-/**
- * Results before they arrive: the real breadcrumbs, buttons, cutoff controls and table headings, with the round's
- * numbers and candidates shimmering.
- */
-function RoundResultsSkeleton() {
-  return (
-    <div role="status" aria-label="Loading">
-      <Breadcrumbs
-        items={[
-          { label: "Jobs", to: "/hr/jobs" },
-          { label: <Skeleton className="inline-block h-3 w-28 !rounded-full align-middle" /> },
-          { label: <Skeleton className="inline-block h-3 w-32 !rounded-full align-middle" /> },
-        ]}
-      />
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
-          <Skeleton className="size-[52px] shrink-0 !rounded-[15px]" />
-          <div className="min-w-0 flex-1">
-            <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(16rem,80%)] !rounded-xl" />
-            <div className="mt-1.5 flex h-6 items-center gap-2">
-              <Skeleton className="h-3.5 w-28 !rounded-full" />
-              <Skeleton className="h-6 w-16 !rounded-full" />
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <span aria-hidden className={buttonClass("secondary", "md")}>
-            <Settings2 className="size-4" />
-            Setup
-          </span>
-          <span aria-hidden className={buttonClass("secondary", "md")}>
-            <Workflow className="size-4" />
-            Pipeline
-          </span>
-        </div>
-      </div>
-
-      <Card className="mb-6 overflow-x-auto p-2 scrollbar-thin">
-        <dl className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(128px, 1fr))" }}>
-          {["In this round", null, "Average", null].map((label, i) => (
-            <div key={i} className="px-5 py-4">
-              <dt className="flex h-5 items-center text-[13px] font-medium whitespace-nowrap text-ink-2">
-                {label ?? <Skeleton className="h-3 w-20 !rounded-full" />}
-              </dt>
-              <dd className="mt-1.5 flex h-8 items-end">
-                <Skeleton className="h-7 w-12 !rounded-lg" />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      <Card className="mb-6 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="min-w-0 flex-1 space-y-4">
-            <div>
-              <h2 className="text-title-3">Cutoff</h2>
-              <p className="mt-0.5 text-[14px] text-ink-2">Nothing changes for candidates until you finalise.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Segmented
-                value="score"
-                onChange={() => {}}
-                options={["score", "top_n", "percentile"].map((t) => ({ value: t, label: CUTOFF_LABEL[t] }))}
-              />
-              <FieldSkeleton label="Min score %" className="w-40" />
-            </div>
-            <Skeleton className="h-3 w-72 max-w-full !rounded-full" />
-          </div>
-          <div className="w-full rounded-2xl bg-fill/60 p-5 sm:w-72">
-            <div className="text-[13px] text-ink-2">Moving to the next round</div>
-            <Skeleton className="mt-2 h-9 w-20 !rounded-lg" />
-            <Skeleton className="mt-4 h-10 w-full !rounded-full" />
-          </div>
-        </div>
-      </Card>
-
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-[14px]">
-            <thead className="border-b border-hairline text-[12px] text-ink-2">
-              <tr>
-                <th className="w-14 px-5 py-3 font-medium">Rank</th>
-                <th className="px-3 py-3 font-medium">Candidate</th>
-                <th className="w-56 px-3 py-3 font-medium">Score</th>
-                <th className="px-3 py-3 font-medium">Status</th>
-                <th className="px-3 py-3" />
-                <th className="w-24" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <tr key={i}>
-                  <td className="px-5 py-3">
-                    <Skeleton className="h-3.5 w-4 !rounded-full" />
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="size-8 shrink-0 !rounded-full" />
-                      <div className="space-y-1.5">
-                        <Skeleton className="h-3.5 w-32 !rounded-full" />
-                        <Skeleton className="h-3 w-40 !rounded-full" />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="h-1.5 w-24 !rounded-full" />
-                      <Skeleton className="h-3.5 w-8 !rounded-full" />
-                    </div>
-                  </td>
-                  <td className="px-3 py-3">
-                    <Skeleton className="h-6 w-20 !rounded-full" />
-                  </td>
-                  <td className="px-3 py-3">
-                    <Skeleton className="h-6 w-11 !rounded-full" />
-                  </td>
-                  <td />
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
   );
 }

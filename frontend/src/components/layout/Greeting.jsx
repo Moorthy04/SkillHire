@@ -33,7 +33,7 @@ export function Token({ to, href, tone, children }) {
 /**
  * The top of a home page, said rather than charted: the date, a big greeting and one sentence about the day,
  * with the parts you'd act on set as live tokens. Nothing boxed in. While the sentence loads, two lines of it
- * shimmer in its place.
+ * shimmer in its place, and the name does too while the person isn't known yet.
  */
 export function Greeting({ name, sentence, loading, actions }) {
   return (
@@ -56,7 +56,12 @@ export function Greeting({ name, sentence, loading, actions }) {
         transition={spring(0.04)}
         className="mt-3 text-[clamp(2.75rem,6vw,5rem)] leading-[1] font-bold tracking-[-0.045em] text-balance"
       >
-        {greeting()}, {name.split(" ")[0]}.
+        {greeting()},{" "}
+        {name == null ? (
+          <Skeleton className="inline-block h-[0.78em] w-[3.6em] align-[-0.06em] !rounded-[0.2em]" />
+        ) : (
+          `${name.split(" ")[0]}.`
+        )}
       </motion.h1>
       {sentence ? (
         <motion.p

@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { Button, IconButton, Input, Menu, Modal, Select, Skeleton, useConfirm } from "@/components/ui";
+import { Button, IconButton, Input, Menu, Modal, Select, useConfirm } from "@/components/ui";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { ROUND_TYPE } from "@/lib/format";
+import { RoundPlanSkeleton } from "@/skeletons/hr";
 
 import { cutoffText, DEFAULT_LENGTH, FormatGlyph, FormatPicker, roundFacts, TEMPLATES } from "./rounds";
 import { RoundStatusBadge } from "./shared";
@@ -71,7 +72,8 @@ export function RoundsStep({ jobId }) {
   const locked = order.some((r) => r.status !== "draft");
 
   if (rounds.isPending) {
-    return <PlanSkeleton />;
+    const job = qc.getQueryData(["hr", "job", jobId]);
+    return <RoundPlanSkeleton count={job?.rounds.length} locked={job?.rounds.some((r) => r.status !== "draft")} />;
   }
 
   return (
@@ -161,49 +163,6 @@ export function RoundsStep({ jobId }) {
           }
         }}
       />
-    </div>
-  );
-}
-
-/** The round plan in outline: the note above it, numbered handles on the rail and a card per round. */
-function PlanSkeleton() {
-  return (
-    <div role="status" aria-label="Loading">
-      <div className="mb-4 flex h-5 items-center px-1">
-        <Skeleton className="h-3.5 w-[min(34rem,90%)] !rounded-full" />
-      </div>
-      <div className="relative">
-        <span
-          aria-hidden
-          className="absolute top-8 bottom-8 left-[19px] w-px bg-gradient-to-b from-hairline via-hairline to-transparent sm:left-[23px]"
-        />
-        <ul className="relative space-y-3">
-          {[
-            ["w-32", "w-56"],
-            ["w-44", "w-48"],
-            ["w-40", "w-52"],
-          ].map(([title, meta], i) => (
-            <li key={i} className="relative flex items-center gap-3 sm:gap-4">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-[15px] font-semibold text-ink-3 tabular-nums shadow-card sm:size-12 sm:text-[17px]">
-                {i + 1}
-              </span>
-              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-card bg-surface p-3 pr-3 shadow-card sm:gap-4 sm:p-4 sm:pr-4">
-                <Skeleton className="size-11 shrink-0 !rounded-[28%] max-sm:hidden" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex h-6 items-center">
-                    <Skeleton className={clsx("h-4 max-w-full !rounded-full", title)} />
-                  </div>
-                  <div className="mt-0.5 flex h-5 items-center">
-                    <Skeleton className={clsx("h-3 max-w-full !rounded-full", meta)} />
-                  </div>
-                </div>
-                <Skeleton className="h-9 w-[76px] shrink-0 !rounded-full max-sm:hidden" />
-                <Skeleton className="size-8 shrink-0 !rounded-full" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

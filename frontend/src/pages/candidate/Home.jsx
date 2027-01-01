@@ -2,10 +2,11 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Briefcase, CalendarPlus, ChevronRight, PartyPopper, PlayCircle, Search, Video } from "lucide-react";
 import { motion } from "motion/react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 
 import { ACTIVE, isAssessment } from "@/components/candidate/shared";
-import { ApplicationCardOutline, JobCardOutline } from "@/components/candidate/outlines";
+import { HeroOutline } from "@/components/candidate/outlines";
 import { Tracker, trackSteps } from "@/components/candidate/Tracker";
 import {
   JobCard,
@@ -17,11 +18,18 @@ import {
   useTitle,
 } from "@/components/domain";
 import { Masthead, SectionHeading, TextLink } from "@/components/layout/Masthead";
-import { Button, ButtonLink, Card, Handnote, IconTile, OrgLogo, Shelf, Skeleton } from "@/components/ui";
+import { Button, ButtonLink, Card, Handnote, IconTile, OrgLogo, Shelf } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { downloadEvent, sessionEvent } from "@/lib/calendar";
 import { date, dateTime, midSentence, money, shortDateTime, spell } from "@/lib/format";
+import {
+  homeLinks,
+  HomeApplicationsOutline,
+  OpenRolesOutline,
+  rememberHomeShape,
+  useHomeShape,
+} from "@/skeletons/candidate";
 
 const spring = (delay = 0) => ({ type: "spring", bounce: 0, duration: 0.7, delay });
 
@@ -91,7 +99,6 @@ function headline(step) {
 export default function CandidateHome() {
   const user = useUser();
   useTitle("Home");
-  const completion = user.profile_completion ?? 0;
 
   const applications = useQuery({
     queryKey: ["candidate", "applications"],
@@ -114,6 +121,10 @@ export default function CandidateHome() {
   const openRoles = (jobs.data?.results ?? []).filter((j) => !j.has_applied).slice(0, 8);
 
   const todo = offers.length + steps.length;
+  const shape = useHomeShape();
+  useEffect(() => {
+    if (!loading) rememberHomeShape({ hero: todo > 0, cards: loaded.length, any: all.length > 0 });
+  }, [loading, todo, loaded.length, all.length]);
   const summary = loading
     ? {}
     : {
@@ -133,14 +144,11 @@ export default function CandidateHome() {
         name={user.first_name}
         {...summary}
         loading={loading}
-        links={[
-          { to: "/jobs", label: "Find jobs" },
-          { to: "/profile", label: completion < 100 ? `Finish your profile · ${completion}%` : "Your profile" },
-        ]}
+        links={homeLinks(user)}
       />
 
       {loading ? (
-        <HeroOutline />
+        shape.hero && <HeroOutline />
       ) : (
         todo > 0 && (
           <section className="space-y-3" aria-label="Up next">
@@ -158,48 +166,45 @@ export default function CandidateHome() {
         )
       )}
 
-      <section>
-        <SectionHeading
-          lead="Your applications."
-          rest="Every step, as it happens."
-          action={all.length > 0 && <TextLink to="/applications">All applications</TextLink>}
-        />
-        <div className="mt-6 space-y-4">
-          {loading ? (
-            <div role="status" aria-label="Loading" className="space-y-4">
-              <ApplicationCardOutline index={0} />
-              <ApplicationCardOutline index={1} />
-            </div>
-          ) : loaded.length ? (
-            loaded.map((a, i) => <ApplicationCard key={a.id} application={a} index={i} />)
-          ) : (
-            <NoApplications past={all.length} />
-          )}
-        </div>
-      </section>
+      {loading ? (
+        <HomeApplicationsOutline cards={shape.cards} link={shape.any} />
+      ) : (
+        <section>
+          <SectionHeading
+            lead="Your applications."
+            rest="Every step, as it happens."
+            action={all.length > 0 && <TextLink to="/applications">All applications</TextLink>}
+          />
+          <div className="mt-6 space-y-4">
+            {loaded.length ? (
+              loaded.map((a, i) => <ApplicationCard key={a.id} application={a} index={i} />)
+            ) : (
+              <NoApplications past={all.length} />
+            )}
+          </div>
+        </section>
+      )}
 
-      {(jobs.isPending || openRoles.length > 0) && (
-        <Shelf
-          label="Open roles"
-          heading={
-            <>
-              <span>Open roles.</span> <span className="tone-2">Still taking applications.</span>
-            </>
-          }
-          action={<TextLink to="/jobs">Browse all</TextLink>}
-        >
-          {jobs.isPending
-            ? [0, 1, 2, 3].map((i) => (
-                <div key={i} role="status" aria-label="Loading" className="flex w-[300px] shrink-0 sm:w-[340px]">
-                  <JobCardOutline index={i} className="w-full" />
-                </div>
-              ))
-            : openRoles.map((job) => (
-                <div key={job.id} className="flex w-[300px] shrink-0 snap-start sm:w-[340px]">
-                  <JobCard job={job} className="w-full" />
-                </div>
-              ))}
-        </Shelf>
+      {jobs.isPending ? (
+        <OpenRolesOutline />
+      ) : (
+        openRoles.length > 0 && (
+          <Shelf
+            label="Open roles"
+            heading={
+              <>
+                <span>Open roles.</span> <span className="tone-2">Still taking applications.</span>
+              </>
+            }
+            action={<TextLink to="/jobs">Browse all</TextLink>}
+          >
+            {openRoles.map((job) => (
+              <div key={job.id} className="flex w-[300px] shrink-0 snap-start sm:w-[340px]">
+                <JobCard job={job} className="w-full" />
+              </div>
+            ))}
+          </Shelf>
+        )
       )}
     </div>
   );
@@ -234,31 +239,6 @@ function HeroGlyph({ gradient, children }) {
 
 const DETAILS =
   "flex h-11 items-center gap-1 rounded-full px-4 text-[15px] font-medium opacity-80 transition-[opacity,background-color] hover:bg-white/40 hover:opacity-100 dark:hover:bg-white/10";
-
-/** The up-next hero on its way: eyebrow, the big title, two lines under it, the buttons and the glossy glyph. */
-function HeroOutline() {
-  return (
-    <div role="status" aria-label="Loading" className="card relative isolate overflow-hidden !rounded-sheet p-7 sm:p-10">
-      <Skeleton className="absolute top-1/2 right-[7%] size-40 -translate-y-1/2 rotate-[-8deg] !rounded-[44px] max-md:hidden" />
-      <div className="flex h-[18px] items-center">
-        <Skeleton className="h-3 w-36 !rounded-full" />
-      </div>
-      <div className="mt-2 flex h-[1.05em] items-center text-[clamp(2rem,4.5vw,3rem)]">
-        <Skeleton className="h-[0.78em] w-[min(26rem,80%)] !rounded-full" />
-      </div>
-      <div className="mt-2 flex h-[25px] items-center">
-        <Skeleton className="h-4 w-[min(18rem,75%)] !rounded-full" />
-      </div>
-      <div className="mt-1 flex h-[22px] items-center">
-        <Skeleton className="h-3.5 w-[min(14rem,60%)] !rounded-full" />
-      </div>
-      <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Skeleton className="h-12 w-36 !rounded-full" />
-        <Skeleton className="h-11 w-24 !rounded-full" />
-      </div>
-    </div>
-  );
-}
 
 /** The one thing to do next, as a big colour card. */
 function NextHero({ step }) {

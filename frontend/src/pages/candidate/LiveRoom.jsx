@@ -20,9 +20,10 @@ import { toast } from "sonner";
 import { stopMedia, useMicLevel } from "@/components/candidate/proctoring";
 import { useTitle } from "@/components/domain";
 import { FocusHeader } from "@/components/layout/FocusHeader";
-import { Badge, Button, Card, Checkbox, EmptyState, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, EmptyState } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { ago, dateTime, roundTypeIfNew } from "@/lib/format";
+import { LobbySkeleton } from "@/skeletons/candidate";
 
 const scriptCache = new Map();
 
@@ -381,97 +382,6 @@ export default function CandidateLiveRoom() {
             )}
           </Card>
         </motion.aside>
-      </div>
-    </div>
-  );
-}
-
-/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
-function Line({ box, bar, className }) {
-  return (
-    <div className={clsx("flex items-center", box)}>
-      <Skeleton className={clsx("max-w-full !rounded-full", bar, className)} />
-    </div>
-  );
-}
-
-/** "Before you join" items that every session shares, so the lobby can show them before the session loads. */
-const ALWAYS = [
-  "Use a laptop or desktop with Chrome, Edge or Firefox.",
-  "Sit somewhere quiet with good light on your face.",
-  "Close other apps and silence notifications.",
-];
-
-/**
- * The lobby before the session loads, in the page's own wrappers. Headings, the checklist, the camera labels and
- * the consent line are real; the round, its time and the join button shimmer.
- */
-function LobbySkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="min-h-dvh bg-canvas">
-      <FocusHeader icon={<Video className="text-accent" />} label="Live session" />
-      <div className="mx-auto grid max-w-5xl gap-8 px-6 py-10 lg:grid-cols-[1fr_400px]">
-        <div>
-          <Line box="h-[21px]" bar="h-2.5" className="w-48" />
-          <div className="mt-1">
-            <Line
-              box="h-[clamp(1.925rem,3.3vw,2.75rem)]"
-              bar="h-[clamp(1.25rem,2.15vw,1.8rem)] !rounded-xl"
-              className="w-[min(20rem,100%)]"
-            />
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Skeleton className="h-6 w-48 !rounded-full" />
-            <Skeleton className="h-6 w-28 !rounded-full" />
-          </div>
-
-          <Card className="mt-8 p-6">
-            <h2 className="text-headline">What to expect</h2>
-            <div className="mt-2">
-              {["w-full", "w-full", "w-1/2"].map((w, i) => (
-                <Line key={i} box="h-[22px]" bar="h-[11px]" className={w} />
-              ))}
-            </div>
-          </Card>
-          <Card className="mt-6 p-6">
-            <h2 className="text-headline">Before you join</h2>
-            <ul className="mt-3 space-y-2 text-[14px] text-ink-2">
-              {ALWAYS.map((text) => (
-                <li key={text} className="flex gap-2">
-                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-
-        <aside className="space-y-4">
-          <Card className="p-5">
-            <Skeleton className="aspect-video !rounded-2xl" />
-            <div className="mt-3 flex items-center gap-4 text-[13px] text-ink-2">
-              <span className="flex items-center gap-1.5">
-                <Camera className="size-3.5" />
-                Camera
-              </span>
-              <span className="flex flex-1 items-center gap-2">
-                <Mic className="size-3.5 shrink-0" />
-                <span className="h-1.5 flex-1 rounded-full bg-fill" />
-              </span>
-            </div>
-            <Checkbox
-              className="pointer-events-none mt-5"
-              checked={false}
-              onChange={() => {}}
-              label="I agree to this session being recorded"
-              description="Optional. Recordings are only used by the hiring team to review the session."
-            />
-            <Skeleton className="mt-5 h-12 !rounded-full" />
-            <div className="mt-3 flex justify-center">
-              <Line box="h-[19px]" bar="h-[9px]" className="w-40" />
-            </div>
-          </Card>
-        </aside>
       </div>
     </div>
   );

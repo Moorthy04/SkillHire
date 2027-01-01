@@ -1,24 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import {
-  AlertCircle,
-  AppWindow,
-  BarChart3,
-  Camera,
-  CameraOff,
-  Check,
-  ClipboardX,
-  Lock,
-  Maximize,
-  Mic,
-  Plus,
-  Shuffle,
-  X,
-} from "lucide-react";
+import { AlertCircle, BarChart3, Check, Lock, Plus, Shuffle, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 
+import { PROCTORING } from "@/components/hr-jobs/proctoring";
 import { QuestionBuilder } from "@/components/hr-jobs/QuestionBuilder";
 import { DEFAULT_RUBRIC, FormatGlyph, FORMATS } from "@/components/hr-jobs/rounds";
 import { Breadcrumbs, describeCutoff, RoundStatusBadge } from "@/components/hr-jobs/shared";
@@ -33,30 +20,10 @@ import {
   Select,
   Switch,
   Textarea,
-  Skeleton,
-  FieldShell,
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { fromLocalInput, ROUND_TYPE, timeOfDay, toLocalInput } from "@/lib/format";
-
-const PROCTORING = [
-  { key: "fullscreen", label: "Full screen", description: "Leaving full screen is flagged.", icon: <Maximize /> },
-  {
-    key: "tab_switch",
-    label: "Tab and window switches",
-    description: "Each switch away is flagged.",
-    icon: <AppWindow />,
-  },
-  { key: "copy_paste", label: "Block copy and paste", description: "Attempts are blocked and flagged.", icon: <ClipboardX /> },
-  {
-    key: "screenshots",
-    label: "Screenshot shield",
-    description: "Hides the test on capture and focus loss, and watermarks it.",
-    icon: <CameraOff />,
-  },
-  { key: "webcam", label: "Webcam", description: "Snapshots and face checks.", icon: <Camera /> },
-  { key: "microphone", label: "Microphone", description: "Background voices are flagged.", icon: <Mic /> },
-];
+import { RoundEditorSkeleton } from "@/skeletons/hr";
 
 const VIOLATION_LIMITS = [
   { value: "off", label: "Never, just log violations" },
@@ -703,115 +670,5 @@ function Scorecard({ settings, set, locked, error }) {
         )}
       </fieldset>
     </Card>
-  );
-}
-
-/** A real outlined field with its real label, and a shimmer where the saved value will be. */
-function FieldSkeleton({ label = "", width = "w-32" }) {
-  return (
-    <FieldShell label={label} floated={!!label}>
-      <div className="flex-1 px-4">
-        <Skeleton className={`h-3.5 ${width} !rounded-full`} />
-      </div>
-    </FieldShell>
-  );
-}
-
-/**
- * The round before it arrives: the real breadcrumbs and settings headings and labels, with the round's own content
- * shimmering. Its format isn't known yet, so the main column keeps the question list's shape without its titles.
- */
-function RoundEditorSkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="mx-auto max-w-6xl">
-      <Breadcrumbs
-        items={[
-          { label: "Jobs", to: "/hr/jobs" },
-          { label: <Skeleton className="inline-block h-3 w-28 !rounded-full align-middle" /> },
-          { label: <Skeleton className="inline-block h-3 w-14 !rounded-full align-middle" /> },
-        ]}
-      />
-      <div className="mb-8 flex min-w-0 items-center gap-4">
-        <Skeleton className="size-14 shrink-0 !rounded-[16px]" />
-        <div className="min-w-0 flex-1">
-          <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(18rem,80%)] !rounded-xl" />
-          <Skeleton className="mt-2.5 h-3.5 w-40 !rounded-full" />
-        </div>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-8">
-          <section>
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div className="min-w-0">
-                <Skeleton className="h-6 w-28 !rounded-lg" />
-                <Skeleton className="mt-1.5 h-3.5 w-52 max-w-full !rounded-full" />
-              </div>
-              <div className="flex gap-2">
-                <Skeleton className="h-8 w-32 !rounded-full" />
-                <Skeleton className="h-8 w-36 !rounded-full" />
-              </div>
-            </div>
-            <div className="space-y-3">
-              {[0, 1].map((i) => (
-                <div key={i} className="rounded-card bg-surface shadow-card">
-                  <div className="flex h-12 items-center gap-2 px-5 pt-4 sm:px-6">
-                    <Skeleton className="h-3 w-3 !rounded-full" />
-                    <Skeleton className="h-[22px] w-24 !rounded-full" />
-                    <Skeleton className="h-3 w-14 !rounded-full" />
-                  </div>
-                  <div className="px-5 pt-2 pb-5 sm:px-6">
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-full !rounded-full" />
-                      <Skeleton className={i ? "h-4 w-1/2 !rounded-full" : "h-4 w-3/4 !rounded-full"} />
-                    </div>
-                    <div className="mt-4 grid gap-1.5 sm:grid-cols-2">
-                      {[0, 1, 2, 3].map((o) => (
-                        <Skeleton key={o} className="h-9 !rounded-xl" />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 rounded-card border border-dashed border-field/60 p-2">
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {[0, 1, 2, 3].map((t) => (
-                  <Skeleton key={t} className="h-11 !rounded-[14px] opacity-70" />
-                ))}
-              </div>
-            </div>
-          </section>
-          <Card className="p-6 sm:p-7">
-            <Skeleton className="h-6 w-28 !rounded-lg" />
-            <Skeleton className="mt-1.5 mb-5 h-3.5 w-64 max-w-full !rounded-full" />
-            <Skeleton className="h-28 !rounded-field" />
-          </Card>
-        </div>
-        <aside className="min-w-0">
-          <Card className="overflow-hidden p-0">
-            <Section title="Round">
-              <div className="space-y-4">
-                <FieldSkeleton label="Name" width="w-32" />
-                <div>
-                  <FieldSkeleton label="Format" width="w-28" />
-                  <Skeleton className="mt-2 ml-4 h-3 w-48 !rounded-full" />
-                </div>
-                <FieldSkeleton width="w-10" />
-              </div>
-            </Section>
-            <Section title="Who moves on">
-              <div className="space-y-4">
-                <FieldSkeleton label="Rule" width="w-28" />
-                <FieldSkeleton width="w-10" />
-                <div className="space-y-2">
-                  <Skeleton className="h-3 w-full !rounded-full" />
-                  <Skeleton className="h-3 w-2/3 !rounded-full" />
-                </div>
-              </div>
-            </Section>
-          </Card>
-        </aside>
-      </div>
-    </div>
   );
 }

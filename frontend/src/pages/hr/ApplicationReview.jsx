@@ -33,9 +33,10 @@ import { RoundIcon, StatusBadge, useTitle } from "@/components/domain";
 import { AttemptReview } from "@/components/hr/AttemptReview";
 import { OfferCard } from "@/components/hr/OfferCard";
 import { OfferComposer } from "@/components/hr/OfferComposer";
-import { Avatar, Badge, Button, Card, EmptyState, ProgressBar, Skeleton, Tabs, useConfirm } from "@/components/ui";
+import { Avatar, Badge, Button, Card, EmptyState, ProgressBar, Tabs, useConfirm } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { APPLICATION_STATUS, ago, date, dateTime, roundTypeIfNew } from "@/lib/format";
+import { ApplicationReviewSkeleton } from "@/skeletons/hr";
 
 const PROGRESS = {
   invited: { label: "Invited", tone: "neutral" },
@@ -575,110 +576,5 @@ export default function HrApplicationReview() {
         candidateName={app.candidate.name}
       />
     </>
-  );
-}
-
-/** A timeline row as ExperienceList draws it: a 48px logo, then role, place and dates. */
-function TimelineRowSkeleton() {
-  return (
-    <li className="flex gap-4 py-5 first:pt-0 last:pb-0">
-      <Skeleton className="size-12 shrink-0 !rounded-[22%]" />
-      <div className="min-w-0 flex-1 pt-0.5">
-        <Skeleton className="h-4 w-44 max-w-full !rounded-full" />
-        <Skeleton className="mt-2 h-3.5 w-32 max-w-full !rounded-full" />
-        <Skeleton className="mt-2 h-3 w-24 !rounded-full" />
-      </div>
-    </li>
-  );
-}
-
-/** The candidate before they arrive: the real tabs and section headings, with the person and their history shimmering. */
-function ApplicationReviewSkeleton() {
-  const count = <Skeleton className="inline-block h-2.5 w-2 align-middle !rounded-full" />;
-  return (
-    <div role="status" aria-label="Loading">
-      <div className="mb-5 flex h-5 items-center gap-1.5 text-ink-2">
-        <ArrowLeft className="size-4" />
-        <Skeleton className="h-3.5 w-40 !rounded-full" />
-      </div>
-      <div className="mb-8 flex flex-wrap items-start gap-5">
-        <Skeleton className="size-[72px] shrink-0 !rounded-full" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(16rem,70%)] !rounded-xl" />
-            <Skeleton className="h-6 w-24 !rounded-full" />
-          </div>
-          <div className="mt-1 flex h-[26px] items-center">
-            <Skeleton className="h-4 w-64 max-w-full !rounded-full" />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-            {[176, 112, 96, 104].map((w, i) => (
-              <div key={i} className="flex h-5 items-center gap-1.5">
-                <Skeleton className="size-4 !rounded-[5px]" />
-                <Skeleton className="h-3.5 !rounded-full" style={{ width: w }} />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="h-10 w-28 !rounded-full" />
-          <Skeleton className="h-10 w-32 !rounded-full" />
-        </div>
-      </div>
-      <Tabs
-        className="mb-6"
-        value="overview"
-        onChange={() => {}}
-        options={[
-          { value: "overview", label: "Overview" },
-          { value: "application", label: "Application" },
-          { value: "rounds", label: "Rounds", count },
-          { value: "sessions", label: "Live sessions", count },
-          { value: "history", label: "History" },
-        ]}
-      />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Section title="About">
-            <div className="space-y-2.5 py-[5px]">
-              <Skeleton className="h-3.5 w-full !rounded-full" />
-              <Skeleton className="h-3.5 w-full !rounded-full" />
-              <Skeleton className="h-3.5 w-2/3 !rounded-full" />
-            </div>
-          </Section>
-          <Section title="Experience">
-            <ol className="divide-y divide-hairline">
-              <TimelineRowSkeleton />
-              <TimelineRowSkeleton />
-            </ol>
-          </Section>
-          <Section title="Education">
-            <ol className="divide-y divide-hairline">
-              <TimelineRowSkeleton />
-            </ol>
-          </Section>
-        </div>
-        <div className="space-y-6">
-          <Section title="Skills">
-            <div className="flex flex-wrap gap-1.5">
-              {[64, 88, 52, 76, 60, 92].map((w, i) => (
-                <Skeleton key={i} className="h-[27px] !rounded-full" style={{ width: w }} />
-              ))}
-            </div>
-          </Section>
-          <Section title="Links">
-            <ul className="-mx-2">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className="flex h-11 items-center gap-3 px-2">
-                  <Skeleton className="size-7 shrink-0 !rounded-[8px]" />
-                  <Skeleton className="h-3.5 w-20 !rounded-full" />
-                  <Skeleton className="ml-auto h-3.5 w-24 !rounded-full" />
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </div>
-      </div>
-    </div>
   );
 }

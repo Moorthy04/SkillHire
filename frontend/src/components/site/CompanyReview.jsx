@@ -1,5 +1,4 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import clsx from "clsx";
 import { Building2, Check, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,11 +15,12 @@ import {
   PageHeader,
   Scribble,
   Segmented,
-  Skeleton,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { ago, date, spell } from "@/lib/format";
+import { CompanyRowsSkeleton } from "@/skeletons/admin";
+import { SubtitleSkeleton } from "@/skeletons/shared";
 
 import { Pager } from "./Pager";
 import { VerificationBadge } from "./VerificationBadge";
@@ -118,7 +118,7 @@ export function CompanyReview() {
         title="Companies"
         subtitle={
           stats.isPending ? (
-            <span aria-hidden className="skeleton inline-block h-4 w-[32rem] max-w-full align-middle !rounded-full" />
+            <SubtitleSkeleton w="w-[32rem]" />
           ) : pending ? (
             <>
               <Marker>
@@ -134,6 +134,7 @@ export function CompanyReview() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
+            loading={stats.isPending}
             value={status}
             onChange={(v) => {
               setStatus(v);
@@ -149,7 +150,7 @@ export function CompanyReview() {
           <SearchField value={text} onChange={setText} placeholder="Search name, domain or city" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
-          <CompaniesSkeleton />
+          <CompanyRowsSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Building2 className="size-6" />}
@@ -264,32 +265,5 @@ export function CompanyReview() {
         )}
       </Modal>
     </div>
-  );
-}
-
-/* Name, @domain · city · joined, and badge widths per placeholder company. */
-const COMPANY_ROWS = [
-  ["w-32", "w-64", "w-[76px]"],
-  ["w-40", "w-56", "w-[76px]"],
-  ["w-28", "w-60", "w-[84px]"],
-  ["w-36", "w-52", "w-[76px]"],
-];
-
-/** The review queue in outline: logo, name, domain line and verification badge, in the real list rows. */
-function CompaniesSkeleton() {
-  return (
-    <ul role="status" aria-label="Loading" className="divide-y divide-hairline border-t border-hairline">
-      {COMPANY_ROWS.map(([name, line, badge], i) => (
-        <li key={i} className="flex items-center gap-4 px-6 py-4">
-          <Skeleton className="size-[42px] shrink-0 !rounded-[26%]" />
-          <div className="min-w-0 flex-1 space-y-2 py-0.5">
-            <Skeleton className={clsx("h-3.5 max-w-full !rounded-full", name)} />
-            <Skeleton className={clsx("h-3 max-w-full !rounded-full", line)} />
-          </div>
-          <Skeleton className={clsx("h-6 shrink-0 !rounded-full", badge)} />
-          <ChevronRight className="size-4 text-ink-3 opacity-50" />
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -10,6 +10,7 @@ import { FormatGlyph, roundFacts } from "@/components/hr-jobs/rounds";
 import { RoundsStep, useJobRounds } from "@/components/hr-jobs/RoundsStep";
 import {
   Breadcrumbs,
+  JOB_STEPS,
   JobStatusBadge,
   nullable,
   num,
@@ -29,9 +30,6 @@ import {
   Switch,
   TagInput,
   Textarea,
-  Skeleton,
-  FieldShell,
-  buttonClass,
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
@@ -46,8 +44,8 @@ import {
   toLocalInput,
   WORK_MODE,
 } from "@/lib/format";
+import { JobEditorSkeleton } from "@/skeletons/hr";
 
-const STEPS = ["Basics", "Pay & requirements", "Application form", "Rounds", "Review & publish"];
 
 const SKILL_SUGGESTIONS = [
   "Python",
@@ -183,7 +181,7 @@ export default function HrJobEditor() {
   const { id } = useParams();
   const jobId = id ? Number(id) : undefined;
   const [params, setParams] = useSearchParams();
-  const step = Math.min(STEPS.length - 1, Math.max(0, Number(params.get("step") ?? 0)));
+  const step = Math.min(JOB_STEPS.length - 1, Math.max(0, Number(params.get("step") ?? 0)));
   const navigate = useNavigate();
   const qc = useQueryClient();
   const user = useUser();
@@ -295,7 +293,7 @@ export default function HrJobEditor() {
   }
 
   const company = user.company;
-  const isLast = step === STEPS.length - 1;
+  const isLast = step === JOB_STEPS.length - 1;
   const canReach = (i) => i <= 2 || !!jobId;
 
   return (
@@ -341,7 +339,7 @@ export default function HrJobEditor() {
       </div>
 
       <Stepper
-        steps={STEPS}
+        steps={JOB_STEPS}
         current={step}
         onSelect={(i) => (step <= 2 && i > step ? submit(i) : goto(i))}
         reachable={canReach}
@@ -716,63 +714,6 @@ function Fact({ label, children }) {
     <div>
       <dt className="text-[13px] text-ink-2">{label}</dt>
       <dd className="mt-0.5 text-[15px] font-medium">{children}</dd>
-    </div>
-  );
-}
-
-/** A real outlined field with its real label, and a shimmer where the saved value will be. */
-function FieldSkeleton({ label, width = "w-40", lines = 0, className }) {
-  return (
-    <FieldShell label={label} floated multiline={lines > 0} className={className}>
-      {lines > 0 ? (
-        <div className="flex-1 space-y-2.5 px-4 pt-5 pb-4">
-          {Array.from({ length: lines }, (_, i) => (
-            <Skeleton key={i} className={i === lines - 1 ? "h-3.5 w-2/3 !rounded-full" : "h-3.5 w-full !rounded-full"} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex-1 px-4">
-          <Skeleton className={`h-3.5 ${width} !rounded-full`} />
-        </div>
-      )}
-    </FieldShell>
-  );
-}
-
-/** The editor before the job arrives: the real breadcrumbs, step bar and field labels, with the job's own words shimmering. */
-function JobEditorSkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="mx-auto max-w-4xl">
-      <Breadcrumbs
-        items={[
-          { label: "Jobs", to: "/hr/jobs" },
-          { label: <Skeleton className="inline-block h-3 w-28 !rounded-full align-middle" /> },
-          { label: "Edit" },
-        ]}
-      />
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(20rem,80%)] !rounded-xl" />
-          <Skeleton className="mt-2 h-6 w-20 !rounded-full" />
-        </div>
-        <span aria-hidden className={buttonClass("secondary", "md")}>
-          <Save className="size-4" />
-          Save draft
-        </span>
-      </div>
-      <Stepper steps={STEPS} current={0} onSelect={() => {}} reachable={() => true} />
-      <Card className="mt-6 p-6 sm:p-8">
-        <SectionTitle title="The role" />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <FieldSkeleton label="Job title" width="w-56" className="sm:col-span-2" />
-          <FieldSkeleton label="Team or department" width="w-28" />
-          <FieldSkeleton label="Location" width="w-24" />
-          <FieldSkeleton label="Employment type" width="w-24" />
-          <FieldSkeleton label="Work mode" width="w-20" />
-          <FieldSkeleton label="Application deadline" width="w-36" className="sm:col-span-2" />
-          <FieldSkeleton label="Description" lines={4} className="sm:col-span-2" />
-        </div>
-      </Card>
     </div>
   );
 }

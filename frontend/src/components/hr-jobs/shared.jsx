@@ -7,6 +7,9 @@ import { Link } from "react-router";
 import { Badge } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 
+/* The job editor's steps, in order. */
+export const JOB_STEPS = ["Basics", "Pay & requirements", "Application form", "Rounds", "Review & publish"];
+
 export const JOB_STATUS = {
   draft: { label: "Draft", tone: "neutral" },
   published: { label: "Live", tone: "success" },

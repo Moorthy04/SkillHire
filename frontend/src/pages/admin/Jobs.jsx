@@ -6,26 +6,18 @@ import { toast } from "sonner";
 
 import { useTitle } from "@/components/domain";
 import { Pager } from "@/components/site/Pager";
-import { Table, TableSkeleton, Td } from "@/components/site/Table";
+import { Table, Td } from "@/components/site/Table";
 import { Badge, Button, Card, EmptyState, Marker, PageHeader, SearchField, Segmented, useConfirm } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { date, spell } from "@/lib/format";
+import { JOB_HEAD, JobTableSkeleton } from "@/skeletons/admin";
+import { SubtitleSkeleton } from "@/skeletons/shared";
 
 const STATUS = {
   draft: { label: "Draft", tone: "neutral" },
   published: { label: "Live", tone: "success" },
   closed: { label: "Closed", tone: "danger" },
 };
-
-const HEAD = ["Job", "Status", "Published", "Deadline", "Applicants", ""];
-const SKELETON = [
-  { kind: "person", w: ["w-44", "w-36", "w-52", "w-40"], w2: ["w-24", "w-28", "w-20", "w-32"] },
-  { kind: "pill", w: "w-[64px]" },
-  { kind: "text", w: "w-20" },
-  { kind: "text", w: "w-20" },
-  { kind: "text", w: ["w-4", "w-6"] },
-  { kind: "button", w: "w-[104px]" },
-];
 
 export default function AdminJobs() {
   useTitle("Jobs");
@@ -81,7 +73,7 @@ export default function AdminJobs() {
         title="Jobs"
         subtitle={
           stats.isPending ? (
-            <span aria-hidden className="skeleton inline-block h-4 w-80 max-w-full align-middle !rounded-full" />
+            <SubtitleSkeleton w="w-80" />
           ) : live ? (
             <>
               <Marker>
@@ -97,6 +89,7 @@ export default function AdminJobs() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-4">
           <Segmented
+            loading={stats.isPending}
             value={status}
             onChange={(v) => {
               setStatus(v);
@@ -112,7 +105,7 @@ export default function AdminJobs() {
           <SearchField value={text} onChange={setText} placeholder="Search title or company" className="w-full sm:w-72" />
         </div>
         {query.isPending ? (
-          <TableSkeleton head={HEAD} cols={SKELETON} />
+          <JobTableSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="size-6" />}
@@ -134,7 +127,7 @@ export default function AdminJobs() {
           />
         ) : (
           <>
-            <Table head={HEAD}>
+            <Table head={JOB_HEAD}>
               {rows.map((j) => (
                 <tr key={j.id}>
                   <Td>

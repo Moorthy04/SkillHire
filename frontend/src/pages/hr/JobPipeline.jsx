@@ -39,7 +39,6 @@ import {
   Segmented,
   Skeleton,
   useConfirm,
-  buttonClass,
 } from "@/components/ui";
 import { ApiError, api, errorMessage, qs } from "@/lib/api";
 import {
@@ -53,10 +52,13 @@ import {
   WORK_MODE,
   roundTypeIfNew,
 } from "@/lib/format";
+import { BoardSkeleton, JobPipelineSkeleton, PipelineListSkeleton, RailSkeleton } from "@/skeletons/hr";
 
 const ASSESSMENT = new Set(["test"]);
 const DECISION = new Set(["final_review", "selected", "on_hold", "offered", "hired", "offer_declined"]);
 const VIEW_KEY = "skillhire.pipeline.view";
+
+const byOrder = (rounds) => [...(rounds ?? [])].sort((a, b) => a.order - b.order);
 
 /** Which board column an application sits in right now. */
 function columnOf(a) {
@@ -218,11 +220,17 @@ export default function HrJobPipeline() {
         rounds={rounds}
         statuses={statuses}
         loading={pipeline.isPending}
+        known={byOrder(j.rounds)}
         jobPublished={j.status !== "draft"}
         onStart={setStartFor}
       />
 
-      <Candidates jobId={jobId} rounds={rounds} statuses={statuses} total={total} />
+      <Candidates
+        jobId={jobId}
+        rounds={pipeline.isPending ? byOrder(j.rounds) : rounds}
+        statuses={statuses}
+        total={total}
+      />
 
       <StartRoundModal
         round={startFor}
@@ -254,8 +262,8 @@ function Meta({ children, className }) {
  * The rounds as one connected track. Each step shows where it stands in a single line, and the one round
  * that can start next carries the page's only primary button.
  */
-function RoundRail({ jobId, rounds, statuses, loading, jobPublished, onStart }) {
-  if (loading) return <RailSkeleton />;
+function RoundRail({ jobId, rounds, statuses, loading, known, jobPublished, onStart }) {
+  if (loading) return <RailSkeleton rounds={known} />;
   if (rounds.length === 0) {
     return (
       <Card className="mb-12 flex flex-wrap items-center gap-4 p-5">
@@ -489,7 +497,7 @@ function Board({ jobId, rounds, search }) {
   }, [list.data, rounds]);
 
   if (list.isPending) {
-    return <BoardSkeleton />;
+    return <BoardSkeleton rounds={rounds} />;
   }
   if ((list.data?.results ?? []).length === 0) {
     return (
@@ -729,14 +737,7 @@ function ListView({ jobId, rounds, statuses, total, search }) {
       />
       <Card className="overflow-hidden">
         {list.isPending ? (
-          <div className="divide-y divide-hairline">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 p-4">
-                <Skeleton className="size-10 !rounded-full" />
-                <Skeleton className="h-4 flex-1" />
-              </div>
-            ))}
-          </div>
+          <PipelineListSkeleton rounds={rounds.length} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Users className="size-6" />}
@@ -909,9 +910,20 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
       }
     >
       {detail.isPending ? (
-        <div className="space-y-4">
-          <Skeleton className="h-14" />
-          <Skeleton className="h-14" />
+        <div role="status" aria-label="Loading" className="space-y-5">
+          {assessment && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Skeleton className="h-14 !rounded-field" />
+              <Skeleton className="h-14 !rounded-field" />
+            </div>
+          )}
+          <div className="rounded-2xl bg-fill/60 p-4">
+            {["w-full", "w-3/5"].map((w) => (
+              <div key={w} className="flex h-[21px] items-center">
+                <Skeleton className={`h-3.5 ${w} !rounded-full`} />
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="space-y-5">
@@ -966,129 +978,5 @@ function StartRoundModal({ round, onClose, onStarted, onSetup }) {
         </div>
       )}
     </Modal>
-  );
-}
-
-/* ------------------------------------------------------------------ loading */
-
-/** The job page before it arrives: the real breadcrumbs, buttons and board controls, with the job's own facts shimmering. */
-function JobPipelineSkeleton() {
-  const view = localStorage.getItem(VIEW_KEY) ?? "board";
-  return (
-    <div role="status" aria-label="Loading">
-      <Breadcrumbs
-        items={[
-          { label: "Jobs", to: "/hr/jobs" },
-          { label: <Skeleton className="inline-block h-3 w-32 !rounded-full align-middle" /> },
-        ]}
-      />
-      <div className="mb-9 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0 flex-1">
-          <Skeleton className="h-[clamp(1.925rem,3.3vw,2.75rem)] w-[min(24rem,85%)] !rounded-xl" />
-          <div className="mt-3 flex h-[22px] items-center gap-3">
-            <Skeleton className="h-6 w-20 !rounded-full" />
-            <Skeleton className="h-3.5 w-24 !rounded-full" />
-            <Skeleton className="h-3.5 w-28 !rounded-full" />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span aria-hidden className={buttonClass("secondary", "md")}>
-            <Pencil className="size-4" />
-            Edit
-          </span>
-          <Skeleton className="size-10 !rounded-full" />
-        </div>
-      </div>
-      <RailSkeleton />
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto flex items-center gap-2 text-title-2">
-          Candidates <Skeleton className="h-5 w-7 !rounded-md" />
-        </h2>
-        <SearchField value="" onChange={() => {}} placeholder="Search candidates" className="w-full sm:w-64" />
-        <Segmented
-          value={view}
-          onChange={() => {}}
-          options={[
-            { value: "board", label: <ViewLabel icon={<Columns3 />} text="Board" /> },
-            { value: "list", label: <ViewLabel icon={<List />} text="List" /> },
-          ]}
-        />
-      </div>
-      <BoardSkeleton />
-    </div>
-  );
-}
-
-/** The round rail's shape: a node and track per round, then the round's name and where it stands. */
-function RailSkeleton() {
-  return (
-    <Card aria-hidden className="mb-12 overflow-hidden p-0">
-      <div className="grid min-w-[832px] grid-cols-4 px-6 pt-6 pb-5">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex min-w-0 flex-col pr-6">
-            <div className="mb-4 flex items-center">
-              <Skeleton className="size-8 shrink-0 !rounded-full" />
-              {i < 3 && <Skeleton className="ml-3 h-[3px] flex-1 !rounded-full" />}
-            </div>
-            <Skeleton className="h-4 w-3/4 !rounded-full" />
-            <Skeleton className="mt-2.5 h-3 w-1/2 !rounded-full" />
-            <Skeleton className="mt-5 h-8 w-24 !rounded-full" />
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-/*
- * Board columns as they'll stand: Applied first and Decision last, as on the real board, with the rounds between
- * them still shimmering. Cards thin out left to right, the way candidates do.
- */
-const BOARD_SKELETON = [
-  { title: "Applied", tone: "neutral", cards: 3 },
-  { tone: COLUMN_TONES[0], cards: 2 },
-  { tone: COLUMN_TONES[1], cards: 1 },
-  { title: "Decision", tone: "accent", cards: 0 },
-];
-
-function BoardSkeleton() {
-  return (
-    <div aria-hidden className="flex items-start gap-3 overflow-hidden">
-      {BOARD_SKELETON.map((col, i) => (
-        <div key={i} className={clsx("w-[272px] shrink-0 rounded-[22px] p-1.5", SOFT[col.tone])}>
-          <div className="flex h-10 items-center gap-2 px-2.5">
-            <span className={clsx("size-2 shrink-0 rounded-full", DOT[col.tone])} />
-            {col.title ? (
-              <span className="truncate text-[14px] font-semibold">{col.title}</span>
-            ) : (
-              <Skeleton className="h-3.5 w-28 !rounded-full" />
-            )}
-            <span className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-surface shadow-card dark:bg-elevated">
-              <Skeleton className="h-2.5 w-2.5 !rounded-full" />
-            </span>
-          </div>
-          <div className="space-y-1.5">
-            {Array.from({ length: col.cards }, (_, c) => (
-              <div
-                key={c}
-                className="rounded-[16px] bg-surface p-3 shadow-[0_0_0_0.5px_rgb(0_0_0/0.05),0_2px_6px_rgb(0_0_0/0.05)] dark:bg-elevated"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Skeleton className="size-[30px] shrink-0 !rounded-full" />
-                  <Skeleton className="h-3.5 flex-1 !rounded-full" />
-                  <Skeleton className="h-6 w-11 !rounded-full" />
-                </div>
-                <div className="mt-2.5 flex h-5 items-center">
-                  <Skeleton className="h-3 w-2/3 !rounded-full" />
-                </div>
-              </div>
-            ))}
-            {col.cards === 0 && (
-              <div className="h-[88px] rounded-[16px] border border-dashed border-ink/10" />
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }

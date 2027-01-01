@@ -15,13 +15,13 @@ import {
   Menu,
   Modal,
   Select,
-  Skeleton,
   Textarea,
   useConfirm,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { dateTime, fromLocalInput, plural, toLocalInput } from "@/lib/format";
+import { SessionRowsSkeleton } from "@/skeletons/hr";
 
 const SESSION_TONE = { scheduled: "accent", completed: "success", no_show: "danger", cancelled: "neutral" };
 const SESSION_LABEL = { scheduled: "Scheduled", completed: "Scored", no_show: "No-show", cancelled: "Cancelled" };
@@ -72,32 +72,7 @@ export function SessionsPanel({ round, waiting, target, setTarget }) {
         )}
       </div>
       {sessions.isPending ? (
-        <ul role="status" aria-label="Loading" className="divide-y divide-hairline border-t border-hairline">
-          {[
-            ["w-32", "w-56"],
-            ["w-28", "w-48"],
-            ["w-36", "w-52"],
-          ].map(([name, meta], i) => (
-            <li key={i} className="flex flex-wrap items-center gap-4 px-6 py-3.5">
-              <Skeleton className="size-9 shrink-0 !rounded-full" />
-              <div className="min-w-40 flex-1">
-                <div className="flex h-[22px] items-center">
-                  <Skeleton className={`h-3.5 ${name} !rounded-full`} />
-                </div>
-                <div className="flex h-[18px] items-center">
-                  <Skeleton className={`h-3 ${meta} max-w-full !rounded-full`} />
-                </div>
-              </div>
-              <Skeleton className="h-6 w-20 !rounded-full" />
-              {open && (
-                <>
-                  <Skeleton className="h-8 w-[108px] !rounded-full" />
-                  <Skeleton className="size-8 !rounded-full" />
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <SessionRowsSkeleton open={open} />
       ) : list.length === 0 ? (
         <EmptyState
           icon={<CalendarClock className="size-6" />}

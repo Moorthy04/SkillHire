@@ -1,59 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, Building2, UserPlus } from "lucide-react";
+import { AlertTriangle, Briefcase, Building2, UserPlus } from "lucide-react";
 
 import { useTitle } from "@/components/domain";
 import { Greeting, NumberStrip, NumberStripSkeleton, Token } from "@/components/layout/Greeting";
 import { CardHead, SectionHeading } from "@/components/layout/Masthead";
-import { Card, ProgressBar, Scribble, Skeleton } from "@/components/ui";
+import { Button, Card, EmptyState, ProgressBar, Scribble } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { spell } from "@/lib/format";
+import { ADMIN_NUMBERS, BREAKDOWNS, BreakdownSkeleton } from "@/skeletons/admin";
 
 const sum = (o = {}) => Object.values(o).reduce((a, b) => a + b, 0);
-
-const NUMBERS = [
-  { label: "People", to: "/admin/users" },
-  { label: "Companies", to: "/admin/companies" },
-  { label: "Live jobs", to: "/admin/jobs" },
-  { label: "Applications" },
-  { label: "Hired" },
-];
-
-const BREAKDOWNS = [
-  {
-    title: "People",
-    to: "/admin/users",
-    link: "All users",
-    data: (s) => s.roles,
-    rows: [
-      { key: "candidate", label: "Candidates", tone: "accent" },
-      { key: "hr", label: "Recruiters", tone: "violet" },
-      { key: "super_admin", label: "Admins", tone: "neutral" },
-    ],
-  },
-  {
-    title: "Companies",
-    to: "/admin/companies",
-    link: "Review",
-    data: (s) => s.companies,
-    rows: [
-      { key: "pending", label: "Pending review", tone: "warning" },
-      { key: "verified", label: "Verified", tone: "success" },
-      { key: "rejected", label: "Rejected", tone: "danger" },
-    ],
-  },
-  {
-    title: "Jobs",
-    to: "/admin/jobs",
-    link: "All jobs",
-    data: (s) => s.jobs,
-    rows: [
-      { key: "draft", label: "Drafts", tone: "neutral" },
-      { key: "published", label: "Live", tone: "success" },
-      { key: "closed", label: "Closed", tone: "danger" },
-    ],
-  },
-];
 
 /** "Three new people", or "three new people" further into a sentence. */
 function count(n, one, many, first) {
@@ -144,30 +101,10 @@ function Breakdown({ title, to, link, data, rows }) {
   );
 }
 
-/** The same cards before the counts arrive: titles, links and labels as they are, each count and bar shimmering. */
-function BreakdownSkeleton({ title, to, link, rows }) {
-  return (
-    <Card>
-      <CardHead title={title} to={to} label={link} />
-      <ul className="space-y-4 px-6 pt-1 pb-6">
-        {rows.map((row) => (
-          <li key={row.key}>
-            <div className="mb-1.5 flex items-center justify-between text-[14px]">
-              <span className="text-ink-2">{row.label}</span>
-              <Skeleton className="h-3.5 w-5 !rounded-full" />
-            </div>
-            <Skeleton className="h-1.5 w-full !rounded-full" />
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 export default function AdminOverview() {
   useTitle("Overview");
   const user = useUser();
-  const { data: s, isPending } = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
+  const { data: s, isPending, refetch } = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats/") });
 
   return (
     <div className="space-y-16 pt-2 sm:space-y-20">
@@ -178,26 +115,42 @@ export default function AdminOverview() {
             label="The platform at a glance"
             series={s.series}
             items={[s.users, sum(s.companies), s.jobs.published ?? 0, s.applications, s.hired].map((value, i) => ({
-              ...NUMBERS[i],
+              ...ADMIN_NUMBERS[i],
               value,
             }))}
           />
+        ) : isPending ? (
+          <NumberStripSkeleton items={ADMIN_NUMBERS} />
         ) : (
-          isPending && <NumberStripSkeleton items={NUMBERS} />
+          // Without the numbers there's nothing to break down, so say so instead of shimmering on.
+          <Card>
+            <EmptyState
+              icon={<AlertTriangle className="size-6" />}
+              title="The numbers didn't load"
+              body="Check your connection and try again."
+              action={
+                <Button variant="secondary" onClick={() => refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          </Card>
         )}
       </div>
-      <section>
-        <SectionHeading lead="Everyone on SkillHire." rest="Who's here and what's live." />
-        <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-          {BREAKDOWNS.map((b) =>
-            s ? (
-              <Breakdown key={b.title} {...b} data={b.data(s)} />
-            ) : (
-              <BreakdownSkeleton key={b.title} {...b} />
-            ),
-          )}
-        </div>
-      </section>
+      {(s || isPending) && (
+        <section>
+          <SectionHeading lead="Everyone on SkillHire." rest="Who's here and what's live." />
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+            {BREAKDOWNS.map((b) =>
+              s ? (
+                <Breakdown key={b.title} {...b} data={b.data(s)} />
+              ) : (
+                <BreakdownSkeleton key={b.title} {...b} />
+              ),
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

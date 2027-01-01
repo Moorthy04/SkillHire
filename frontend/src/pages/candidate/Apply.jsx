@@ -10,7 +10,6 @@ import { JobFacts, useTitle } from "@/components/domain";
 import {
   Button,
   ButtonLink,
-  buttonClass,
   Card,
   Checkbox,
   EmptyState,
@@ -18,10 +17,10 @@ import {
   Input,
   OrgLogo,
   Select,
-  Skeleton,
   Textarea,
 } from "@/components/ui";
 import { api, ApiError, errorMessage, toFormData } from "@/lib/api";
+import { ApplyProfileLines, ApplySkeleton } from "@/skeletons/candidate";
 
 const INPUT_TYPE = {
   text: "text",
@@ -346,12 +345,16 @@ export default function CandidateApply() {
               <span className="grid size-11 place-items-center rounded-xl bg-surface text-accent">
                 <FileText className="size-5" />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{profile.data?.user.full_name}</div>
-                <div className="truncate text-[13px] text-ink-2">
-                  {profile.data?.headline || "No headline yet"} · Résumé attached
+              {profile.data ? (
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{profile.data.user.full_name}</div>
+                  <div className="truncate text-[13px] text-ink-2">
+                    {profile.data.headline || "No headline yet"} · Résumé attached
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <ApplyProfileLines />
+              )}
               <Link to="/profile" className="text-[14px] font-medium text-accent hover:underline">
                 Edit
               </Link>
@@ -417,92 +420,6 @@ export default function CandidateApply() {
           </div>
         </form>
       )}
-    </div>
-  );
-}
-
-/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
-function Line({ box, bar, className }) {
-  return (
-    <div className={clsx("flex items-center", box)}>
-      <Skeleton className={clsx("max-w-full !rounded-full", bar, className)} />
-    </div>
-  );
-}
-
-/**
- * The application form before the job loads, in the page's own wrappers. The fixed parts (card headings, the
- * GitHub and cover-note fields, the buttons) are real; the job and the company's questions shimmer.
- */
-function ApplySkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="mx-auto max-w-3xl">
-      <div className="mb-6 flex h-[22px] items-center gap-1.5 text-accent">
-        <ArrowLeft className="size-4" />
-        <Skeleton className="h-[11px] w-40 !rounded-full" />
-      </div>
-      <div className="mb-8 flex items-center gap-4">
-        <Skeleton className="size-14 shrink-0 !rounded-[22%]" />
-        <div className="min-w-0 flex-1">
-          <Line box="h-[22px]" bar="h-[11px]" className="w-36" />
-          <Line box="h-[clamp(1.925rem,3.3vw,2.75rem)]" bar="h-[clamp(1.25rem,2.15vw,1.8rem)] !rounded-xl" className="w-[min(20rem,100%)]" />
-          <div className="mt-1">
-            <Line box="h-[21px]" bar="h-2.5" className="w-[min(16rem,100%)]" />
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-6">
-        <Card className="p-6 sm:p-8">
-          <h2 className="text-title-3">Your profile</h2>
-          <div className="mt-0.5">
-            <Line box="h-[21px]" bar="h-2.5" className="w-[min(19rem,100%)]" />
-          </div>
-          <div className="mt-5 flex items-center gap-4 rounded-2xl bg-fill p-4">
-            <span className="grid size-11 place-items-center rounded-xl bg-surface text-accent">
-              <FileText className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <Line box="h-[22px]" bar="h-[11px]" className="w-32" />
-              <Line box="h-[19px]" bar="h-[9px]" className="w-48" />
-            </div>
-            <span className="text-[14px] font-medium text-accent">Edit</span>
-          </div>
-          <Input
-            containerClassName="mt-5"
-            label="GitHub profile"
-            type="url"
-            value=""
-            readOnly
-            tabIndex={-1}
-            hint="Optional, but recruiters love seeing your code."
-          />
-        </Card>
-
-        <Card className="p-6 sm:p-8">
-          <Line box="h-6" bar="h-[14px]" className="w-[min(17rem,100%)]" />
-          <div className="mt-5 space-y-5">
-            <Skeleton className="h-14 !rounded-field" />
-            <Skeleton className="h-14 !rounded-field" />
-          </div>
-        </Card>
-
-        <Card className="p-6 sm:p-8">
-          <h2 className="text-title-3">Cover note</h2>
-          <Textarea
-            containerClassName="mt-5"
-            label="Why you're a great fit (optional)"
-            value=""
-            readOnly
-            tabIndex={-1}
-          />
-        </Card>
-
-        <div aria-hidden className="pointer-events-none flex justify-end gap-2">
-          <span className={buttonClass("secondary", "md")}>Cancel</span>
-          <span className={buttonClass("primary", "lg", "opacity-40")}>Submit application</span>
-        </div>
-      </div>
     </div>
   );
 }

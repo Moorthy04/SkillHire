@@ -7,7 +7,7 @@ import { Link, useParams } from "react-router";
 
 import { jobPlace, RoundIcon, useSaveJob, useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
-import { Button, ButtonLink, Card, EmptyState, OrgLogo, Skeleton } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, OrgLogo } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
@@ -20,6 +20,7 @@ import {
   WORK_MODE,
   roundTypeIfNew,
 } from "@/lib/format";
+import { JobDetailSkeleton } from "@/skeletons/jobs";
 
 const HOW = {
   test: (r) => `${r.duration_minutes} min, proctored`,
@@ -216,116 +217,6 @@ function MobileApplyBar({ job, panel }) {
   );
 }
 
-/** Bars standing in for a paragraph, each on the real line box so the text lands where the bars were. */
-function Lines({ widths, box = "h-[27px]", bar = "h-[13px]" }) {
-  return widths.map((w, i) => (
-    <div key={i} className={clsx("flex items-center", box)}>
-      <Skeleton className={clsx(bar, w, "!rounded-full")} />
-    </div>
-  ));
-}
-
-/**
- * The job page in outline: the back link and header, the role card with its sections and round timeline, and the
- * apply panel with its real labels.
- */
-function DetailSkeleton() {
-  const { user } = useAuth();
-  return (
-    <div role="status" aria-label="Loading">
-      <span className="mb-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-ink-2">
-        <ArrowLeft className="size-4" /> Jobs
-      </span>
-      <header className="mb-10">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-11 shrink-0 !rounded-[22%]" />
-          <Skeleton className="h-4 w-48 !rounded-full" />
-        </div>
-        <div className="text-display mt-5 flex h-[1.03em] items-center">
-          <Skeleton className="h-[0.74em] w-[min(40rem,85%)] !rounded-full" />
-        </div>
-        <div className="mt-4 flex h-[28px] items-center">
-          <Skeleton className="h-4 w-60 max-w-full !rounded-full" />
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {["w-20", "w-16", "w-24", "w-14", "w-20"].map((w, i) => (
-            <Skeleton key={i} className={clsx("h-[33px] !rounded-full", w)} />
-          ))}
-        </div>
-      </header>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
-        <Card className="overflow-hidden">
-          <Section title="The role">
-            <Lines widths={["w-full", "w-[96%]", "w-full", "w-[88%]", "w-3/5"]} />
-          </Section>
-          <Section title="What you'll do">
-            <ul className="space-y-2.5">
-              {["w-4/5", "w-2/3", "w-3/4", "w-1/2"].map((w, i) => (
-                <li key={i} className="flex h-[25.5px] items-center gap-3">
-                  <span className="size-1.5 shrink-0 rounded-full bg-fill-2" />
-                  <Skeleton className={clsx("h-[13px] !rounded-full", w)} />
-                </li>
-              ))}
-            </ul>
-          </Section>
-          <Section title="How you're assessed">
-            <ol>
-              {["w-36", "w-48", "w-40"].map((w, i, all) => (
-                <li key={i} className="relative flex gap-4 pb-6 last:pb-0">
-                  {i < all.length - 1 && (
-                    <span aria-hidden className="absolute top-12 left-[19px] h-[calc(100%-52px)] w-[2px] rounded-full bg-fill-2" />
-                  )}
-                  <Skeleton className="size-10 shrink-0 !rounded-[28%]" />
-                  <div className="min-w-0 flex-1 pt-0.5">
-                    <div className="flex h-6 items-center">
-                      <Skeleton className={clsx("h-3.5 !rounded-full", w)} />
-                    </div>
-                    <div className="mt-0.5 flex h-5 items-center">
-                      <Skeleton className="h-3 w-44 max-w-full !rounded-full" />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        </Card>
-        <Card className="p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex h-[27.5px] items-center">
-                <Skeleton className="h-5 w-44 !rounded-full" />
-              </div>
-              <div className="mt-1 flex h-[18px] items-center">
-                <Skeleton className="h-3 w-24 !rounded-full" />
-              </div>
-            </div>
-            {user?.role === "candidate" && <Skeleton className="-mr-2 h-8 w-[76px] !rounded-full" />}
-          </div>
-          <Skeleton className="mt-5 h-12 w-full !rounded-full" />
-          <dl className="mt-6 divide-y divide-hairline border-t border-hairline">
-            {[
-              ["Location", "w-20"],
-              ["Work", "w-14"],
-              ["Type", "w-16"],
-              ["Experience", "w-20"],
-              ["Openings", "w-5"],
-              ["Closes", "w-24"],
-            ].map(([label, w]) => (
-              <div key={label} className="flex items-center justify-between gap-4 py-3 text-[14px]">
-                <dt className="text-ink-2">{label}</dt>
-                <dd className="flex h-5 items-center">
-                  <Skeleton className={clsx("h-3.5 !rounded-full", w)} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
 export default function PublicJobDetail() {
   const { slug = "" } = useParams();
   const query = useQuery({
@@ -336,7 +227,7 @@ export default function PublicJobDetail() {
   const panel = useRef(null);
   useTitle(job ? `${job.title} at ${job.company.name}` : "Job");
 
-  if (query.isPending) return <DetailSkeleton />;
+  if (query.isPending) return <JobDetailSkeleton />;
   if (query.isError || !job) {
     const notFound = query.error instanceof ApiError && query.error.status === 404;
     return (

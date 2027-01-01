@@ -17,7 +17,8 @@ export function TextLink({ to, children }) {
 
 /**
  * The top of a home page, the way the Apple Store opens: today's date, a big greeting, and on the right a
- * two-tone line saying what matters, with a few links under it.
+ * two-tone line saying what matters, with a few links under it. Before the user is known (the signed-in window
+ * still loading), the name and any link without a label shimmer in place.
  */
 export function Masthead({ name, lead, rest, links = [], loading }) {
   return (
@@ -25,7 +26,12 @@ export function Masthead({ name, lead, rest, links = [], loading }) {
       <div className="min-w-0">
         <p className="text-[15px] font-semibold text-ink-2">{format(new Date(), "EEEE d MMMM")}</p>
         <h1 className="mt-1.5 text-[clamp(2.5rem,5.4vw,4.5rem)] leading-[1.04] font-bold tracking-[-0.04em] text-balance">
-          {greeting()}, {name.split(" ")[0]}.
+          {greeting()},{" "}
+          {name ? (
+            `${name.split(" ")[0]}.`
+          ) : (
+            <span aria-hidden className="skeleton inline-block h-[0.74em] w-[3.6em] !rounded-full align-[-0.02em]" />
+          )}
         </h1>
       </div>
       {(lead || loading) && (
@@ -45,11 +51,17 @@ export function Masthead({ name, lead, rest, links = [], loading }) {
           )}
           {links.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] xl:justify-end">
-              {links.map((link) => (
-                <TextLink key={link.to} to={link.to}>
-                  {link.label}
-                </TextLink>
-              ))}
+              {links.map((link) =>
+                link.label ? (
+                  <TextLink key={link.to} to={link.to}>
+                    {link.label}
+                  </TextLink>
+                ) : (
+                  <span key={link.to} className="flex h-[22px] items-center">
+                    <Skeleton className="h-3.5 w-44 !rounded-full" />
+                  </span>
+                ),
+              )}
             </div>
           )}
         </div>

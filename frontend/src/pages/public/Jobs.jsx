@@ -4,13 +4,13 @@ import { Check, ChevronDown, MapPin, Search, SearchX, X } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { JobCardOutline } from "@/components/candidate/outlines";
 import { JobCard, useTitle } from "@/components/domain";
 import { Reveal } from "@/components/site/Reveal";
 import { Button, EmptyState, Menu, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { EMPLOYMENT, plural, WORK_MODE } from "@/lib/format";
+import { JobGridOutline } from "@/skeletons/jobs";
 
 const ORDERING = [
   { value: "-published_at", label: "Newest first" },
@@ -184,11 +184,7 @@ export default function PublicJobs() {
       </div>
 
       {query.isPending ? (
-        <div role="status" aria-label="Loading" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <JobCardOutline key={i} index={i} bookmark={candidate} />
-          ))}
-        </div>
+        <JobGridOutline bookmark={candidate} />
       ) : jobs.length === 0 ? (
         <div className="card">
           <EmptyState

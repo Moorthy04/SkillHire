@@ -268,7 +268,8 @@ export function Checkbox({ checked, onChange, label, description, disabled, roun
   );
 }
 
-export function Segmented({ value, onChange, options, className, size = "md" }) {
+/** `loading` holds a count's place with a small pill in every option that has a `count` key still undefined. */
+export function Segmented({ value, onChange, options, className, size = "md", loading = false }) {
   const id = useId();
   return (
     <div
@@ -300,8 +301,10 @@ export function Segmented({ value, onChange, options, className, size = "md" }) 
             />
           )}
           <span className="relative">{option.label}</span>
-          {option.count !== undefined && (
+          {option.count !== undefined ? (
             <span className="relative text-[12px] tabular-nums text-ink-3">{option.count}</span>
+          ) : (
+            loading && "count" in option && <span aria-hidden className="skeleton h-3 w-4 !rounded-full" />
           )}
         </button>
       ))}

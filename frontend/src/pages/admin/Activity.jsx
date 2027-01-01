@@ -25,10 +25,11 @@ import {
   Marker,
   PageHeader,
   SearchField,
-  Skeleton,
 } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { dayName, groupByDay, plural, timeOfDay } from "@/lib/format";
+import { ActivityFeedSkeleton, CountSkeleton } from "@/skeletons/admin";
+import { SubtitleSkeleton } from "@/skeletons/shared";
 
 /* What each kind of line looks like, and the words the Type filter uses for it. */
 const KIND = {
@@ -91,7 +92,7 @@ export default function AdminActivity() {
         title="Activity"
         subtitle={
           summary.isPending ? (
-            <span aria-hidden className="skeleton inline-block h-4 w-80 max-w-full align-middle !rounded-full" />
+            <SubtitleSkeleton w="w-80" />
           ) : (
             <>
               <Marker>{plural(today, "thing")} happened</Marker> in the last 24 hours
@@ -111,17 +112,19 @@ export default function AdminActivity() {
         <SearchField value={text} onChange={setText} placeholder="Search names, emails, jobs" className="w-full sm:w-72" />
         <FilterSelect label="Type" value={type} onChange={setType} options={TYPES} />
         <FilterSelect label="When" value={when} onChange={setWhen} options={WHEN} />
-        {query.data && (
-          <span className="ml-auto text-[14px] text-ink-2 tabular-nums max-sm:hidden">
-            {plural(query.data.pages[0].count, "line")}
-          </span>
+        {query.isPending ? (
+          <CountSkeleton />
+        ) : (
+          query.data && (
+            <span className="ml-auto text-[14px] text-ink-2 tabular-nums max-sm:hidden">
+              {plural(query.data.pages[0].count, "line")}
+            </span>
+          )
         )}
       </div>
 
       {query.isPending ? (
-        <Card className="p-2">
-          <ActivitySkeleton />
-        </Card>
+        <ActivityFeedSkeleton />
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState
@@ -207,24 +210,6 @@ function ActivityRow({ row }) {
           Failed
         </Badge>
       )}
-    </div>
-  );
-}
-
-/** The feed in outline: a day heading, then rows of icon, title, detail and time. */
-function ActivitySkeleton() {
-  const rows = ["w-3/5", "w-2/3", "w-1/2", "w-[70%]", "w-[55%]", "w-3/5"];
-  return (
-    <div role="status" aria-label="Loading" className="divide-y divide-hairline">
-      {rows.map((w, i) => (
-        <div key={i} className="flex items-start gap-3 px-3 py-3">
-          <Skeleton className="size-9 shrink-0 !rounded-[10px]" />
-          <div className="min-w-0 flex-1 pt-[3px]">
-            <Skeleton className={`h-3.5 ${w} !rounded-full`} />
-            <Skeleton className="mt-[9px] h-2.5 w-28 !rounded-full" />
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

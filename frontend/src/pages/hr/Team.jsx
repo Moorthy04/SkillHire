@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import clsx from "clsx";
 import { Crown, Mail, MoreHorizontal, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -19,13 +18,12 @@ import {
   PageHeader,
   Scribble,
   Select,
-  Skeleton,
-  SkeletonCircle,
   useConfirm,
 } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { useUser } from "@/lib/auth";
 import { ago, date } from "@/lib/format";
+import { InvitesSkeleton, MembersSkeleton } from "@/skeletons/hr";
 
 const ROLES = [
   { value: "owner", label: "Owner", description: "Everything, including team and company settings" },
@@ -158,7 +156,7 @@ export default function HrTeam() {
             }
           />
           {members.isPending ? (
-            <MembersSkeleton />
+            <MembersSkeleton owner={isOwner} />
           ) : (
             <ul className="divide-y divide-hairline px-6 pb-2">
               {members.data?.map((m) => {
@@ -221,7 +219,7 @@ export default function HrTeam() {
         <Card>
           <CardHeader title="Pending invitations" subtitle="Invitations expire after 7 days." />
           {invites.isPending ? (
-            <InvitesSkeleton />
+            <InvitesSkeleton owner={isOwner} />
           ) : invites.data?.length ? (
             <ul className="divide-y divide-hairline px-6 pb-2">
               {invites.data.map((i) => (
@@ -279,48 +277,5 @@ export default function HrTeam() {
 
       <InviteModal open={inviting} onClose={() => setInviting(false)} />
     </>
-  );
-}
-
-/* Name, email · joined, and role badge widths per placeholder member. */
-const MEMBER_ROWS = [
-  ["w-28", "w-64", "w-[68px]"],
-  ["w-32", "w-56", "w-[92px]"],
-  ["w-24", "w-60", "w-[84px]"],
-];
-
-/** Team members in outline: avatar, name, email line and the role badge, in the real row. */
-function MembersSkeleton() {
-  return (
-    <ul role="status" aria-label="Loading" className="divide-y divide-hairline px-6 pb-2">
-      {MEMBER_ROWS.map(([name, line, badge], i) => (
-        <li key={i} className="flex items-center gap-4 py-3.5">
-          <SkeletonCircle size={40} />
-          <div className="min-w-0 flex-1 space-y-2 py-0.5">
-            <Skeleton className={clsx("h-3.5 max-w-full !rounded-full", name)} />
-            <Skeleton className={clsx("h-3 max-w-full !rounded-full", line)} />
-          </div>
-          <Skeleton className={clsx("h-6 shrink-0 !rounded-full", badge)} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** An invitation in outline: the envelope, the address and its line, and the Revoke button's place. */
-function InvitesSkeleton() {
-  return (
-    <ul role="status" aria-label="Loading" className="divide-y divide-hairline px-6 pb-2">
-      <li className="flex items-center gap-4 py-3.5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-fill text-ink-3">
-          <Mail className="size-[18px] opacity-60" />
-        </span>
-        <div className="min-w-0 flex-1 space-y-2 py-0.5">
-          <Skeleton className="h-3.5 w-52 max-w-full !rounded-full" />
-          <Skeleton className="h-3 w-72 max-w-full !rounded-full" />
-        </div>
-        <Skeleton className="h-8 w-[76px] shrink-0 !rounded-full" />
-      </li>
-    </ul>
   );
 }

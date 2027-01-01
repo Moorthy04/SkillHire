@@ -53,8 +53,17 @@ export function JobCardOutline({ index = 0, bookmark = true, className }) {
   );
 }
 
+/** One line of text as a placeholder: a box the height of the real line, a bar the height of its letters. */
+export function Line({ box, bar, className }) {
+  return (
+    <div className={clsx("flex items-center", box)}>
+      <Skeleton className={clsx("max-w-full !rounded-full", bar, className)} />
+    </div>
+  );
+}
+
 /** An application card on its way: logo, title, company line, status badge and the round tracker. */
-export function ApplicationCardOutline({ steps = 4, index = 0 }) {
+export function ApplicationCardOutline({ steps = 5, index = 0 }) {
   return (
     <div className="card p-6 sm:p-7">
       <div className="flex items-start gap-4">
@@ -74,8 +83,11 @@ export function ApplicationCardOutline({ steps = 4, index = 0 }) {
   );
 }
 
-/** The Tracker's dots, connectors and step names, before the steps are known. */
-export function TrackerOutline({ steps = 4, className }) {
+/**
+ * The Tracker's dots, connectors and step names, before the steps are known. Applied, decision and offer plus at
+ * least two rounds makes five. Only the first steps carry a note line, as the steps still to come have none.
+ */
+export function TrackerOutline({ steps = 5, className }) {
   return (
     <div className={className}>
       <ol className="flex">
@@ -88,15 +100,32 @@ export function TrackerOutline({ steps = 4, className }) {
                 {!last && <span className="mx-1.5 h-[3px] flex-1 rounded-full bg-fill-2" />}
               </div>
               <div className="pr-3 max-sm:hidden">
-                <Skeleton className={clsx("mt-[15px] h-3 !rounded-full", i % 2 ? "w-16" : "w-20")} />
-                <Skeleton className="mt-2 h-2.5 w-12 !rounded-full" />
+                <Line box="mt-3 h-[17px]" bar="h-2.5" className={i % 2 ? "w-16" : "w-20"} />
+                {i < 3 && <Line box="mt-0.5 h-[17px]" bar="h-2" className="w-12" />}
               </div>
             </li>
           );
         })}
       </ol>
-      <div className="mt-3.5 flex h-5 items-center sm:hidden">
-        <Skeleton className="h-3.5 w-1/2 !rounded-full" />
+      <Line box="mt-3.5 h-[21px] sm:hidden" bar="h-3" className="w-1/2" />
+    </div>
+  );
+}
+
+/** The up-next hero on its way: eyebrow, the big title, two lines under it, the buttons and the glossy glyph. */
+export function HeroOutline() {
+  return (
+    <div className="card relative isolate overflow-hidden !rounded-sheet p-7 sm:p-10">
+      <Skeleton className="absolute top-1/2 right-[7%] size-40 -translate-y-1/2 rotate-[-8deg] !rounded-[44px] max-md:hidden" />
+      <Line box="h-[18px]" bar="h-3" className="w-36" />
+      <div className="mt-2 flex h-[1.05em] items-center text-[clamp(2rem,4.5vw,3rem)]">
+        <Skeleton className="h-[0.78em] w-[min(26rem,80%)] !rounded-full" />
+      </div>
+      <Line box="mt-2 h-[25px]" bar="h-4" className="w-[min(18rem,75%)]" />
+      <Line box="mt-1 h-[22px]" bar="h-3.5" className="w-[min(14rem,60%)]" />
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <Skeleton className="h-12 w-36 !rounded-full" />
+        <Skeleton className="h-11 w-24 !rounded-full" />
       </div>
     </div>
   );

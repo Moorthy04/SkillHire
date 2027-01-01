@@ -28,11 +28,10 @@ import {
   LinkedinIcon,
   OrgLogo,
   Textarea,
-  Skeleton,
-  buttonClass,
 } from "@/components/ui";
 import { api, errorMessage } from "@/lib/api";
 import { plural } from "@/lib/format";
+import { ProfileSkeleton } from "@/skeletons/hr";
 
 const MEMBER_ROLE = { owner: "Owner", recruiter: "Recruiter", interviewer: "Interviewer" };
 
@@ -50,7 +49,7 @@ export default function HrProfilePage() {
   const query = useQuery({ queryKey: ["hr", "profile"], queryFn: () => api.get("/hr/profile/") });
   const [sheet, setSheet] = useState({ kind: null, stamp: 0 });
 
-  if (query.isPending) return <HrProfileSkeleton />;
+  if (query.isPending) return <ProfileSkeleton />;
   if (query.isError) {
     return (
       <EmptyState
@@ -305,128 +304,5 @@ function BioSheet({ open, user, onClose }) {
         minRows={6}
       />
     </FormSheet>
-  );
-}
-
-/* ------------------------------------------------------------------ loading */
-
-function FactsSkeleton({ widths, className }) {
-  return (
-    <ul className={`space-y-3 ${className ?? ""}`}>
-      {widths.map((w, i) => (
-        <li key={i} className="flex h-5 items-center gap-3">
-          <Skeleton className="size-4 shrink-0 !rounded-[5px]" />
-          <Skeleton className="h-3.5 !rounded-full" style={{ width: w }} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The profile before it arrives: the real headings, labels and links, with your details and numbers shimmering. */
-function HrProfileSkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="pt-2 pb-16">
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <div className="card p-6 sm:p-7">
-            <div className="flex items-center gap-4">
-              <Skeleton className="size-20 shrink-0 !rounded-full" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-7 w-36 !rounded-lg" />
-                <Skeleton className="mt-2 h-3.5 w-28 !rounded-full" />
-              </div>
-            </div>
-            <span aria-hidden className={buttonClass("secondary", "md", "mt-6 w-full")}>
-              Edit profile
-            </span>
-            <FactsSkeleton widths={[120, 176, 132, 168]} className="mt-6 border-t border-hairline pt-6" />
-          </div>
-          <div className="card p-6 sm:p-7">
-            <div className="flex items-center gap-3.5">
-              <Skeleton className="size-12 shrink-0 !rounded-[22%]" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-4 w-32 !rounded-full" />
-                <Skeleton className="mt-2 h-3 w-24 !rounded-full" />
-              </div>
-            </div>
-            <FactsSkeleton widths={[150, 96, 160]} className="mt-5" />
-            <div className="mt-5 border-t border-hairline pt-4">
-              <TextLink to="/hr/settings">Company settings</TextLink>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <section className="card overflow-hidden">
-            <div className="grid grid-cols-2 gap-px bg-hairline sm:grid-cols-3">
-              {STATS.map((stat) => (
-                <div key={stat.key} className="bg-surface px-6 py-5 sm:px-7 sm:py-6">
-                  <div className="text-[13px] font-medium text-ink-2">{stat.label}</div>
-                  <Skeleton className="mt-2 h-[30px] w-10 !rounded-lg" />
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <ProfileSection title="About">
-            <div className="space-y-3">
-              <Skeleton className="h-4 w-full !rounded-full" />
-              <Skeleton className="h-4 w-4/5 !rounded-full" />
-            </div>
-          </ProfileSection>
-
-          <ProfileSection title="Coming up" action={<TextLink to="/hr/sessions">All sessions</TextLink>}>
-            <div className="flex items-start gap-4">
-              <Skeleton className="mt-0.5 h-[50px] w-12 shrink-0 !rounded-[12px]" />
-              <div className="min-w-0 flex-1">
-                <Skeleton className="h-3.5 w-20 !rounded-full" />
-                <ul className="mt-2 space-y-1">
-                  {[0, 1].map((i) => (
-                    <li key={i} className="flex items-center gap-3 py-2">
-                      <Skeleton className="h-3.5 w-[66px] shrink-0 !rounded-full" />
-                      <Skeleton className="size-8 shrink-0 !rounded-full" />
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <Skeleton className="h-3.5 w-28 !rounded-full" />
-                        <Skeleton className="h-3 w-40 max-w-full !rounded-full" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </ProfileSection>
-
-          <ProfileSection title="Jobs you posted" action={<TextLink to="/hr/jobs">All jobs</TextLink>}>
-            <ul className="-mx-3 divide-y divide-hairline">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className="flex items-center gap-4 px-3 py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <Skeleton className="h-4 w-48 max-w-full !rounded-full" />
-                    <Skeleton className="mt-2 h-3 w-36 max-w-full !rounded-full" />
-                  </div>
-                  <Skeleton className="h-6 w-16 shrink-0 !rounded-full" />
-                </li>
-              ))}
-            </ul>
-          </ProfileSection>
-
-          <ProfileSection title="Your recent activity">
-            <Skeleton className="h-3 w-12 !rounded-full" />
-            <ul className="mt-2">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className="flex items-start gap-3 py-2">
-                  <Skeleton className="size-9 shrink-0 !rounded-full" />
-                  <div className="min-w-0 flex-1 space-y-2 pt-1">
-                    <Skeleton className="h-3.5 w-64 max-w-full !rounded-full" />
-                    <Skeleton className="h-3 w-32 !rounded-full" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </ProfileSection>
-        </div>
-      </div>
-    </div>
   );
 }

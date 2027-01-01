@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import clsx from "clsx";
 import { FileSignature, LayoutTemplate } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { useTitle } from "@/components/domain";
 import { OFFER_STATUS, OfferCard } from "@/components/hr/OfferCard";
-import { Avatar, Badge, ButtonLink, Card, EmptyState, Marker, Modal, PageHeader, Segmented, Skeleton, SkeletonCircle } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, Card, EmptyState, Marker, Modal, PageHeader, Segmented } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { date, money } from "@/lib/format";
+import { OffersTableSkeleton } from "@/skeletons/hr";
 
 export default function HrOffers() {
   useTitle("Offers");
@@ -55,6 +55,7 @@ export default function HrOffers() {
         className="mb-6"
         value={status}
         onChange={setStatus}
+        loading={all.isPending}
         options={[
           { value: "", label: "All", count: all.data?.count },
           { value: "draft", label: "Drafts", count: tally(counts.draft) },
@@ -67,7 +68,7 @@ export default function HrOffers() {
 
       <Card className="overflow-hidden">
         {isPending ? (
-          <OffersSkeleton />
+          <OffersTableSkeleton />
         ) : !data?.results.length ? (
           <EmptyState
             icon={<FileSignature className="size-6" />}
@@ -147,51 +148,5 @@ function Head() {
         <th className="px-6 py-3 text-right font-medium">Status</th>
       </tr>
     </thead>
-  );
-}
-
-/* Name, job, CTC and status widths per placeholder row. */
-const ROWS = [
-  ["w-28", "w-32", "w-20", "w-[124px]"],
-  ["w-32", "w-28", "w-24", "w-[84px]"],
-  ["w-24", "w-36", "w-20", "w-[124px]"],
-  ["w-28", "w-24", "w-[88px]", "w-[84px]"],
-];
-
-/** The offers table with its real headings and placeholder rows in the real cells. */
-function OffersSkeleton() {
-  return (
-    <div role="status" aria-label="Loading" className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-left">
-        <Head />
-        <tbody className="divide-y divide-hairline">
-          {ROWS.map(([name, job, ctc, badge], i) => (
-            <tr key={i}>
-              <td className="px-6 py-3.5">
-                <div className="flex items-center gap-3">
-                  <SkeletonCircle size={36} />
-                  <div className="min-w-0 space-y-2">
-                    <Skeleton className={clsx("h-3.5 !rounded-full", name)} />
-                    <Skeleton className={clsx("h-3 !rounded-full", job)} />
-                  </div>
-                </div>
-              </td>
-              <td className="px-3 py-3.5">
-                <Skeleton className={clsx("h-3.5 !rounded-full", ctc)} />
-              </td>
-              <td className="px-3 py-3.5">
-                <Skeleton className="h-3 w-20 !rounded-full" />
-              </td>
-              <td className="px-3 py-3.5">
-                <Skeleton className="h-3 w-20 !rounded-full" />
-              </td>
-              <td className="px-6 py-3.5">
-                <Skeleton className={clsx("ml-auto h-6 !rounded-full", badge)} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
