@@ -13,7 +13,7 @@ import {
   Video,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -166,6 +166,7 @@ export default function CandidateLiveRoom() {
   };
 
   useEffect(() => () => jitsi.current?.dispose(), []);
+  const onReadyToClose = useEffectEvent(() => leave());
 
   const join = async () => {
     if (!session?.domain || !session.room_name) return;
@@ -205,9 +206,9 @@ export default function CandidateLiveRoom() {
       },
       interfaceConfigOverwrite: { MOBILE_APP_PROMO: false, SHOW_JITSI_WATERMARK: false },
     });
-    meet.addListener("readyToClose", leave);
+    meet.addListener("readyToClose", () => onReadyToClose());
     jitsi.current = meet;
-  }, [joined, session?.domain, session?.room_name]);
+  }, [joined, session?.domain, session?.room_name, session?.display_name]);
 
   if (query.isPending) return <LobbySkeleton />;
   if (!session) {

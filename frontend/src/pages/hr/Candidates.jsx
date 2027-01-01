@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { AlertTriangle, ChevronLeft, ChevronRight, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { StatusBadge, useTitle } from "@/components/domain";
@@ -27,10 +27,12 @@ export default function HrCandidates() {
     setParams(next, { replace: true });
   };
 
+  // Debounce typing into the URL; the latest params are read when the timer fires.
+  const commitSearch = useEffectEvent(() => {
+    if ((params.get("search") ?? "") !== search) set("search", search);
+  });
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if ((params.get("search") ?? "") !== search) set("search", search);
-    }, 300);
+    const t = window.setTimeout(() => commitSearch(), 300);
     return () => window.clearTimeout(t);
   }, [search]);
 

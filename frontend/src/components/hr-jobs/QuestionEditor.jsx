@@ -122,7 +122,7 @@ export function QuestionEditor({ open, onClose, roundId, question, kind, readOnl
             ? Object.fromEntries(draft.languages.map((l) => [l, draft.starter_code[l] ?? ""]))
             : {},
         time_limit_seconds: Number(draft.time_limit_seconds) || 5,
-        test_cases: draft.kind === "coding" ? draft.test_cases.map(({ id, ...c }) => c) : [],
+        test_cases: draft.kind === "coding" ? draft.test_cases.map(({ id: _id, ...c }) => c) : [],
       };
       return question ? api.patch(`/hr/questions/${question.id}/`, payload) : api.post("/hr/questions/", payload);
     },

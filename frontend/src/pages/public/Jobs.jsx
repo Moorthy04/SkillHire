@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Check, ChevronDown, MapPin, Search, SearchX, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { JobCardOutline } from "@/components/candidate/outlines";
@@ -69,12 +69,13 @@ export default function PublicJobs() {
     setParams(next, { replace: true });
   };
 
-  // Debounce typing into the URL.
+  // Debounce typing into the URL; the latest params are read when the timer fires.
+  const commitText = useEffectEvent(() => {
+    if (text !== search || place !== location)
+      update({ search: text.trim() || null, location: place.trim() || null });
+  });
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (text !== search || place !== location)
-        update({ search: text.trim() || null, location: place.trim() || null });
-    }, 300);
+    const t = window.setTimeout(() => commitText(), 300);
     return () => window.clearTimeout(t);
   }, [text, place]);
 

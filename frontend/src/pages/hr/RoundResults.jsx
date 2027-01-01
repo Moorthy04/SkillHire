@@ -87,7 +87,7 @@ export default function HrRoundResults() {
     }
   }, [data, cutoffType]);
 
-  const rows = data?.rows ?? [];
+  const rows = useMemo(() => data?.rows ?? [], [data]);
   const live = round?.round_type === "live_practical" || round?.round_type === "interview";
   const open = round?.status === "open";
   const completed = round?.status === "completed";

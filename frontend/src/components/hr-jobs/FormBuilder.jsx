@@ -58,7 +58,7 @@ export function toDraftFields(fields) {
 }
 
 export function fromDraftFields(fields) {
-  return fields.map(({ _uid, id, ...f }, order) => ({
+  return fields.map(({ _uid, id: _id, ...f }, order) => ({
     ...f,
     order,
     options: f.field_type === "select" || f.field_type === "multiselect" ? f.options : [],
