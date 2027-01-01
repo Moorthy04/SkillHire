@@ -23,7 +23,7 @@ import {
 } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { fromLocalInput, ROUND_TYPE, timeOfDay, toLocalInput } from "@/lib/format";
-import { RoundEditorSkeleton } from "@/skeletons/hr";
+import { rememberRound, RoundEditorSkeleton } from "@/skeletons/hr";
 
 const VIOLATION_LIMITS = [
   { value: "off", label: "Never, just log violations" },
@@ -214,6 +214,7 @@ export default function HrRoundEditor() {
   const { id } = useParams();
   const roundId = Number(id);
   const round = useQuery({ queryKey: ["hr", "round", roundId], queryFn: () => api.get(`/hr/rounds/${roundId}/`) });
+  useEffect(() => rememberRound(round.data), [round.data]);
   const job = useQuery({
     queryKey: ["hr", "job", round.data?.job],
     queryFn: () => api.get(`/hr/jobs/${round.data.job}/`),

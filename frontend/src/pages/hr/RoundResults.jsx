@@ -28,7 +28,7 @@ import {
 } from "@/components/ui";
 import { api, errorMessage, qs } from "@/lib/api";
 import { dateTime, plural, roundTypeIfNew, shortDateTime } from "@/lib/format";
-import { RoundResultsSkeleton } from "@/skeletons/hr";
+import { rememberRound, RoundResultsSkeleton } from "@/skeletons/hr";
 
 const PROGRESS = {
   invited: { label: "Not started", tone: "neutral" },
@@ -69,6 +69,7 @@ export default function HrRoundResults() {
   });
   const data = ranking.data;
   const round = data?.round;
+  useEffect(() => rememberRound(round), [round]);
   const job = useQuery({
     queryKey: ["hr", "job", round?.job],
     queryFn: () => api.get(`/hr/jobs/${round.job}/`),

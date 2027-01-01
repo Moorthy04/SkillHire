@@ -249,7 +249,40 @@ function useCachedJob(id) {
   return findJob(useQueryClient(), id);
 }
 
-/* A round the app already holds: its own page, its results, or a job's list of rounds. With its job's id. */
+const ROUND_SHAPES = "skillhire:round-shapes";
+const ROUND_FIELDS = ["id", "job", "order", "title", "round_type", "status", "schedule_mode", "cutoff_type"];
+
+function readRoundShapes() {
+  try {
+    return JSON.parse(localStorage.getItem(ROUND_SHAPES)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The round pages keep what each round last was (its type, status and title), so opening one straight from a link
+ * or after a reload draws the right page before anything has loaded. Only the last few dozen are kept.
+ */
+export function rememberRound(round) {
+  if (!round?.id) return;
+  const shapes = readRoundShapes();
+  // The results page gets a slimmer round than the editor: keep what it doesn't carry.
+  const known = Object.fromEntries(ROUND_FIELDS.filter((f) => round[f] !== undefined).map((f) => [f, round[f]]));
+  const merged = { ...shapes[round.id], ...known };
+  delete shapes[round.id];
+  shapes[round.id] = merged;
+  const ids = Object.keys(shapes);
+  for (const stale of ids.slice(0, Math.max(0, ids.length - 40))) delete shapes[stale];
+  try {
+    localStorage.setItem(ROUND_SHAPES, JSON.stringify(shapes));
+  } catch {
+    // Private windows can refuse storage; the placeholder just falls back to its defaults.
+  }
+}
+
+/* A round the app already holds: its own page, its results, or a job's list of rounds. With its job's id. Failing
+ * those, what the round was the last time it was opened here. */
 function findRound(qc, id) {
   if (!id) return null;
   const own = qc.getQueryData(["hr", "round", id]);
@@ -272,7 +305,7 @@ function findRound(qc, id) {
       if (round) return { job: job.id, ...round };
     }
   }
-  return null;
+  return readRoundShapes()[id] ?? null;
 }
 
 const byOrder = (rounds) => (rounds ? [...rounds].sort((a, b) => a.order - b.order) : undefined);
