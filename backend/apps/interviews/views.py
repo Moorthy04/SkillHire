@@ -39,7 +39,11 @@ class SessionSerializer(serializers.ModelSerializer):
 
     def get_candidate(self, s):
         user = s.application.candidate
-        return {"id": user.id, "name": user.full_name, "email": user.email}
+        request = self.context.get("request")
+        avatar = user.avatar.url if user.avatar else None
+        if avatar and request:
+            avatar = request.build_absolute_uri(avatar)
+        return {"id": user.id, "name": user.full_name, "email": user.email, "avatar": avatar}
 
     def get_ends_at(self, s):
         return s.scheduled_at + timedelta(minutes=s.duration_minutes)

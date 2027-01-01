@@ -97,7 +97,7 @@ export function ExtendModal({ round, row, onClose }) {
       {row && (
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <Avatar name={row.candidate.name} size={36} />
+            <Avatar name={row.candidate.name} src={row.candidate.avatar} size={36} />
             <div className="min-w-0">
               <div className="truncate font-medium">{row.candidate.name}</div>
               <div className="truncate text-[13px] text-ink-2">

@@ -124,7 +124,7 @@ export default function HrSessions() {
                         to={`/hr/applications/${s.application}`}
                         className="flex min-w-[200px] flex-1 items-center gap-3"
                       >
-                        <Avatar name={s.candidate.name} size={36} />
+                        <Avatar name={s.candidate.name} src={s.candidate.avatar} size={36} />
                         <span className="min-w-0">
                           <span className="block truncate text-[15px] font-medium hover:underline">
                             {s.candidate.name}

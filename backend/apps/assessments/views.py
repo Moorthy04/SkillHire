@@ -116,7 +116,8 @@ class HRRoundViewSet(viewsets.ModelViewSet):
                 "progress_id": p.id, "application_id": p.application_id, "rank": row["rank"],
                 "qualifies": row["qualifies"], "status": p.status, "score": p.score, "max_score": p.max_score,
                 "percentage": p.percentage, "hr_override": p.hr_override,
-                "candidate": {"id": candidate.id, "name": candidate.full_name, "email": candidate.email},
+                "candidate": {"id": candidate.id, "name": candidate.full_name, "email": candidate.email,
+                              "avatar": request.build_absolute_uri(candidate.avatar.url) if candidate.avatar else None},
                 "attempt_id": attempt.id if attempt else None, "flags": attempt.flag_count if attempt else 0,
                 "auto_submitted": bool(attempt and attempt.auto_submitted), "extended_until": p.extended_until,
             })

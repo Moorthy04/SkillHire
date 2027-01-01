@@ -109,7 +109,7 @@ export function SessionsPanel({ round, waiting, target, setTarget }) {
         <ul className="divide-y divide-hairline border-t border-hairline">
           {list.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-4 px-6 py-3.5">
-              <Avatar name={s.candidate.name} size={36} />
+              <Avatar name={s.candidate.name} src={s.candidate.avatar} size={36} />
               <div className="min-w-40 flex-1">
                 <div className="truncate text-[15px] font-medium">{s.candidate.name}</div>
                 <div className="text-[13px] text-ink-2">

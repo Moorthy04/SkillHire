@@ -141,7 +141,7 @@ export default function CandidateOfferDetail() {
         >
           <div className="flex items-center justify-between gap-4 border-b border-hairline pb-6">
             <div className="flex items-center gap-3">
-              <OrgLogo name={offer.company_name} size={44} />
+              <OrgLogo name={offer.company_name} src={offer.company_logo} size={44} />
               <div className="text-[19px] font-semibold tracking-[-0.02em]">{offer.company_name}</div>
             </div>
             <div className="text-right text-[12px] text-ink-2">{date(offer.sent_at)}</div>

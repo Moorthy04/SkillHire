@@ -21,12 +21,13 @@ class OfferTemplateSerializer(serializers.ModelSerializer):
 class OfferSerializer(serializers.ModelSerializer):
     candidate = serializers.CharField(source="application.candidate.full_name", read_only=True)
     candidate_email = serializers.CharField(source="application.candidate.email", read_only=True)
+    candidate_avatar = serializers.ImageField(source="application.candidate.avatar", read_only=True)
     job_title = serializers.CharField(source="application.job.title", read_only=True)
     job_id = serializers.IntegerField(source="application.job_id", read_only=True)
 
     class Meta:
         model = Offer
-        fields = ["id", "application", "candidate", "candidate_email", "job_title", "job_id", "template", "ctc",
+        fields = ["id", "application", "candidate", "candidate_email", "candidate_avatar", "job_title", "job_id", "template", "ctc",
                   "currency", "joining_date", "location", "respond_by", "signatory_name", "signatory_title", "body",
                   "pdf", "status", "sent_at", "responded_at", "decline_reason", "created_at"]
         read_only_fields = ["pdf", "status", "sent_at", "responded_at", "decline_reason"]
@@ -62,9 +63,10 @@ class OfferSerializer(serializers.ModelSerializer):
 
 class CandidateOfferSerializer(serializers.ModelSerializer):
     company_name = serializers.CharField(source="application.job.company.name", read_only=True)
+    company_logo = serializers.ImageField(source="application.job.company.logo", read_only=True)
     job_title = serializers.CharField(source="application.job.title", read_only=True)
 
     class Meta:
         model = Offer
-        fields = ["id", "company_name", "job_title", "ctc", "currency", "joining_date", "location", "respond_by",
+        fields = ["id", "company_name", "company_logo", "job_title", "ctc", "currency", "joining_date", "location", "respond_by",
                   "body", "pdf", "status", "sent_at", "responded_at", "decline_reason"]

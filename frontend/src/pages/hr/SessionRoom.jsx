@@ -292,7 +292,7 @@ export default function HrSessionRoom() {
       <aside className="flex max-h-[55vh] w-full flex-col border-t border-hairline bg-surface lg:max-h-none lg:w-[400px] lg:border-l lg:border-t-0">
         <div className="border-b border-hairline p-5">
           <div className="flex items-center gap-3">
-            <Avatar name={room.candidate.name} size={44} />
+            <Avatar name={room.candidate.name} src={room.candidate.avatar} size={44} />
             <div className="min-w-0 flex-1">
               <Link
                 to={`/hr/applications/${room.application}`}

@@ -137,7 +137,7 @@ export default function AdminUsers() {
                 <tr key={u.id} className={u.is_active ? "" : "opacity-60"}>
                   <Td>
                     <div className="flex items-center gap-3">
-                      <Avatar name={u.full_name || u.email} size={36} />
+                      <Avatar name={u.full_name || u.email} src={u.avatar} size={36} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 truncate font-medium">
                           {u.full_name || "—"}

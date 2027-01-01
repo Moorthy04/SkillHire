@@ -27,7 +27,7 @@ export default function CandidateOffers() {
                 to={`/offers/${offer.id}`}
                 className="card group flex items-center gap-4 p-5 transition-shadow hover:shadow-float"
               >
-                <OrgLogo name={offer.company_name} size={48} />
+                <OrgLogo name={offer.company_name} src={offer.company_logo} size={48} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-headline">{offer.job_title}</div>
                   <div className="truncate text-[13px] text-ink-2">

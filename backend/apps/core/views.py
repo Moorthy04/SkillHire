@@ -65,7 +65,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "full_name", "role", "is_active", "is_email_verified", "date_joined", "last_login",
+        fields = ["id", "email", "full_name", "avatar", "role", "is_active", "is_email_verified", "date_joined", "last_login",
                   "organisation"]
 
     def get_organisation(self, user):

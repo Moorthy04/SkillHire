@@ -94,7 +94,7 @@ export default function HrOffers() {
                   >
                     <td className="px-6 py-3.5">
                       <div className="flex items-center gap-3">
-                        <Avatar name={o.candidate} size={36} />
+                        <Avatar name={o.candidate} src={o.candidate_avatar} size={36} />
                         <div className="min-w-0">
                           <div className="truncate text-[15px] font-medium">{o.candidate}</div>
                           <div className="truncate text-[13px] text-ink-2">{o.job_title}</div>

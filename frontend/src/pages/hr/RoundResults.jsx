@@ -338,7 +338,7 @@ export default function HrRoundResults() {
                           to={`/hr/applications/${row.application_id}`}
                           className="flex items-center gap-3 hover:underline"
                         >
-                          <Avatar name={row.candidate.name} size={32} />
+                          <Avatar name={row.candidate.name} src={row.candidate.avatar} size={32} />
                           <span className="min-w-0">
                             <span className="block truncate font-medium">{row.candidate.name}</span>
                             <span className="block truncate text-[12px] text-ink-2">{row.candidate.email}</span>
