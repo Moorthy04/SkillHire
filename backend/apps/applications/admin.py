@@ -16,4 +16,9 @@ class ApplicationAdmin(admin.ModelAdmin):
     inlines = [ProgressInline]
 
 
-admin.site.register(StatusChange)
+@admin.register(StatusChange)
+class StatusChangeAdmin(admin.ModelAdmin):
+    list_display = ["created_at", "application", "from_status", "to_status", "round", "changed_by", "note"]
+    list_filter = ["to_status"]
+    search_fields = ["application__candidate__email", "application__job__title", "changed_by__email", "note"]
+    date_hierarchy = "created_at"

@@ -5,9 +5,10 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from apps.core.activity import log
+from apps.core.models import ActivityKind
 from apps.core.permissions import IsHR, IsSuperAdmin
-from apps.notifications.services import notify_many
-from apps.notifications.tasks import send_email
+from apps.notifications.services import notify_many, queue_email
 
 from .models import Company, CompanyRole, VerificationStatus
 from .serializers import (
@@ -85,7 +86,7 @@ class CompanyInviteViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixin
         require_owner(self.request.user)
         company = company_of(self.request.user)
         invite = serializer.save(company=company, invited_by=self.request.user)
-        send_email.delay(
+        queue_email(
             invite.email, f"Join {company.name} on SkillHire",
             f"{self.request.user.full_name} invited you to hire with {company.name} on SkillHire.",
             f"/register?invite={invite.token}", "Accept invitation",
@@ -128,6 +129,9 @@ class AdminCompanyViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             title, body = f"{company.name} is verified", "You're all set. You can now publish jobs on SkillHire."
         else:
             title, body = f"We couldn't verify {company.name}", f"Reason: {reason}\nUpdate your details to resubmit."
+        verb = "verified" if status_value == VerificationStatus.VERIFIED else "rejected"
+        log(ActivityKind.ADMIN, verb, f"{request.user.full_name or request.user.email} {verb} {company.name}",
+            actor=request.user, target=company, detail=reason, link="/admin/companies")
         people = [m.user for m in company.members.select_related("user")]
         notify_many(people, "company_verification", title, body, "/hr/settings")
         return Response(self.get_serializer(company).data, status=status.HTTP_200_OK)

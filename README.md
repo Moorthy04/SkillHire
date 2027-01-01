@@ -120,7 +120,7 @@ HR can also set a violation limit, such as "auto-submit after 3 violations". Onl
 
 **Everyone.** Light and dark appearance, or match the system, from the sun and moon button in the bar.
 
-**Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and sees activity across the platform.
+**Platform admin.** Verifies companies, manages users, takes down jobs that break the rules, and reads an activity log of every admin action, sign-up, application move, test alert and email, failed sends included.
 
 </td>
 </tr>

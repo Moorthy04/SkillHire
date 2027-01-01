@@ -105,6 +105,7 @@ export const router = createBrowserRouter([
       { path: "/admin/companies", element: page(() => import("@/pages/admin/Companies")) },
       { path: "/admin/users", element: page(() => import("@/pages/admin/Users")) },
       { path: "/admin/jobs", element: page(() => import("@/pages/admin/Jobs")) },
+      { path: "/admin/activity", element: page(() => import("@/pages/admin/Activity")) },
     ],
   },
   {

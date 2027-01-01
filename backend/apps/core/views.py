@@ -12,6 +12,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Role, User
 from apps.applications.models import Application, ApplicationStatus
+from apps.core.activity import log
+from apps.core.models import ActivityKind, ActivityLog
 from apps.core.permissions import IsSuperAdmin
 from apps.jobs.models import Job, JobStatus
 from apps.organizations.models import Company, VerificationStatus
@@ -93,6 +95,9 @@ class AdminUserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             raise ValidationError({"detail": "Super admins can't be deactivated here."})
         user.is_active = not user.is_active
         user.save(update_fields=["is_active"])
+        verb = "reactivated" if user.is_active else "deactivated"
+        log(ActivityKind.ADMIN, verb, f"{request.user.full_name or request.user.email} {verb} {user.full_name or user.email}",
+            actor=request.user, target=user, detail=user.email, link="/admin/users")
         return Response(self.get_serializer(user).data)
 
 
@@ -119,4 +124,47 @@ class AdminJobViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         job = self.get_object()
         job.status = JobStatus.CLOSED
         job.save(update_fields=["status"])
+        log(ActivityKind.ADMIN, "took_down", f"{request.user.full_name or request.user.email} took down {job.title} ({job.company.name})",
+            actor=request.user, target=job, link="/admin/jobs")
         return Response(self.get_serializer(self.get_queryset().get(pk=job.pk)).data)
+
+
+class ActivityLogSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+    kind_label = serializers.CharField(source="get_kind_display")
+
+    class Meta:
+        model = ActivityLog
+        fields = ["id", "kind", "kind_label", "verb", "summary", "detail", "actor_name", "actor_label", "target_type",
+                  "target_id", "link", "failed", "created_at"]
+
+    def get_actor_name(self, row):
+        return (row.actor.full_name or row.actor.email) if row.actor else ""
+
+
+class AdminActivityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Everything worth auditing, newest first: admin actions, sign-ups, jobs, application moves, test alerts, emails."""
+
+    serializer_class = ActivityLogSerializer
+    permission_classes = [IsSuperAdmin]
+    filterset_fields = ["kind", "failed"]
+    search_fields = ["summary", "detail", "actor_label"]
+
+    def get_queryset(self):
+        rows = ActivityLog.objects.select_related("actor")
+        since, until = self.request.query_params.get("since"), self.request.query_params.get("until")
+        if since:
+            rows = rows.filter(created_at__date__gte=since)
+        if until:
+            rows = rows.filter(created_at__date__lte=until)
+        return rows
+
+    @action(detail=False)
+    def summary(self, request):
+        day_ago = timezone.now() - timedelta(days=1)
+        recent = ActivityLog.objects.filter(created_at__gte=day_ago)
+        return Response({
+            "today": dict(recent.values_list("kind").annotate(n=Count("id"))),
+            "failed_emails_today": recent.filter(kind=ActivityKind.EMAIL, failed=True).count(),
+            "total": ActivityLog.objects.count(),
+        })

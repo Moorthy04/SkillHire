@@ -8,6 +8,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from apps.assessments.models import PROBLEM_KINDS, Round, RoundStatus
+from apps.core.activity import log
+from apps.core.models import ActivityKind
 from apps.core.permissions import IsHR
 from apps.organizations.views import company_of
 
@@ -52,6 +54,8 @@ class HRJobViewSet(viewsets.ModelViewSet):
         job.status = JobStatus.PUBLISHED
         job.published_at = job.published_at or timezone.now()
         job.save(update_fields=["status", "published_at"])
+        log(ActivityKind.JOB, "published", f"{request.user.full_name or request.user.email} published {job.title} ({company.name})",
+            actor=request.user, target=job, link=f"/jobs/{job.slug}")
         return Response(self.get_serializer(self.get_queryset().get(pk=job.pk)).data)
 
     @action(detail=True, methods=["post"])
@@ -59,6 +63,8 @@ class HRJobViewSet(viewsets.ModelViewSet):
         job = self.get_object()
         job.status = JobStatus.CLOSED
         job.save(update_fields=["status"])
+        log(ActivityKind.JOB, "closed", f"{request.user.full_name or request.user.email} closed {job.title} ({job.company.name})",
+            actor=request.user, target=job)
         return Response(self.get_serializer(self.get_queryset().get(pk=job.pk)).data)
 
     @action(detail=True, methods=["post"])

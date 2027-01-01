@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.core.permissions import IsCandidate
-from apps.notifications.tasks import send_email
+from apps.notifications.services import queue_email
 from apps.organizations.models import CompanyInvite
 
 from .models import CandidateProfile, User
@@ -25,7 +25,7 @@ VERIFY_MAX_AGE = 60 * 60 * 48
 
 def send_verification_email(user):
     token = signing.dumps({"uid": user.pk, "email": user.email}, salt=VERIFY_SALT)
-    send_email.delay(
+    queue_email(
         user.email,
         "Confirm your email address",
         f"Hi {user.first_name}, confirm your email to finish setting up your SkillHire account.",
@@ -108,7 +108,7 @@ class PasswordResetRequestView(APIView):
         if user:
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
-            send_email.delay(
+            queue_email(
                 user.email, "Reset your password",
                 "Someone asked to reset your SkillHire password. If it was you, choose a new one below. "
                 "If not, you can ignore this email.",

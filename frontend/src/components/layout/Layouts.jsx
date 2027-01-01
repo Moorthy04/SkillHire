@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarClock,
   FileSignature,
+  History,
   Home,
   LayoutGrid,
   LogOut,
@@ -54,6 +55,7 @@ const NAV = {
     { to: "/admin/companies", label: "Companies", icon: <Building2 /> },
     { to: "/admin/users", label: "Users", icon: <Users /> },
     { to: "/admin/jobs", label: "Jobs", icon: <Briefcase /> },
+    { to: "/admin/activity", label: "Activity", icon: <History /> },
   ],
 };
 

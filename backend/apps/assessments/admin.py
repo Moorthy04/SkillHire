@@ -25,4 +25,9 @@ class AttemptAdmin(admin.ModelAdmin):
     list_display = ["application", "round", "status", "score", "max_score", "flag_count"]
 
 
-admin.site.register(ProctorEvent)
+@admin.register(ProctorEvent)
+class ProctorEventAdmin(admin.ModelAdmin):
+    list_display = ["created_at", "attempt", "kind", "detail"]
+    list_filter = ["kind"]
+    search_fields = ["attempt__application__candidate__email", "detail"]
+    date_hierarchy = "created_at"
