@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from apps.applications.models import ApplicationStatus
 from apps.applications.services import change_status
 from apps.core.permissions import IsCandidate, IsHR
-from apps.notifications.services import notify, notify_many
+from apps.notifications.services import notify, notify_many, reply_to_for
 from apps.organizations.views import company_of
 
 from .letters import build_pdf, render_body
@@ -110,7 +110,8 @@ class HROfferViewSet(viewsets.ModelViewSet):
         job = offer.application.job
         notify(offer.application.candidate, "offer", f"Your offer from {job.company.name} 🎉",
                f"Congratulations! {job.company.name} has offered you the role of {job.title}. "
-               f"Review and respond by {offer.respond_by:%d %B %Y}.", f"/offers/{offer.id}", action="View offer")
+               f"Review and respond by {offer.respond_by:%d %B %Y}.", f"/offers/{offer.id}", action="View offer",
+               reply_to=reply_to_for(job, request.user))
         return Response(self.get_serializer(offer).data)
 
     @action(detail=True, methods=["post"])
@@ -123,7 +124,8 @@ class HROfferViewSet(viewsets.ModelViewSet):
             change_status(offer.application, ApplicationStatus.SELECTED, request.user, "Offer withdrawn")
             notify(offer.application.candidate, "offer_withdrawn", "Your offer was withdrawn",
                    f"{offer.application.job.company.name} withdrew the offer for {offer.application.job.title}.",
-                   f"/applications/{offer.application_id}")
+                   f"/applications/{offer.application_id}",
+                   reply_to=reply_to_for(offer.application.job, request.user))
         offer.delete()
         return Response({"ok": True})
 

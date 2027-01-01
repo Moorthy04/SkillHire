@@ -12,7 +12,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.applications.models import Application, ApplicationStatus, ProgressStatus, RoundProgress
 from apps.applications.services import change_status
-from apps.notifications.services import notify
+from apps.notifications.services import notify, reply_to_for
 
 from .models import (
     ASSESSMENT_TYPES, FLAGGED_KINDS, VIOLATION_KINDS, Answer, Attempt, AttemptStatus, CutoffType, Question,
@@ -100,22 +100,23 @@ def start_round(rnd, by):
             change_status(application, ApplicationStatus.IN_PROGRESS, by, round=rnd, save=False)
         application.current_round = rnd
         application.save(update_fields=["status", "current_round", "updated_at"])
-        _invite(application, rnd)
+        _invite(application, rnd, by)
     return len(applications)
 
 
-def _invite(application, rnd):
+def _invite(application, rnd, by=None):
     company = application.job.company.name
+    reply_to = reply_to_for(application.job, by)
     if rnd.is_assessment:
         when = _window_text(rnd)
         body = (f"Your {rnd.title} for {application.job.title} at {company} is ready. {when} "
                 f"It takes {rnd.duration_minutes} minutes. Use a laptop with a webcam, in a quiet room.")
         notify(application.candidate, "round_open", f"{rnd.title}: you're invited", body,
-               f"/applications/{application.id}", action="View details")
+               f"/applications/{application.id}", action="View details", reply_to=reply_to)
     else:
         notify(application.candidate, "round_open", f"You're through to the {rnd.title}",
                f"{company} will schedule your {rnd.title.lower()} for {application.job.title} shortly.",
-               f"/applications/{application.id}")
+               f"/applications/{application.id}", reply_to=reply_to)
 
 
 def clock(moment):
@@ -342,7 +343,7 @@ def deadline_moved(rnd, previous_closes_at):
         notify(application.candidate, "round_deadline",
                f"{rnd.title}: {'more time' if later else 'new deadline'}",
                f"The {rnd.title} for {application.job.title} now closes {day_and_time(rnd.closes_at)}.",
-               f"/applications/{application.id}", action="View details")
+               f"/applications/{application.id}", action="View details", reply_to=reply_to_for(application.job))
 
 
 @transaction.atomic
@@ -370,15 +371,18 @@ def extend_deadline(progress, until):
         attempt.deadline_at = rnd.attempt_deadline(attempt.started_at, until)
         attempt.save(update_fields=["deadline_at"])
     link = f"/applications/{application.id}"
+    reply_to = reply_to_for(application.job)
     if until is not None:
         notify(application.candidate, "round_deadline", f"{rnd.title}: more time",
                f"You now have until {day_and_time(until)} for the {rnd.title} for {application.job.title}. "
-               f"It takes {rnd.duration_minutes} minutes once you start.", link, action="View details")
+               f"It takes {rnd.duration_minutes} minutes once you start.", link, action="View details",
+               reply_to=reply_to)
     else:
         closes = rnd.closes_at
         notify(application.candidate, "round_deadline", f"{rnd.title}: deadline update",
                f"Your extra time for the {rnd.title} has been withdrawn"
-               + (f". It closes {day_and_time(closes)}." if closes else "."), link, action="View details")
+               + (f". It closes {day_and_time(closes)}." if closes else "."), link, action="View details",
+               reply_to=reply_to)
     return progress
 
 
@@ -495,17 +499,19 @@ def finalize_round(rnd, by, cutoff_type=None, cutoff_value=None, overrides=None)
 def _advance(application, rnd, next_round, passed, by):
     job, company = application.job, application.job.company.name
     link = f"/applications/{application.id}"
+    reply_to = reply_to_for(job, by)
     if not passed:
         change_status(application, ApplicationStatus.NOT_QUALIFIED, by, f"Did not clear {rnd.title}", rnd)
         notify(application.candidate, "not_qualified", "An update on your application",
                f"Thank you for taking the {rnd.title} for {job.title} at {company}. "
-               f"You didn't qualify for the next round this time.", link)
+               f"You didn't qualify for the next round this time.", link, reply_to=reply_to)
         return
     if next_round:
         notify(application.candidate, "qualified", f"You've qualified: {rnd.title}",
                f"Congratulations! You cleared the {rnd.title} for {job.title}. "
-               f"Next up: {next_round.title}. We'll notify you when it opens.", link)
+               f"Next up: {next_round.title}. We'll notify you when it opens.", link, reply_to=reply_to)
     else:
         change_status(application, ApplicationStatus.FINAL_REVIEW, by, "Cleared every round", rnd)
         notify(application.candidate, "qualified", "You've cleared every round",
-               f"You've completed all rounds for {job.title} at {company}. The team is making its final decision.", link)
+               f"You've completed all rounds for {job.title} at {company}. The team is making its final decision.", link,
+               reply_to=reply_to)

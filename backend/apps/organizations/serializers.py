@@ -12,10 +12,18 @@ class CompanySerializer(serializers.ModelSerializer):
         model = Company
         fields = [
             "id", "name", "slug", "domain", "website", "logo", "about", "industry", "size",
-            "registration_number", "city", "state", "country", "status", "rejection_reason", "verified_at",
-            "member_count", "created_at",
+            "registration_number", "hiring_email", "city", "state", "country", "status", "rejection_reason",
+            "verified_at", "member_count", "created_at",
         ]
         read_only_fields = ["slug", "domain", "status", "rejection_reason", "verified_at", "created_at"]
+
+    def validate_hiring_email(self, value):
+        value = value.strip().lower()
+        domain = (self.instance.domain if self.instance else "").lower()
+        host = value.rpartition("@")[2]
+        if value and domain and host != domain and not host.endswith(f".{domain}"):
+            raise serializers.ValidationError(f"Use an address at {domain}, like careers@{domain}.")
+        return value
 
 
 class PublicCompanySerializer(serializers.ModelSerializer):

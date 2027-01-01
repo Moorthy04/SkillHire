@@ -69,6 +69,8 @@ class Company(_Organization):
     industry = models.CharField(max_length=80, blank=True)
     size = models.CharField(max_length=20, blank=True, help_text="e.g. 51-200")
     registration_number = models.CharField(max_length=60, blank=True, help_text="CIN / GSTIN / company registration")
+    hiring_email = models.EmailField(
+        blank=True, help_text="Shared inbox for candidate replies, e.g. careers@acme.com. Empty: replies go to the recruiter.")
 
     class Meta(_Organization.Meta):
         verbose_name_plural = "companies"

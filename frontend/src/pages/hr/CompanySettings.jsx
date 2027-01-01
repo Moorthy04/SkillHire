@@ -20,6 +20,7 @@ const schema = z.object({
   industry: z.string(),
   size: z.string(),
   registration_number: z.string(),
+  hiring_email: z.string().refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Enter a valid email address."),
   about: z.string(),
   city: z.string(),
   state: z.string(),
@@ -119,6 +120,7 @@ export default function HrCompanySettings() {
         industry: company.industry,
         size: company.size,
         registration_number: company.registration_number,
+        hiring_email: company.hiring_email ?? "",
         about: company.about,
         city: company.city,
         state: company.state,
@@ -219,6 +221,14 @@ export default function HrCompanySettings() {
                 minRows={5}
                 error={errors.about?.message}
                 hint="Shown on every job you post."
+              />
+              <Input
+                label="Candidate replies go to"
+                type="email"
+                placeholder={`careers@${company.domain}`}
+                hint="Optional. Emails to candidates come from SkillHire; when they hit reply, it goes here. Leave empty to send replies to the recruiter who handled them."
+                {...register("hiring_email")}
+                error={errors.hiring_email?.message}
               />
               <div className="grid gap-5 sm:grid-cols-3">
                 <Input label="City" {...register("city")} />

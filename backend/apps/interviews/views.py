@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from apps.applications.models import ProgressStatus, RoundProgress
 from apps.assessments.models import Round, RoundStatus
 from apps.core.permissions import IsCandidate, IsHR
-from apps.notifications.services import notify
+from apps.notifications.services import notify, reply_to_for
 from apps.organizations.models import CompanyMember
 from apps.organizations.views import company_of
 
@@ -73,7 +73,8 @@ def _announce(session, rescheduled=False):
     notify(session.application.candidate, "session_scheduled", f"{session.round.title} {verb} {when:%d %b, %I:%M %p}",
            f"Your {session.round.title.lower()} for {session.round.job.title} {verb} {when:%A %d %B at %I:%M %p} "
            f"({session.duration_minutes} min). You'll {kind} on a video call. Join from your application page "
-           f"up to 10 minutes early.", f"/applications/{session.application_id}", action="View session")
+           f"up to 10 minutes early.", f"/applications/{session.application_id}", action="View session",
+           reply_to=reply_to_for(session.round.job, session.interviewer))
     if session.interviewer:
         notify(session.interviewer, "session_assigned", f"You're interviewing {session.application.candidate.full_name}",
                f"{session.round.title} · {session.round.job.title} · {when:%d %b, %I:%M %p}", "/hr/sessions", email=True)
@@ -162,7 +163,7 @@ class HRSessionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.
             status=ProgressStatus.INVITED)
         notify(session.application.candidate, "session_cancelled", f"{session.round.title} cancelled",
                "Your session was cancelled. The team will share a new time soon.",
-               f"/applications/{session.application_id}")
+               f"/applications/{session.application_id}", reply_to=reply_to_for(session.round.job, request.user))
         return Response({"ok": True})
 
     @action(detail=True, methods=["post"])

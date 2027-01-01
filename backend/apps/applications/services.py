@@ -4,7 +4,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.jobs.eligibility import check_eligibility
 from apps.jobs.models import FieldType
-from apps.notifications.services import notify, notify_many
+from apps.notifications.services import notify, notify_many, reply_to_for
 
 from .models import CLOSED_NEGATIVE, Application, ApplicationFile, ApplicationStatus, StatusChange
 
@@ -86,7 +86,7 @@ def submit_application(job, user, form_data, files, cover_note="", github_url=""
 
     notify(user, "applied", f"Application sent to {job.company.name}",
            f"You applied for {job.title}. We'll let you know as soon as the first round opens.",
-           f"/applications/{application.id}")
+           f"/applications/{application.id}", reply_to=reply_to_for(job))
     hr_users = [m.user for m in job.company.members.select_related("user")]
     notify_many(hr_users, "new_applicant", f"New applicant for {job.title}",
                 f"{user.full_name} just applied.", f"/hr/jobs/{job.id}/pipeline", email=False)
@@ -106,7 +106,8 @@ def decide(application, decision, by, note=""):
     title, body = CANDIDATE_MESSAGES[decision]
     job = application.job
     notify(application.candidate, f"decision_{decision}", title,
-           body.format(company=job.company.name, job=job.title), f"/applications/{application.id}")
+           body.format(company=job.company.name, job=job.title), f"/applications/{application.id}",
+           reply_to=reply_to_for(job, by))
     return application
 
 
