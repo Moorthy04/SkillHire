@@ -175,4 +175,36 @@ skillhire/
 └── docs/        screenshots, brand assets and the developer guide
 ```
 
-To run SkillHire yourself, see the **[developer guide](docs/DEVELOPMENT.md)**.
+## Run it locally
+
+You need Python 3.12 or newer and Node.js 20 or newer. SQLite, inline background tasks and the local code runner are the defaults, so nothing else is required.
+
+**1. Backend**, in one terminal:
+
+```bash
+git clone https://github.com/Moorthy04/SkillHire.git
+cd SkillHire
+
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+
+# .env is not in the repository: create it with a random secret key
+printf 'DEBUG=True\nSECRET_KEY=%s\n' "$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(50))')" > .env
+
+cd backend
+../.venv/bin/python manage.py migrate
+../.venv/bin/python manage.py seed_demo      # optional demo companies, jobs and candidates
+../.venv/bin/python manage.py runserver
+```
+
+**2. Frontend**, in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+**3. Open** http://localhost:5173 and sign in with a demo account, such as `maya@lumenlabs.io` (HR) or `riya@example.com` (candidate). Every demo account uses the password `SkillHire@2026`. Emails, such as verification and password reset links, are printed in the backend terminal.
+
+The **[developer guide](docs/DEVELOPMENT.md)** covers the rest: every demo account, tests, PostgreSQL and Redis, settings and deploying.
