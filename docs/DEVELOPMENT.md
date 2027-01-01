@@ -17,7 +17,8 @@ cd SkillHire
 # Backend
 python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
-cp .env.example .env            # then set SECRET_KEY to a long random string
+# Local settings: .env is not in the repository, so create it
+printf 'DEBUG=True\nSECRET_KEY=%s\n' "$(.venv/bin/python -c 'import secrets; print(secrets.token_urlsafe(50))')" > .env
 
 cd backend
 ../.venv/bin/python manage.py migrate
@@ -88,15 +89,18 @@ Without Celery, run `python manage.py send_reminders` from cron every few minute
 
 ## Configuration
 
-All settings are read from `.env` in the project root. See [`.env.example`](../.env.example).
+All settings are read from `.env` in the project root. It is not in the repository: the setup step above creates it with `DEBUG` and `SECRET_KEY`, and every other setting has a development default. Add a line for any setting you want to change.
 
 | Setting | Default | Notes |
 |---|---|---|
 | `SECRET_KEY` | — | Required |
-| `DEBUG` | `False` | `.env.example` turns it on for development |
+| `DEBUG` | `False` | Set `True` for development |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated |
 | `DATABASE_URL` | SQLite file | e.g. `postgres://user:pass@localhost:5432/skillhire` |
 | `FRONTEND_URL` | `http://localhost:5173` | Used for links in emails |
 | `CELERY_TASK_ALWAYS_EAGER` | `True` | `False` sends background work through Redis to a Celery worker |
+| `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Used when `CELERY_TASK_ALWAYS_EAGER=False` |
 | `CODE_RUNNER` | `local` | `local` runs candidate code directly on the server and is for development only. Use `judge0` anywhere else |
 | `JUDGE0_URL`, `JUDGE0_API_KEY` | — | A Judge0 CE instance for sandboxed code execution |
 | `JITSI_DOMAIN` | `meet.jit.si` | The public server asks the first participant to sign in. Self-host Jitsi or use JaaS in production |
