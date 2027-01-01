@@ -10,6 +10,7 @@ import clsx from "clsx";
 import { AlertCircle, ChevronDown, Eye, EyeOff, Search, X } from "lucide-react";
 import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 
 export function FieldShell({
   label,
@@ -316,17 +317,41 @@ export function Select({ label, value, onChange, options, error, hint, disabled,
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [place, setPlace] = useState(null);
   const root = useRef(null);
   const button = useRef(null);
+  const list = useRef(null);
   const selected = options.find((o) => o.value === value);
 
   useEffect(() => {
     if (!open) return;
     const close = (e) => {
-      if (!root.current?.contains(e.target)) setOpen(false);
+      if (!root.current?.contains(e.target) && !list.current?.contains(e.target)) setOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  // The list floats above everything (dialogs clip their content), so it follows the field on scroll and resize,
+  // and opens upwards when there isn't room below.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      const r = root.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = window.innerHeight - r.top - 64;
+      const above = r.top - 8;
+      const up = below < 200 && above > below;
+      setPlace({ left: r.left, width: r.width, top: up ? undefined : r.top + 60, bottom: up ? window.innerHeight - r.top + 4 : undefined,
+        maxHeight: Math.max(120, Math.min(288, (up ? above : below) - 8)), up });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
   }, [open]);
 
   const openList = () => {
@@ -396,41 +421,49 @@ export function Select({ label, value, onChange, options, error, hint, disabled,
           <span className="truncate">{selected?.label ?? ""}</span>
         </button>
       </FieldShell>
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            role="listbox"
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.6 }}
-            className="absolute inset-x-0 top-[60px] z-50 max-h-72 origin-top overflow-auto rounded-2xl border border-hairline bg-elevated p-1.5 shadow-float scrollbar-thin"
-          >
-            {options.map((option, index) => (
-              <li
-                key={String(option.value)}
-                role="option"
-                aria-selected={option.value === value}
-                onMouseEnter={() => setActive(index)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(option)}
-                className={clsx(
-                  "flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px]",
-                  index === active && "bg-fill",
+      {createPortal(
+        <AnimatePresence>
+          {open && place && (
+            <motion.ul
+              ref={list}
+              role="listbox"
+              initial={{ opacity: 0, y: place.up ? 6 : -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: place.up ? 4 : -4, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.6 }}
+              style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }}
+              className={clsx(
+                "fixed z-[300] overflow-auto rounded-2xl border border-hairline bg-elevated p-1.5 shadow-float scrollbar-thin",
+                place.up ? "origin-bottom" : "origin-top",
+            )}
+            >
+              {options.map((option, index) => (
+                <li
+                  key={String(option.value)}
+                  role="option"
+                  aria-selected={option.value === value}
+                  onMouseEnter={() => setActive(index)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(option)}
+                  className={clsx(
+                    "flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px]",
+                    index === active && "bg-fill",
                 )}
-              >
-                {option.icon && <span className="text-ink-2">{option.icon}</span>}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{option.label}</span>
-                  {option.description && <span className="block truncate text-caption">{option.description}</span>}
-                </span>
-                {option.value === value && <span className="size-1.5 rounded-full bg-accent" />}
-              </li>
-            ))}
-            {options.length === 0 && <li className="px-3 py-2.5 text-caption">Nothing to choose from yet</li>}
-          </motion.ul>
-        )}
-      </AnimatePresence>
+                >
+                  {option.icon && <span className="text-ink-2">{option.icon}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{option.label}</span>
+                    {option.description && <span className="block truncate text-caption">{option.description}</span>}
+                  </span>
+                  {option.value === value && <span className="size-1.5 rounded-full bg-accent" />}
+                </li>
+              ))}
+              {options.length === 0 && <li className="px-3 py-2.5 text-caption">Nothing to choose from yet</li>}
+            </motion.ul>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }

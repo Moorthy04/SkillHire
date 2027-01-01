@@ -13,13 +13,12 @@ import { ago, date, spell } from "@/lib/format";
 const ROLE_LABEL = { candidate: "Candidate", hr: "Recruiter", super_admin: "Super Admin" };
 const ROLE_TONE = { candidate: "accent", hr: "violet", super_admin: "neutral" };
 
-const HEAD = ["Person", "Role", "Company", "Joined", "Last seen", ""];
+const HEAD = ["Person", "Role", "Company", "Joined", ""];
 const SKELETON = [
   { kind: "person", avatar: 36, w: ["w-28", "w-32", "w-24", "w-36"], w2: ["w-44", "w-40", "w-48", "w-36"] },
   { kind: "pill", w: ["w-[84px]", "w-[92px]"] },
   { kind: "text", w: ["w-24", "w-4", "w-28", "w-20"] },
-  { kind: "text", w: "w-20" },
-  { kind: "text", w: ["w-16", "w-20", "w-12"] },
+  { kind: "text", w: "w-24" },
   { kind: "button", w: "w-[98px]" },
 ];
 
@@ -138,7 +137,7 @@ export default function AdminUsers() {
                   <Td>
                     <div className="flex items-center gap-3">
                       <Avatar name={u.full_name || u.email} src={u.avatar} size={36} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 max-w-64">
                         <div className="flex items-center gap-1.5 truncate font-medium">
                           {u.full_name || "—"}
                           {u.is_email_verified && (
@@ -152,9 +151,15 @@ export default function AdminUsers() {
                   <Td>
                     <Badge tone={ROLE_TONE[u.role] ?? "neutral"}>{ROLE_LABEL[u.role] ?? u.role}</Badge>
                   </Td>
-                  <Td className="text-ink-2">{u.organisation ?? "—"}</Td>
-                  <Td className="text-ink-2">{date(u.date_joined)}</Td>
-                  <Td className="text-ink-2">{u.last_login ? ago(u.last_login) : "Never"}</Td>
+                  <Td className="max-w-44 truncate text-ink-2" title={u.organisation ?? undefined}>
+                    {u.organisation ?? "—"}
+                  </Td>
+                  <Td className="text-ink-2">
+                    {date(u.date_joined)}
+                    <div className="text-[13px] text-ink-3">
+                      {u.last_login ? `Seen ${ago(u.last_login)}` : "Never signed in"}
+                    </div>
+                  </Td>
                   <Td>
                     {u.role !== "super_admin" && (
                       <Button

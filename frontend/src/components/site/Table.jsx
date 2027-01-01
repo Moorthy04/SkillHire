@@ -20,8 +20,12 @@ export function Table({ head, children, className }) {
   );
 }
 
-export function Td({ children, className }) {
-  return <td className={clsx("px-6 py-4 align-middle whitespace-nowrap first:whitespace-normal last:text-right", className)}>{children}</td>;
+export function Td({ children, className, ...rest }) {
+  return (
+    <td className={clsx("px-6 py-4 align-middle whitespace-nowrap first:whitespace-normal last:text-right", className)} {...rest}>
+      {children}
+    </td>
+  );
 }
 
 /* Widths cycle by row, so placeholder rows read like different entries rather than one row repeated. */
