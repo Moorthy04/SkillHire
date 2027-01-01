@@ -210,7 +210,7 @@ export default function HrApplicationReview() {
 
       <div className="mb-8 flex flex-wrap items-start gap-5">
         <Avatar name={app.candidate.name} src={app.candidate.avatar} size={72} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-48">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-title-1">{app.candidate.name}</h1>
             <StatusBadge status={app.status} />

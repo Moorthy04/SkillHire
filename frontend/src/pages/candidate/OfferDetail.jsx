@@ -137,16 +137,16 @@ export default function CandidateOfferDetail() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 200, damping: 26 }}
-          className="relative rounded-[6px] bg-white px-8 py-12 text-[#1d1d1f] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_40px_rgb(0_0_0/0.1)] sm:px-14 sm:py-16"
+          className="relative rounded-[6px] bg-surface px-8 py-12 text-ink shadow-[0_1px_2px_rgb(0_0_0/0.06),0_12px_40px_rgb(0_0_0/0.1)] dark:shadow-[0_0_0_0.5px_var(--hairline),0_12px_40px_rgb(0_0_0/0.5)] sm:px-14 sm:py-16"
         >
-          <div className="flex items-center justify-between gap-4 border-b border-black/10 pb-6">
+          <div className="flex items-center justify-between gap-4 border-b border-hairline pb-6">
             <div className="flex items-center gap-3">
               <OrgLogo name={offer.company_name} size={44} />
               <div className="text-[19px] font-semibold tracking-[-0.02em]">{offer.company_name}</div>
             </div>
-            <div className="text-right text-[12px] text-[#6e6e73]">{date(offer.sent_at)}</div>
+            <div className="text-right text-[12px] text-ink-2">{date(offer.sent_at)}</div>
           </div>
-          <h1 className="mt-8 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#0071e3]">
+          <h1 className="mt-8 text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">
             Offer of employment
           </h1>
           <div className="mt-6 space-y-4 text-[15px] leading-[1.7]">

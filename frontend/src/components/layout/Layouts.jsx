@@ -366,8 +366,8 @@ function PublicNav() {
           scrolled ? "glass shadow-[0_1px_0_var(--hairline)]" : "bg-canvas",
         )}
       >
-        <div className="mx-auto grid h-[84px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
-          <div className="flex items-center">
+        <div className="mx-auto flex h-[84px] max-w-[1200px] items-center justify-between gap-3 px-5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-4">
+          <div className="flex items-center max-sm:hidden">
             {!user && (
               <ButtonLink to="/login" variant="secondary" size="sm" className="max-sm:!hidden">
                 Sign in
@@ -379,7 +379,8 @@ function PublicNav() {
             <ThemeToggle />
             {user ? (
               <ButtonLink to={HOME[user.role]} size="sm">
-                Open dashboard
+                <span className="sm:hidden">Dashboard</span>
+                <span className="max-sm:hidden">Open dashboard</span>
               </ButtonLink>
             ) : (
               <ButtonLink to="/register" size="sm">

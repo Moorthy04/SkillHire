@@ -105,7 +105,7 @@ function BoardCard({ card, delay }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", bounce: 0, duration: 0.6, delay }}
-      className="rounded-2xl bg-white p-3 text-[#1d1d1f] shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.05)]"
+      className="rounded-2xl bg-surface p-3 text-ink shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_2px_6px_rgb(0_0_0/0.05)] dark:bg-elevated dark:shadow-[0_0_0_0.5px_var(--hairline)]"
     >
       <div className="flex items-center gap-2">
         <Avatar name={card.name} size={26} />
@@ -114,27 +114,27 @@ function BoardCard({ card, delay }) {
           <Chip
             className={clsx(
               "ml-auto",
-              card.score >= 80 ? "bg-[#34c759]/15 text-[#248a3d]" : "bg-[#ff9f0a]/15 text-[#b25000]",
+              card.score >= 80 ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
             )}
           >
             {card.score}%
           </Chip>
         )}
         {card.live && (
-          <Chip className="ml-auto bg-[#bf5af2]/15 text-[#8944ab]">
+          <Chip className="ml-auto bg-violet-soft text-violet">
             <span className="size-1.5 animate-pulse rounded-full bg-current" />
             Live
           </Chip>
         )}
         {card.offer && (
-          <Chip className="ml-auto bg-[#34c759]/15 text-[#248a3d]">
+          <Chip className="ml-auto bg-success-soft text-success">
             <Check className="size-3" strokeWidth={3} />
             Hired
           </Chip>
         )}
       </div>
-      <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-[#6e6e73]">
-        {card.flag && <Flag className="size-3 text-[#b25000]" />}
+      <div className="mt-2 flex items-center gap-1.5 text-[11.5px] text-ink-2">
+        {card.flag && <Flag className="size-3 text-warning" />}
         {card.note}
       </div>
     </motion.div>
@@ -145,28 +145,28 @@ function ProductPreview() {
   return (
     <div className="relative mx-auto max-w-[1120px]">
       <div className="rounded-[34px] bg-gradient-to-br from-[#ff7eb3] via-[#a678ff] to-[#4aa8ff] p-3 shadow-[0_40px_80px_-30px_rgb(94_92_230/0.55)] sm:p-5">
-        <div className="overflow-hidden rounded-[24px] bg-[#f5f5f7] shadow-[0_0_0_0.5px_rgb(0_0_0/0.1)]">
-          <div className="flex h-10 items-center gap-2 border-b border-black/5 bg-white/80 px-4">
+        <div className="overflow-hidden rounded-[24px] bg-canvas shadow-[0_0_0_0.5px_var(--hairline)]">
+          <div className="flex h-10 items-center gap-2 border-b border-hairline bg-surface/80 px-4">
             <span className="size-3 rounded-full bg-[#ff5f57]" />
             <span className="size-3 rounded-full bg-[#febc2e]" />
             <span className="size-3 rounded-full bg-[#28c840]" />
-            <span className="mx-auto hidden rounded-full bg-black/[0.04] px-16 py-1 text-[11px] text-[#86868b] sm:block">
+            <span className="mx-auto hidden rounded-full bg-fill px-16 py-1 text-[11px] text-ink-3 sm:block">
               skillhire · Backend Engineer
             </span>
           </div>
           <div className="flex items-end justify-between gap-4 px-5 pt-5 sm:px-7">
             <div>
-              <div className="text-[12px] font-medium text-[#86868b]">Lumen Labs · Hiring pipeline</div>
-              <div className="text-[22px] font-bold tracking-[-0.03em] text-[#1d1d1f] sm:text-[26px]">
+              <div className="text-[12px] font-medium text-ink-3">Lumen Labs · Hiring pipeline</div>
+              <div className="text-[22px] font-bold tracking-[-0.03em] text-ink sm:text-[26px]">
                 Backend Engineer
               </div>
             </div>
             <div className="hidden items-center gap-2 sm:flex">
-              <Chip className="bg-[#34c759]/15 text-[#248a3d]">
+              <Chip className="bg-success-soft text-success">
                 <span className="size-1.5 rounded-full bg-current" />
                 Live
               </Chip>
-              <Chip className="bg-black/[0.05] text-[#6e6e73]">98 applicants</Chip>
+              <Chip className="bg-fill text-ink-2">98 applicants</Chip>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 overflow-hidden px-5 pt-5 pb-7 [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:grid-cols-3 sm:px-7 lg:grid-cols-5">
@@ -180,10 +180,10 @@ function ProductPreview() {
                   ci > 2 && "sm:hidden lg:block",
                 )}
               >
-                <div className="mb-1.5 flex h-7 items-center gap-2 px-1.5 text-[12px] font-semibold text-[#1d1d1f]">
+                <div className="mb-1.5 flex h-7 items-center gap-2 px-1.5 text-[12px] font-semibold text-ink">
                   <span className={clsx("size-2 rounded-full", col.tone)} />
                   {col.title}
-                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-white px-1.5 text-[11px] font-semibold text-[#6e6e73] tabular-nums shadow-[0_1px_2px_rgb(0_0_0/0.08)]">
+                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-surface px-1.5 text-[11px] font-semibold text-ink-2 tabular-nums shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-elevated">
                     {col.count}
                   </span>
                 </div>
@@ -191,7 +191,7 @@ function ProductPreview() {
                   {col.cards.map((c, i) => (
                     <BoardCard key={c.name} card={c} delay={0.35 + ci * 0.08 + i * 0.05} />
                   ))}
-                  <div className="h-12 rounded-[14px] border border-dashed border-black/10" />
+                  <div className="h-12 rounded-[14px] border border-dashed border-hairline" />
                 </div>
               </div>
             ))}
@@ -291,10 +291,10 @@ function Hero() {
 
 function AptitudeVignette() {
   return (
-    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(0_60_160/0.3)]">
-      <div className="flex items-center justify-between text-[11px] font-semibold text-[#86868b]">
+    <div className="rounded-2xl bg-surface p-4 text-ink shadow-[0_10px_30px_-10px_rgb(0_60_160/0.3)] dark:bg-elevated">
+      <div className="flex items-center justify-between text-[11px] font-semibold text-ink-3">
         Question 7 of 25
-        <Chip className="bg-black/[0.05] font-mono text-[#1d1d1f]">
+        <Chip className="bg-fill font-mono text-ink">
           <Timer className="size-3" />
           18:42
         </Chip>
@@ -306,13 +306,13 @@ function AptitudeVignette() {
             key={o}
             className={clsx(
               "flex items-center gap-2 rounded-xl px-2.5 py-2 text-[12px]",
-              i === 1 ? "bg-[#0071e3]/10 font-semibold text-[#0066cc] ring-1 ring-[#0071e3]" : "bg-black/[0.03]",
+              i === 1 ? "bg-accent-soft font-semibold text-accent ring-1 ring-accent" : "bg-fill",
             )}
           >
             <span
               className={clsx(
                 "grid size-5 place-items-center rounded-full text-[10px] font-bold",
-                i === 1 ? "bg-[#0071e3] text-white" : "bg-black/[0.06] text-[#6e6e73]",
+                i === 1 ? "bg-accent text-white" : "bg-fill-2 text-ink-2",
               )}
             >
               {i === 1 ? <Check className="size-3" strokeWidth={3} /> : "ABC"[i]}
@@ -327,8 +327,8 @@ function AptitudeVignette() {
 
 function McqVignette() {
   return (
-    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(90_40_160/0.3)]">
-      <div className="text-[11px] font-semibold text-[#8944ab]">Select all that apply</div>
+    <div className="rounded-2xl bg-surface p-4 text-ink shadow-[0_10px_30px_-10px_rgb(90_40_160/0.3)] dark:bg-elevated">
+      <div className="text-[11px] font-semibold text-violet">Select all that apply</div>
       <div className="mt-1.5 text-[13px] leading-snug font-medium">Which of these are idempotent HTTP methods?</div>
       <div className="mt-3 grid grid-cols-2 gap-1.5">
         {[
@@ -341,13 +341,13 @@ function McqVignette() {
             key={m}
             className={clsx(
               "flex items-center gap-2 rounded-xl px-2.5 py-2 font-mono text-[12px]",
-              on ? "bg-[#bf5af2]/12 font-semibold text-[#8944ab]" : "bg-black/[0.03]",
+              on ? "bg-violet-soft font-semibold text-violet" : "bg-fill",
             )}
           >
             <span
               className={clsx(
                 "grid size-4 place-items-center rounded-[5px]",
-                on ? "bg-[#bf5af2] text-white" : "bg-black/[0.08]",
+                on ? "bg-[#bf5af2] text-white" : "bg-fill-2",
               )}
             >
               {on && <Check className="size-3" strokeWidth={3} />}
@@ -431,18 +431,18 @@ function InterviewVignette() {
     ["System design", 3],
   ];
   return (
-    <div className="rounded-2xl bg-white p-4 text-[#1d1d1f] shadow-[0_10px_30px_-10px_rgb(0_120_60/0.3)]">
+    <div className="rounded-2xl bg-surface p-4 text-ink shadow-[0_10px_30px_-10px_rgb(0_120_60/0.3)] dark:bg-elevated">
       <div className="flex items-center justify-between">
         <span className="text-[12px] font-semibold">Scorecard</span>
-        <Chip className="bg-[#34c759]/15 text-[#248a3d]">Strong yes</Chip>
+        <Chip className="bg-success-soft text-success">Strong yes</Chip>
       </div>
       <div className="mt-3 space-y-2.5">
         {rows.map(([label, n]) => (
           <div key={label} className="flex items-center justify-between gap-3 text-[12px]">
-            <span className="text-[#6e6e73]">{label}</span>
+            <span className="text-ink-2">{label}</span>
             <span className="flex gap-1">
               {[1, 2, 3, 4, 5].map((i) => (
-                <span key={i} className={clsx("size-2.5 rounded-full", i <= n ? "bg-[#30d158]" : "bg-black/[0.08]")} />
+                <span key={i} className={clsx("size-2.5 rounded-full", i <= n ? "bg-[#30d158]" : "bg-fill-2")} />
               ))}
             </span>
           </div>
@@ -655,17 +655,17 @@ function OfferVignette() {
   return (
     <div className="relative mx-auto w-full max-w-[260px]">
       <div className="absolute inset-0 translate-x-2 translate-y-2 rotate-3 rounded-xl bg-surface-2 shadow-card" />
-      <div className="relative rounded-xl bg-white p-5 text-[#1d1d1f] shadow-lift">
-        <div className="text-[10px] font-semibold tracking-[0.12em] text-[#86868b] uppercase">Offer of employment</div>
+      <div className="relative rounded-xl bg-surface p-5 text-ink shadow-lift dark:bg-elevated">
+        <div className="text-[10px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Offer of employment</div>
         <div className="mt-2 text-[15px] font-bold tracking-[-0.02em]">Dear Sana,</div>
         <div className="mt-2 space-y-1.5">
-          <div className="h-1.5 w-full rounded-full bg-black/[0.07]" />
-          <div className="h-1.5 w-5/6 rounded-full bg-black/[0.07]" />
-          <div className="h-1.5 w-4/6 rounded-full bg-black/[0.07]" />
+          <div className="h-1.5 w-full rounded-full bg-fill-2" />
+          <div className="h-1.5 w-5/6 rounded-full bg-fill-2" />
+          <div className="h-1.5 w-4/6 rounded-full bg-fill-2" />
         </div>
         <div className="mt-4 flex items-end justify-between">
-          <span className="font-display text-[22px] text-[#5e5ce6] italic">Maya R.</span>
-          <Chip className="bg-[#34c759]/15 text-[#248a3d]">
+          <span className="font-display text-[22px] text-[#5e5ce6] italic dark:text-[#8e8cff]">Maya R.</span>
+          <Chip className="bg-success-soft text-success">
             <Check className="size-3" strokeWidth={3} />
             Accepted
           </Chip>
@@ -971,7 +971,7 @@ function Note() {
           <p className="mt-5">
             <Scribble>Hire on skill.</Scribble> That's the whole idea.
           </p>
-          <p className="font-display mt-8 text-[30px] leading-none text-[#5e5ce6] italic">The SkillHire team</p>
+          <p className="font-display mt-8 text-[30px] leading-none text-[#5e5ce6] italic dark:text-[#8e8cff]">The SkillHire team</p>
         </article>
       </Reveal>
     </section>

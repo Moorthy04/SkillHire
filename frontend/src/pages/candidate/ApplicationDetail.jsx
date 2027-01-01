@@ -362,7 +362,7 @@ export default function CandidateApplicationDetail() {
       <Card className="p-6 sm:p-8">
         <div className="flex flex-wrap items-start gap-5">
           <OrgLogo name={a.job.company.name} src={a.job.company.logo} size={64} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-48">
             <h1 className="text-title-2">{a.job.title}</h1>
             <div className="mt-1 text-[15px] text-ink-2">
               {a.job.company.name} · Applied {date(a.created_at)}

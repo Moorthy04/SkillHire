@@ -13,12 +13,12 @@ export function LetterSheet({ company, logo, body, label = "Preview", badge, cla
         <span className="text-[13px] font-medium text-ink-2">{label}</span>
         {badge}
       </div>
-      <article className="rounded-[10px] bg-white px-7 py-9 text-[#1d1d1f] shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.04),0_24px_48px_-20px_rgb(0_0_0/0.22)] sm:px-10 sm:py-11">
-        <header className="flex items-center gap-3 border-b border-black/[0.08] pb-5">
+      <article className="rounded-[10px] bg-surface px-7 py-9 text-ink shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_2px_4px_rgb(0_0_0/0.04),0_24px_48px_-20px_rgb(0_0_0/0.22)] dark:bg-elevated dark:shadow-[0_0_0_0.5px_var(--hairline),0_24px_48px_-20px_rgb(0_0_0/0.6)] sm:px-10 sm:py-11">
+        <header className="flex items-center gap-3 border-b border-hairline pb-5">
           <OrgLogo name={company} src={logo} size={34} />
           <span className="text-[16px] font-semibold tracking-[-0.015em]">{company}</span>
         </header>
-        <h3 className="mt-7 text-[13px] font-semibold tracking-[0.08em] text-[#6e6e73] uppercase">Offer of employment</h3>
+        <h3 className="mt-7 text-[13px] font-semibold tracking-[0.08em] text-ink-2 uppercase">Offer of employment</h3>
         {body ? (
           <div className="mt-4 text-[14px] leading-[1.75] whitespace-pre-wrap">{body}</div>
         ) : (
